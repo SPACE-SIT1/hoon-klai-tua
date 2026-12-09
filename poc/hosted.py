@@ -1,9 +1,13 @@
 """Hosted inference for the synthetic demo via Vercel AI Gateway."""
 import json
+import logging
 import os
+from urllib.error import HTTPError
 from urllib.request import Request, urlopen
 
 from .model import INSTRUCTIONS, parse_response
+
+LOGGER = logging.getLogger(__name__)
 
 
 def answer(question, evidence):
@@ -28,8 +32,15 @@ def answer(question, evidence):
         headers={"Content-Type": "application/json", "Authorization": f"Bearer {key}"},
         method="POST",
     )
-    with urlopen(request, timeout=25) as response:
-        output = json.loads(response.read(65537))
+    try:
+        with urlopen(request, timeout=25) as response:
+            output = json.loads(response.read(65537))
+    except HTTPError as error:
+        LOGGER.warning("AI Gateway request failed with HTTP %s", error.code)
+        raise
+    except (OSError, ValueError) as error:
+        LOGGER.warning("AI Gateway request failed with %s", type(error).__name__)
+        raise
     try:
         content = output["choices"][0]["message"]["content"]
     except (KeyError, IndexError, TypeError):
