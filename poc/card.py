@@ -12,6 +12,7 @@ forecasts and assumptions must cite analyst research. Analyst target prices and
 Buy/Hold/Sell ratings are never kept.
 """
 import argparse
+import functools
 from datetime import datetime, timezone
 import json
 import os
@@ -113,6 +114,10 @@ def published(company_id):
     return card if card.get("approval_status") == "approved" else None
 
 
+# Drafting runs on the team machine, not on Vercel: give the model time to think and room to answer.
+CARD_PROVIDER = functools.partial(gemini.generate_json, max_tokens=4096, timeout=120)
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description="ร่างและอนุมัติ Research Card")
     sub = parser.add_subparsers(dest="command", required=True)
@@ -124,7 +129,7 @@ def main(argv=None):
 
     path = card_path(args.company)
     if args.command == "draft":
-        card = draft(args.company)
+        card = draft(args.company, provider=CARD_PROVIDER)
         CARDS_DIR.mkdir(parents=True, exist_ok=True)
         path.write_text(json.dumps(card, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
         print(f"บันทึกร่างการ์ดที่ {path} (สถานะ draft ยังไม่แสดงบนเว็บ)")

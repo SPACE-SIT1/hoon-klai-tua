@@ -2,6 +2,7 @@
 import json
 import logging
 import os
+import socket
 import time
 from urllib.error import HTTPError
 from urllib.request import Request, urlopen
@@ -30,6 +31,9 @@ def with_retry(call, *args, waits=QUOTA_WAITS, sleep=time.sleep):
         except QuotaError:
             print(f"Gemini quota เต็มชั่วคราว รอ {wait} วินาทีแล้วลองใหม่...", flush=True)
             sleep(wait)
+        except (socket.timeout, TimeoutError):
+            print(f"Gemini ตอบช้าเกินเวลา รอ {wait} วินาทีแล้วลองใหม่...", flush=True)
+            sleep(wait)
     return call(*args)
 
 
@@ -37,7 +41,7 @@ def _key():
     return os.environ.get("GEMINI_API_KEY") or None
 
 
-def _post(url, payload):
+def _post(url, payload, timeout=TIMEOUT):
     request = Request(
         url,
         data=json.dumps(payload, ensure_ascii=False).encode("utf-8"),
@@ -45,7 +49,7 @@ def _post(url, payload):
         method="POST",
     )
     try:
-        with urlopen(request, timeout=TIMEOUT) as response:
+        with urlopen(request, timeout=timeout) as response:
             return json.loads(response.read(4_000_001))
     except HTTPError as error:
         LOGGER.warning("Gemini request failed with HTTP %s", error.code)
@@ -54,7 +58,7 @@ def _post(url, payload):
         raise
 
 
-def generate_json(system, user, max_tokens=1024):
+def generate_json(system, user, max_tokens=1024, timeout=TIMEOUT):
     if not _key():
         return None
     model = os.environ.get("HOON_GEMINI_MODEL") or DEFAULT_MODEL
@@ -66,7 +70,7 @@ def generate_json(system, user, max_tokens=1024):
             "temperature": 0,
             "maxOutputTokens": max_tokens,
         },
-    })
+    }, timeout=timeout)
     try:
         text = "".join(part.get("text", "") for part in output["candidates"][0]["content"]["parts"])
     except (KeyError, IndexError, TypeError, AttributeError):
