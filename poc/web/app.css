@@ -124,3 +124,6 @@ button.flash-card .flash-a { font-size: 1rem; }
 .live-flag { display: inline-block; font-size: .75rem; font-weight: 700; padding: .1rem .6rem; border-radius: 99px; background: #e3f3ea; color: #1d5c3a; margin: 0; }
 .mock.live { border-style: solid; }
 input[type=number], select { font: inherit; color: inherit; padding: .65rem .8rem; border: 1px solid #8a9a91; border-radius: .5rem; background: #fff; width: 100%; max-width: 100%; margin: .3rem 0 .8rem; display: block; }
+/* long source titles on phones: let a chip wrap instead of pushing the page sideways */
+.cites { max-width: 100%; }
+.cite { white-space: normal; overflow-wrap: anywhere; max-width: 100%; }
