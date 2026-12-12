@@ -628,6 +628,37 @@ async function quizPage() {
   page("แบบทดสอบความเข้าใจ", "6 ข้อ ตรวจคำตอบทันทีพร้อมคำอธิบาย", form, result);
 }
 
+// ---------- แนะนำการเปิดบัญชี + Expert Connect (พาไปช่องทางทางการ ไม่เปิดบัญชีแทน) ----------
+const START_STEPS = [
+  ["ready", "ถามตัวเองก่อน", "เงินที่จะใช้เป็นเงินที่ไม่ต้องใช้ในเร็ว ๆ นี้ และเข้าใจว่าราคาหุ้นขึ้นลงได้ ขาดทุนได้"],
+  ["docs", "เตรียมเอกสาร", "บัตรประชาชน และบัญชีธนาคารสำหรับรับ-จ่ายเงินค่าซื้อขาย"],
+  ["form", "กรอกข้อมูลและทำแบบประเมินความเหมาะสม", "แบบประเมินช่วยบอกระดับความเสี่ยงที่รับได้ ตอบตามจริง"],
+  ["kyc", "ยืนยันตัวตน", "ทำตามขั้นตอนบนระบบเปิดบัญชีของ Trinity"],
+  ["wait", "รอบริษัทตรวจสอบและอนุมัติ", "ระยะเวลาเป็นไปตามขั้นตอนของบริษัท"],
+  ["start", "ฝากเงินและเริ่มใช้งาน", "เริ่มจากจำนวนที่สบายใจ และใช้สิ่งที่ฝึกคิดมาประกอบการตัดสินใจของคุณเอง"],
+];
+
+async function startPage() {
+  const services = (await getJSON("/api/services")).body || [];
+  const open = services.find(x => x.eopening), contact = services.find(x => x.id === "contact");
+  const done = new Set(readStore("hkt-start", [], v => Array.isArray(v)));
+  const list = el("ol", { class: "panel items" }, START_STEPS.map(([id, title, note]) => el("li", {},
+    el("label", {}, el("input", { type: "checkbox", checked: done.has(id), onchange: e => {
+      e.target.checked ? done.add(id) : done.delete(id);
+      localStorage.setItem("hkt-start", JSON.stringify([...done]));
+    } }), " ", el("strong", {}, title)), el("p", { class: "note", style: "margin:.2rem 0 .6rem" }, note))));
+  const link = (svc, label, cls, onclick) => svc
+    ? el("a", { class: cls, href: svc.url, target: "_blank", rel: "noopener noreferrer", onclick }, label) : null;
+  page("เริ่มเปิดบัญชีกับ Trinity", "ขั้นตอนทั่วไปก่อนเปิดบัญชีซื้อขายหุ้น ติ๊กเก็บไว้ได้ในเครื่องนี้ รายละเอียดจริงให้ยึดตามหน้าเว็บทางการของ Trinity",
+    list,
+    el("div", { class: "actions" }, link(open, "ไปหน้าเปิดบัญชีของ Trinity ↗", "button", () => track("eopening_click", { from: "start" }))),
+    el("div", { class: "panel" }, el("h2", { style: "margin-top:0" }, "อยากคุยกับเจ้าหน้าที่ก่อน (Expert Connect)"),
+      el("p", {}, contact ? contact.description : "ติดต่อ Trinity ผ่านช่องทางทางการ"),
+      el("div", { class: "actions" }, link(contact, "ช่องทางติดต่อ Trinity ↗", "button secondary",
+        () => track("service_request", { service: "contact", from: "start" })))),
+    el("p", { class: "note" }, "หุ้นใกล้ตัวไม่ได้เปิดบัญชีแทนคุณ และไม่เก็บชื่อ เบอร์โทร หรือข้อมูลส่วนตัว ทุกปุ่มพาไปเว็บทางการของ Trinity"));
+}
+
 async function servicesPage() {
   const services = (await getJSON("/api/services")).body || [];
   track("offer_view", {});
@@ -639,6 +670,7 @@ async function servicesPage() {
         onclick: () => s.eopening ? track("eopening_click", {}) : track("service_request", { service: s.id }),
       }, s.eopening ? "ไปหน้าเปิดบัญชีของ Trinity ↗" : "สนใจบริการนี้ ↗")))),
     el("p", { class: "note" }, "หุ้นใกล้ตัวไม่เก็บชื่อ เบอร์โทร หรือข้อมูลส่วนตัวของคุณ"),
+    el("p", {}, "ยังไม่เคยเปิดบัญชี? ", el("a", { href: "#/start" }, "ดูขั้นตอนทีละข้อก่อน →")),
     el("p", {}, "อยากเห็นว่าหุ้นใกล้ตัวจะช่วยเริ่มลงทุนอย่างไรในอนาคต? ", el("a", { href: "#/vision" }, "ดูภาพตัวอย่างฟีเจอร์ถัดไป →")));
 }
 
@@ -703,10 +735,7 @@ function visionPage() {
         el("dt", {}, "ซื้อได้"), el("dd", {}, "20 หุ้น (ต่ำกว่า 1 หน่วยซื้อขาย = Odd Lot)"),
         el("dt", {}, "ค่าคอมมิชชันขั้นต่ำ"), el("dd", {}, "50 บาท/วัน = 5% ของเงินที่ใช้")),
       el("p", { class: "note" }, "ระบบจริงจะใช้ราคาและค่าธรรมเนียมจริงพร้อมวันที่และแหล่งที่มา")),
-    mock("แนะนำการเปิดบัญชี + Expert Connect", "P2", "อธิบายขั้นตอนก่อนพาไปช่องทางทางการของ Trinity",
-      el("ol", {}, ["เลือกประเภทบัญชี", "เตรียมเอกสาร", "ยืนยันตัวตน (KYC) และแบบประเมินความเสี่ยง", "ฝากเงินและเริ่มใช้ระบบซื้อขาย"]
-        .map(t => el("li", {}, t))),
-      el("div", { class: "actions" }, fakeButton("ไปหน้าเปิดบัญชี E-Opening"), fakeButton("นัดคุยกับผู้แนะนำการลงทุน"))),
+    real("แนะนำการเปิดบัญชี + Expert Connect", "ขั้นตอนทีละข้อก่อนพาไปหน้าเปิดบัญชีและช่องทางติดต่อทางการของ Trinity", "#/start", "ดูขั้นตอน →"),
     el("h2", {}, "Grow Together · เรียนรู้ต่อเนื่อง"),
     real("My Workspace + Investment Journal", "ติดตามหุ้นที่ศึกษาและเก็บคำตอบฝึกคิดไว้ทบทวนข้ามวัน ไม่ต้องสมัครสมาชิก ข้อมูลอยู่ในเบราว์เซอร์นี้", "#/workspace", "เปิดพื้นที่ของฉัน →"),
     real("Research Evolution", "เทียบบทวิเคราะห์ Trinity ฉบับ พ.ค. กับ พ.ย. 2569 ว่าอะไรเปลี่ยน พร้อมเลขหน้าทั้งสองฉบับ", "#/evolution", "ดูว่าอะไรเปลี่ยน →"),
@@ -752,7 +781,9 @@ function linePage() {
 
 // ---------- router ----------
 function renderSteps(hash) {
-  const at = /^#\/(quiz|flashcards)/.test(hash) ? "#/learn" : hash;  // quiz and flashcards belong to the lessons step
+  // pages that belong to a step without sharing its hash
+  const at = /^#\/(quiz|flashcards)/.test(hash) ? "#/learn" : /^#\/evolution/.test(hash) ? "#/card"
+    : /^#\/start/.test(hash) ? "#/services" : hash;
   const index = STEPS.findIndex(([h]) => at === h || (h !== "#/" && at.startsWith(h.replace("/cpall", ""))));
   document.getElementById("steps").replaceChildren(...STEPS.map(([h, label], i) => el("li", {},
     el("a", { href: h, "aria-current": i === index ? "step" : null, class: index > i ? "done" : null },
@@ -765,7 +796,7 @@ function route() {
   const parts = hash.slice(2).split("/");
   const pages = {
     "": home, card: () => cardPage(parts[1] || "cpall"), ask: askPage,
-    learn: () => parts[1] ? lessonPage(parts[1]) : learnList(), quiz: quizPage, flashcards: flashcardPage, workspace: workspacePage, evolution: evolutionPage,
+    learn: () => parts[1] ? lessonPage(parts[1]) : learnList(), quiz: quizPage, flashcards: flashcardPage, workspace: workspacePage, evolution: evolutionPage, start: startPage,
     services: servicesPage, stats: statsPage, line: linePage,
     practice: () => parts[1] ? practicePage(parts[1]) : practiceList(),
     status: statusPage,
