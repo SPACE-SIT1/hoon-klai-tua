@@ -581,7 +581,7 @@ async function flashcardPage() {
       if (!isKnown || showAll) at += 1;
       render();
     };
-    area.replaceChildren(progress,
+    area.replaceChildren(...[progress,
       el("button", { type: "button", class: "flash flash-card", "aria-label": flipped ? "ดูคำศัพท์" : "พลิกดูความหมาย",
         onclick: () => { flipped = !flipped; render(); } },
         el("span", { class: "flash-q" }, card.term),
@@ -591,7 +591,7 @@ async function flashcardPage() {
         el("button", { type: "button", class: "secondary", onclick: () => mark(false) }, "ทบทวนอีกครั้ง"),
         el("a", { href: `#/learn/${encodeURIComponent(card.lesson)}` }, "อ่านบทเรียนเรื่องนี้")) : null,
       el("label", { class: "note" }, el("input", { type: "checkbox", checked: showAll, onchange: e => { showAll = e.target.checked; at = 0; render(); } }),
-        " แสดงคำที่จำได้แล้วด้วย"));
+        " แสดงคำที่จำได้แล้วด้วย")].filter(Boolean));
   };
   page("Flashcard ทบทวนศัพท์", "ศัพท์จากบทเรียนและโจทย์ฝึกคิด ความคืบหน้าเก็บไว้ในเบราว์เซอร์นี้เท่านั้น", area);
   render();
