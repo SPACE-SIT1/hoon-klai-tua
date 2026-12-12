@@ -33,7 +33,16 @@
     </article>
     <section class="qa-panel" aria-labelledby="qa-heading">
       <h2 id="qa-heading">ทดลองถามตอบด้วย AI</h2>
-      <p>บริษัทบ้านใกล้ · ข้อมูลสมมติ</p>
+      <p>บริษัทบ้านใกล้ · ข้อมูลสมมติ · AI ค้นจาก <a href="/ban-klai-annual-report-2568.pdf" target="_blank" rel="noopener noreferrer">รายงานประจำปีตัวอย่าง (PDF ที่ทีมเขียนเอง)</a> แล้วตอบพร้อมเลขหน้า</p>
+      <p class="note">คำตอบสร้างโดย AI ใช้เพื่อการเรียนรู้ ไม่ใช่คำแนะนำการลงทุน</p>
+      <button id="open-ai-card" type="button" aria-controls="ai-card" aria-expanded="false">ดู Research Card บ้านใกล้ที่ AI ร่างจาก PDF</button>
+      <p id="ai-card-status" role="status"></p>
+      <article id="ai-card" hidden>
+        <p class="note" id="ai-card-review"></p>
+        <section><h3>บริษัททำธุรกิจอะไร?</h3><p id="ai-business"></p><ul id="ai-business-sources"></ul></section>
+        <section><h3>ความเสี่ยงสำคัญ</h3><p id="ai-risk"></p><ul id="ai-risk-sources"></ul></section>
+        <section><h3>ถ้าเกิดขึ้นจะกระทบอะไร?</h3><p id="ai-impact"></p><ul id="ai-impact-sources"></ul></section>
+      </article>
       <form id="qa-form">
         <label for="question">คำถามเกี่ยวกับบริษัทบ้านใกล้</label>
         <textarea id="question" rows="3" maxlength="500" required></textarea>

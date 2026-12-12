@@ -21,6 +21,16 @@ def request(path, payload=None):
 
 
 class HostedDemoTest(unittest.TestCase):
+    def setUp(self):
+        # These tests pin the original four synthetic clauses; the ingested
+        # PDF evidence is covered in test_rag.py.
+        from pathlib import Path
+        from poc import qa
+        fixture = Path(__file__).resolve().parent / "fixtures" / "synthetic_evidence.json"
+        patcher = patch.object(qa, "EVIDENCE_FILE", fixture)
+        patcher.start()
+        self.addCleanup(patcher.stop)
+
     def test_public_card_assets_without_gateway(self):
         self.assertEqual(request("/")[0], "200 OK")
         self.assertEqual(json.loads(request("/cpall.json")[1])["riskSource"]["page"], 52)

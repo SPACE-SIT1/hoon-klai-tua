@@ -6,9 +6,13 @@ from threading import Lock
 import unicodedata
 from pathlib import Path
 
-from . import model
+from . import model, retrieve
 
 EVIDENCE_FILE = Path(__file__).resolve().parent / "data" / "evidence.json"
+# Companies whose documents the team has cleared for the AI path.
+QA_COMPANIES = {"ban-klai"}
+CITATION_KEYS = ("id", "file", "version", "clause", "title", "date", "page", "printedPage", "url")
+MODEL_KEYS = ("id", "file", "clause", "title", "date", "page", "text")
 
 
 def result(status, message, citations=None):
@@ -40,7 +44,8 @@ def generate_answer(question, evidence, *, provider=None):
         return result("unavailable", "กำลังตอบอีกคำถามอยู่ กรุณาลองใหม่")
 
     try:
-        response = (provider or model.answer)(question, evidence)
+        shown = [{key: row[key] for key in MODEL_KEYS if key in row} for row in evidence]
+        response = (provider or model.answer)(question, shown)
     except (OSError, subprocess.SubprocessError, ValueError, RecursionError):
         return result("unavailable", "ระบบถามตอบขัดข้อง กรุณาลองใหม่")
     finally:
@@ -63,24 +68,31 @@ def generate_answer(question, evidence, *, provider=None):
                 if not ids or any(i not in lookup for i in ids):
                     return result("insufficient_evidence", INSUFFICIENT)
                 citations = [
-                    {key: lookup[i][key] for key in ("id", "file", "version", "clause")}
+                    {key: lookup[i][key] for key in CITATION_KEYS if key in lookup[i]}
                     for i in dict.fromkeys(ids)
                 ]
                 return result("answered", message.strip(), citations)
     return result("unavailable", "ระบบถามตอบยังไม่พร้อมใช้งาน กรุณาลองใหม่")
 
 
+def find_evidence(question, records, company_id, limit=4):
+    pool = [row for row in records if row["companyId"] == company_id]
+    if len(pool) <= limit:
+        return pool
+    return retrieve.search(question, pool, company_id, limit=limit)
+
+
 def ask(payload, *, provider=None):
     if not isinstance(payload, dict):
         raise ValueError("กรุณาส่งคำถามในรูปแบบ JSON object")
-    if payload.get("companyId") != "ban-klai":
-        raise ValueError("ส่วนทดลองถามตอบรองรับบริษัทสมมติบ้านใกล้เท่านั้น")
+    if payload.get("companyId") not in QA_COMPANIES:
+        raise ValueError("ส่วนทดลองถามตอบรองรับเฉพาะบริษัทที่ทีมอนุญาตเอกสารแล้ว")
     question = payload.get("question")
     if not isinstance(question, str) or not 1 <= len(question.strip()) <= 500:
         raise ValueError("กรุณาใส่คำถาม 1–500 ตัวอักษร")
 
     records = json.loads(EVIDENCE_FILE.read_text(encoding="utf-8"))
-    evidence = [row for row in records if row["companyId"] == payload["companyId"]]
+    evidence = find_evidence(question.strip(), records, payload["companyId"])
     if provider is None:
         return generate_answer(question.strip(), evidence)
     return generate_answer(question.strip(), evidence, provider=provider)

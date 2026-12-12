@@ -46,6 +46,33 @@ openCard.addEventListener("click", async () => {
   }
 });
 
+function citationItem(source) {
+  const item = document.createElement("li");
+  if (!source.title) {
+    item.textContent = `${source.file} ฉบับ ${source.version} ข้อ ${source.clause}`;
+    return item;
+  }
+  const printed = source.printedPage ? `หน้า ${source.printedPage} (หน้า PDF ${source.page})` : `หน้า ${source.page}`;
+  const label = `${source.title} · ${printed}`;
+  let url = null;
+  try {
+    url = source.url ? new URL(source.url, window.location.origin) : null;
+  } catch {
+    url = null;
+  }
+  if (url && (url.protocol === "https:" || url.origin === window.location.origin)) {
+    const link = document.createElement("a");
+    link.href = url.href;
+    link.target = "_blank";
+    link.rel = "noopener noreferrer";
+    link.textContent = label;
+    item.append(link);
+  } else {
+    item.textContent = label;
+  }
+  return item;
+}
+
 const qaForm = document.getElementById("qa-form");
 const questionInput = document.getElementById("question");
 const askButton = document.getElementById("ask-button");
@@ -78,10 +105,8 @@ qaForm.addEventListener("submit", async (event) => {
     if (typeof data.message !== "string") throw new Error("Missing response message");
     qaMessage.textContent = data.message;
     if (response.ok && data.status === "answered" && Array.isArray(data.citations)) {
-      for (const { file, version, clause } of data.citations) {
-        const citation = document.createElement("li");
-        citation.textContent = `${file} ฉบับ ${version} ข้อ ${clause}`;
-        qaCitations.append(citation);
+      for (const source of data.citations) {
+        qaCitations.append(citationItem(source));
       }
       qaCitations.hidden = qaCitations.childElementCount === 0;
     }
@@ -90,5 +115,43 @@ qaForm.addEventListener("submit", async (event) => {
   } finally {
     askButton.disabled = false;
     qaForm.setAttribute("aria-busy", "false");
+  }
+});
+
+const openAiCard = document.getElementById("open-ai-card");
+const aiCard = document.getElementById("ai-card");
+const aiCardStatus = document.getElementById("ai-card-status");
+
+openAiCard.addEventListener("click", async () => {
+  if (!aiCard.hidden) {
+    aiCard.hidden = true;
+    openAiCard.setAttribute("aria-expanded", "false");
+    return;
+  }
+  openAiCard.disabled = true;
+  aiCardStatus.textContent = "กำลังโหลดการ์ด…";
+  try {
+    const response = await fetch("/api/card?companyId=ban-klai");
+    const data = await response.json();
+    if (!response.ok || data.status !== "approved") {
+      aiCardStatus.textContent = data.message || "การ์ดนี้ยังรอทีมตรวจ";
+      return;
+    }
+    for (const field of ["business", "risk", "impact"]) {
+      const { text, sources } = data.fields[field];
+      document.getElementById(`ai-${field}`).textContent = text;
+      const list = document.getElementById(`ai-${field}-sources`);
+      list.replaceChildren(...sources.map(citationItem));
+    }
+    const reviewed = new Date(data.reviewedAt).toLocaleDateString("th-TH");
+    document.getElementById("ai-card-review").textContent =
+      `AI ร่างจากเอกสาร แล้ว ${data.reviewedBy} ตรวจเทียบหน้าอ้างอิงและอนุมัติเมื่อ ${reviewed}`;
+    aiCard.hidden = false;
+    openAiCard.setAttribute("aria-expanded", "true");
+    aiCardStatus.textContent = "";
+  } catch {
+    aiCardStatus.textContent = "เปิดการ์ดไม่ได้ ลองกดอีกครั้ง";
+  } finally {
+    openAiCard.disabled = false;
   }
 });

@@ -32,6 +32,16 @@ def post(body, path="/api/ask"):
 
 
 class AskAPITest(unittest.TestCase):
+    def setUp(self):
+        # These tests pin the original four synthetic clauses; the ingested
+        # PDF evidence is covered in test_rag.py.
+        from pathlib import Path
+        from poc import qa
+        fixture = Path(__file__).resolve().parent / "fixtures" / "synthetic_evidence.json"
+        patcher = patch.object(qa, "EVIDENCE_FILE", fixture)
+        patcher.start()
+        self.addCleanup(patcher.stop)
+
     def test_invalid_requests_do_not_reach_answer_step(self):
         requests = (
             b"{",
