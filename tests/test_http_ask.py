@@ -31,10 +31,10 @@ class HostedDemoTest(unittest.TestCase):
         patcher.start()
         self.addCleanup(patcher.stop)
 
-    def test_public_card_assets_without_gateway(self):
+    def test_public_assets_and_no_data_files(self):
         self.assertEqual(request("/")[0], "200 OK")
-        self.assertEqual(json.loads(request("/cpall.json")[1])["riskSource"]["page"], 52)
-        self.assertEqual(request("/poc/data/evidence.json")[0], "404 Not Found")
+        self.assertEqual(request("/poc/data/kb.json")[0], "404 Not Found")
+        self.assertEqual(request("/../app.py")[0], "404 Not Found")
 
     def test_hosted_api_keeps_company_boundary_and_falls_back_without_gateway(self):
         with patch.dict("os.environ", {"GEMINI_API_KEY": ""}):
