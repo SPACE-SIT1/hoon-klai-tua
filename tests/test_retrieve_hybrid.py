@@ -53,3 +53,14 @@ class TickerNoiseTest(unittest.TestCase):
             {"id": "rev", "companyId": "cpall", "kind": "research", "text": "บริษัทฯ มีรายได้รวม 1,022,143 ล้านบาท"},
         ]
         self.assertEqual(retrieve.search("รายได้รวมของ CPALL", rows, "cpall")[0]["id"], "rev")
+
+
+class RevenueWordTest(unittest.TestCase):
+    def test_revenue_word_is_kept_whole(self):
+        # "ได้" inside "รายได้" (revenue) must not be stripped as a question word.
+        rows = [
+            {"id": "award", "companyId": "c", "kind": "research", "text": "ปี 2568 บริษัทได้รับรางวัลรวม 5 รางวัลจากหลายองค์กร"},
+            {"id": "rev", "companyId": "c", "kind": "research",
+             "text": "ผลการดำเนินงานปี 2568 บริษัทฯ มีรายได้รวม 1,022,143 ล้านบาท เพิ่มขึ้นจากปีก่อน ตามการขยายสาขา"},
+        ]
+        self.assertEqual(retrieve.search("รายได้รวมปี 2568 เท่าไร", rows, "c")[0]["id"], "rev")

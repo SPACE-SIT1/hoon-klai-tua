@@ -13,7 +13,7 @@ from collections import Counter
 # Question words that carry no topic; removed before matching.
 STOPWORDS = (
     "อย่างไร", "อะไร", "ไหม", "หรือไม่", "เท่าไร", "เท่าไหร่", "บ้าง", "ครับ", "ค่ะ",
-    "คะ", "ทำไม", "ยังไง", "ของบริษัท", "บริษัท", "จะ", "ได้", "ที่", "คือ", "มี",
+    "คะ", "ทำไม", "ยังไง", "ของบริษัท", "บริษัท", "จะ", "ที่", "คือ", "มี",  # not "ได้": it is part of "รายได้"
     # Every record already belongs to the asked company, so its name only adds noise
     # (it matches web links such as www.cpall.co.th).
     "cpall", "ซีพี ออลล์", "ซีพีออลล์",
