@@ -13,6 +13,7 @@ ASSETS = {
     "/app.css": ("app.css", "text/css"),
     "/app.js": ("app.js", "text/javascript"),
     "/demo.js": ("demo.js", "text/javascript"),
+    "/profile.js": ("profile.js", "text/javascript"),
 }
 MAX_BODY = 8192
 

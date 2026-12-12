@@ -70,6 +70,29 @@ class RouterTest(unittest.TestCase):
         html = call("GET", "/")[1].decode("utf-8")
         self.assertLess(html.index("/demo.js"), html.index("/app.js"))
 
+    def test_profile_onboarding_stays_in_browser(self):
+        code, js = call("GET", "/profile.js")
+        text = js.decode("utf-8")
+        self.assertEqual(code, 200)
+        self.assertIn("hkt-profile", text)
+        for key in ("experience", "account", "level", "goals"):
+            self.assertIn(f'"{key}"', text)
+        self.assertIn("ข้าม", text)
+        self.assertNotIn("fetch(", text)
+        self.assertNotIn("track(", text)
+        self.assertNotIn("postJSON(", text)
+        html = call("GET", "/")[1].decode("utf-8")
+        self.assertLess(html.index("/profile.js"), html.index("/app.js"))
+
+    def test_customer_levels_demo_and_analyst_placeholder(self):
+        demo = call("GET", "/demo.js")[1].decode("utf-8")
+        self.assertIn("#/demo/levels", demo)
+        for name in ("Free User", "Trinity Customer", "Trinity Starter", "Trinity Investor"):
+            self.assertIn(name, demo)
+        app = call("GET", "/app.js")[1].decode("utf-8")
+        self.assertIn("รอสิทธิ์จาก Trinity", app)
+        self.assertIn("hkt-profile", app)
+
     def test_ask_without_ai_is_503_but_other_steps_work(self):
         from poc import qa
         fixture = Path(__file__).resolve().parent / "fixtures" / "kb_sample.json"
