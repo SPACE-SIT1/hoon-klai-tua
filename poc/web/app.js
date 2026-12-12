@@ -289,7 +289,7 @@ async function workspacePage() {
                   const all = readJournal(); delete all[id];
                   localStorage.setItem("hkt-journal", JSON.stringify(all)); render();
                 } }, "ลบบันทึกนี้"))))
-          : el("p", { class: "note" }, "ยังไม่มี ทำโจทย์ฝึกคิดจนจบแล้วกด \"บันทึกไว้ทบทวน\"")),
+          : el("p", { class: "note" }, "ยังไม่มี ทำโจทย์ฝึกคิดจนจบแล้วกด \"บันทึกคำตอบไว้ทบทวน\"")),
       el("p", { class: "note" }, "ข้อมูลในหน้านี้เก็บไว้ในเบราว์เซอร์นี้เท่านั้น ไม่ส่งขึ้นเซิร์ฟเวอร์ ถ้าล้างข้อมูลเบราว์เซอร์หรือเปลี่ยนเครื่องจะหายไป ",
         el("button", { type: "button", class: "link", onclick: () => {
           ["hkt-watch", "hkt-journal", "hkt-flash", "hkt-lessons"].forEach(k => localStorage.removeItem(k)); render();
