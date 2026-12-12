@@ -3,36 +3,29 @@ import json
 import unittest
 from unittest.mock import patch
 
-from poc.server import CardHandler
+from app import app
 
 
-class Connection:
-    def __init__(self, path, body):
-        headers = (
-            f"POST {path} HTTP/1.0\r\n"
-            f"Content-Type: application/json\r\nContent-Length: {len(body)}\r\n\r\n"
-        )
-        self.request = io.BytesIO(headers.encode() + body)
-        self.response = io.BytesIO()
-
-    def makefile(self, mode, *args):
-        return self.request
-
-    def sendall(self, data):
-        self.response.write(data)
+def call(method, path, body=b"", query=""):
+    if not isinstance(body, bytes):
+        body = json.dumps(body, ensure_ascii=False).encode()
+    environ = {"REQUEST_METHOD": method, "PATH_INFO": path, "QUERY_STRING": query,
+               "CONTENT_TYPE": "application/json", "CONTENT_LENGTH": str(len(body)),
+               "wsgi.input": io.BytesIO(body)}
+    status = []
+    data = b"".join(app(environ, lambda s, h: status.append(s)))
+    return int(status[0].split()[0]), (json.loads(data) if data and data[:1] in b"[{" else data)
 
 
 def post(body, path="/api/ask"):
-    if not isinstance(body, bytes):
-        body = json.dumps(body, ensure_ascii=False).encode()
-    connection = Connection(path, body)
-    CardHandler(connection, ("127.0.0.1", 0), None)
-    headers, data = connection.response.getvalue().split(b"\r\n\r\n", 1)
-    return int(headers.split()[1]), json.loads(data)
+    return call("POST", path, body)
 
 
 class AskAPITest(unittest.TestCase):
     def setUp(self):
+        env = patch.dict("os.environ", {"GEMINI_API_KEY": "", "SUPABASE_URL": ""})
+        env.start()
+        self.addCleanup(env.stop)
         # These tests pin the original four synthetic clauses; the ingested
         # PDF evidence is covered in test_rag.py.
         from pathlib import Path
