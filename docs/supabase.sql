@@ -29,3 +29,47 @@ language sql stable as $$
 $$;
 revoke all on function public.event_stats from public, anon, authenticated;
 grant execute on function public.event_stats to service_role;
+
+-- ---------- Rate limits (added 12 Dec 2569) ----------
+-- Run this part once too (it is safe to run the whole file again).
+-- Counts calls per visitor per time window so one visitor cannot use up the Gemini quota
+-- or flood the usage stats. The key is a keyed hash of the IP address; no raw IP is stored.
+create table if not exists public.rate_hits (
+  bucket text not null,
+  key text not null,
+  window_seconds int not null,
+  window_start timestamptz not null,
+  hits int not null default 0,
+  primary key (bucket, key, window_seconds, window_start)
+);
+create index if not exists rate_hits_window_start on public.rate_hits (window_start);
+alter table public.rate_hits enable row level security;
+revoke all on public.rate_hits from anon, authenticated;
+grant select, insert, update, delete on public.rate_hits to service_role;
+
+-- Adds one hit to each window and returns false when any window is over its limit.
+create or replace function public.rate_hit(p_bucket text, p_key text, p_windows int[], p_limits int[])
+returns boolean
+language plpgsql as $$
+declare
+  i int;
+  started timestamptz;
+  n int;
+  allowed boolean := true;
+begin
+  delete from public.rate_hits where window_start < now() - interval '2 days';
+  for i in 1 .. coalesce(array_length(p_windows, 1), 0) loop
+    started := to_timestamp(floor(extract(epoch from now()) / p_windows[i]) * p_windows[i]);
+    insert into public.rate_hits as r (bucket, key, window_seconds, window_start, hits)
+    values (p_bucket, p_key, p_windows[i], started, 1)
+    on conflict (bucket, key, window_seconds, window_start) do update set hits = r.hits + 1
+    returning r.hits into n;
+    if n > p_limits[i] then
+      allowed := false;
+    end if;
+  end loop;
+  return allowed;
+end
+$$;
+revoke all on function public.rate_hit(text, text, int[], int[]) from public, anon, authenticated;
+grant execute on function public.rate_hit(text, text, int[], int[]) to service_role;

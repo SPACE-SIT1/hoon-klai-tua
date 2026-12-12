@@ -24,6 +24,7 @@ One Report 2568 (ส่วนที่ 1) ─┐
 | ปฏิเสธคำแนะนำซื้อขาย/ราคาเป้าหมาย ก่อนเรียก AI และตรวจคำตอบซ้ำ | **Implemented** — 4/4 | `poc/qa.py`, `tests/test_qa_safety.py` |
 | Research Card CPALL (ผลจริงแยกจากประมาณการ) | **Implemented** — AI ร่าง ทีม PerfectFamily ตรวจและอนุมัติ 12 ธ.ค. 2569 | `poc/data/cards/cpall.json` |
 | บทเรียน 4 บท แบบทดสอบ 6 ข้อ บริการ Trinity 6 รายการ | **Implemented** | `poc/learning.py`, `poc/data/*.json` |
+| จำกัดจำนวนครั้งต่อเครือข่าย: ถาม AI 8 ครั้ง/นาที 120 ครั้ง/วัน, บันทึกการใช้งาน 120 ครั้ง/นาที | **Implemented** — นับรวมใน Supabase (`rate_hit` ใน `docs/supabase.sql`) ถ้า Supabase ไม่ตอบจะนับแยกในแต่ละเครื่องแทน ปรับได้ด้วย `HOON_RATE_ASK` / `HOON_RATE_EVENT` | `poc/ratelimit.py`, `tests/test_ratelimit.py` |
 | บันทึกการใช้งาน (events) และหน้าสถิติ | **Implemented** — ทดสอบบน Preview แล้ว | `poc/events.py`, `docs/supabase.sql` |
 | หลายบริษัท, LINE จริง, ทดสอบกับผู้ใช้จริง | **Proposed** | — |
 
