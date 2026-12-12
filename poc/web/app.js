@@ -67,7 +67,7 @@ function nextButton(hash, label) {
 }
 
 function page(title, lead, ...content) {
-  view.replaceChildren(el("h1", {}, title), lead ? el("p", { class: "lead" }, lead) : null, ...content);
+  view.replaceChildren(...[el("h1", {}, title), lead ? el("p", { class: "lead" }, lead) : null, ...content.flat()].filter(Boolean));
   view.focus({ preventScroll: true });
   window.scrollTo(0, 0);
 }
