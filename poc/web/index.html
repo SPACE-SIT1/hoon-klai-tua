@@ -8,51 +8,17 @@
   <script src="/app.js" defer></script>
 </head>
 <body>
-  <main>
-    <h1>หุ้นใกล้ตัว</h1>
-    <button id="open-card" type="button" aria-controls="company-card" aria-expanded="false">ดูข้อมูล 7-Eleven ในไทย</button>
-    <p id="status" role="status"></p>
-    <article id="company-card" hidden>
-      <header>
-        <p id="brand" class="brand"></p>
-        <h2 id="company"></h2>
-      </header>
-      <section>
-        <h3>ใครทำร้าน 7-Eleven ในไทย?</h3>
-        <p id="relationship"></p>
-      </section>
-      <section>
-        <h3>บริษัททำธุรกิจอะไร?</h3>
-        <p id="business"></p>
-      </section>
-      <section class="risk">
-        <h3>ถ้าเสียสิทธิ์ใช้ชื่อ 7-Eleven แล้วกระทบอะไร?</h3>
-        <p id="risk"></p>
-        <p id="impact"></p>
-      </section>
-    </article>
-    <section class="qa-panel" aria-labelledby="qa-heading">
-      <h2 id="qa-heading">ทดลองถามตอบด้วย AI</h2>
-      <p>บริษัทบ้านใกล้ · ข้อมูลสมมติ · AI ค้นจาก <a href="/ban-klai-annual-report-2568.pdf" target="_blank" rel="noopener noreferrer">รายงานประจำปีตัวอย่าง (PDF ที่ทีมเขียนเอง)</a> แล้วตอบพร้อมเลขหน้า</p>
-      <p class="note">คำตอบสร้างโดย AI ใช้เพื่อการเรียนรู้ ไม่ใช่คำแนะนำการลงทุน</p>
-      <button id="open-ai-card" type="button" aria-controls="ai-card" aria-expanded="false">ดู Research Card บ้านใกล้ที่ AI ร่างจาก PDF</button>
-      <p id="ai-card-status" role="status"></p>
-      <article id="ai-card" hidden>
-        <p class="note" id="ai-card-review"></p>
-        <section><h3>บริษัททำธุรกิจอะไร?</h3><p id="ai-business"></p><ul id="ai-business-sources"></ul></section>
-        <section><h3>ความเสี่ยงสำคัญ</h3><p id="ai-risk"></p><ul id="ai-risk-sources"></ul></section>
-        <section><h3>ถ้าเกิดขึ้นจะกระทบอะไร?</h3><p id="ai-impact"></p><ul id="ai-impact-sources"></ul></section>
-      </article>
-      <form id="qa-form">
-        <label for="question">คำถามเกี่ยวกับบริษัทบ้านใกล้</label>
-        <textarea id="question" rows="3" maxlength="500" required></textarea>
-        <button id="ask-button" type="submit">ส่งคำถาม</button>
-      </form>
-      <div id="qa-result" role="status" aria-live="polite" aria-atomic="true">
-        <p id="qa-message"></p>
-        <ul id="qa-citations" aria-label="แหล่งอ้างอิง" hidden></ul>
-      </div>
-    </section>
-  </main>
+  <header class="top">
+    <a class="logo" href="#/">หุ้นใกล้ตัว</a>
+    <span class="tagline">เริ่มศึกษาหุ้นจากแบรนด์ใกล้ตัว พร้อมที่มาที่ตรวจได้</span>
+  </header>
+  <nav class="steps" aria-label="ขั้นตอนการเรียนรู้">
+    <ol id="steps"></ol>
+  </nav>
+  <main id="view" tabindex="-1" aria-live="polite"></main>
+  <footer class="foot">
+    <p>ข้อมูลเพื่อการเรียนรู้ ไม่ใช่คำแนะนำการลงทุน · AI ตอบจากรายงานที่เผยแพร่สาธารณะเท่านั้น และไม่แนะนำซื้อขาย</p>
+    <p><a href="#/line">ดูภาพจำลองบน LINE</a> · <a href="#/stats">สถิติการใช้งาน</a></p>
+  </footer>
 </body>
 </html>
