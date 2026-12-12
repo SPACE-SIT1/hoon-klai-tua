@@ -2,7 +2,7 @@
 
 const STEPS = [
   ["#/", "ค้นหุ้น"], ["#/card/cpall", "การ์ด"], ["#/ask", "ถาม AI"],
-  ["#/practice/cpall-1q26-profit", "ฝึกคิด"], ["#/learn", "บทเรียน"], ["#/services", "บริการ"],
+  ["#/practice", "ฝึกคิด"], ["#/learn", "บทเรียน"], ["#/services", "บริการ"],
 ];
 const FIRST_EXERCISE = "cpall-1q26-profit";
 const view = document.getElementById("view");
@@ -133,7 +133,7 @@ async function cardPage(companyId) {
   page(`${c.ticker} · Research Card`, "สรุปจากรายงานประจำปีของบริษัทและบทวิเคราะห์ Trinity กดเลขหน้าเพื่อเปิดต้นฉบับ",
     el("div", { class: "mode", role: "group", "aria-label": "เลือกวิธีใช้" },
       el("span", { class: "mode-on", "aria-current": "true" }, "ดูเร็ว · อ่านการ์ดและถาม AI"),
-      el("a", { href: `#/practice/${FIRST_EXERCISE}` }, "ฝึกคิด · ลองวิเคราะห์เองแล้วเทียบกับนักวิเคราะห์ →")),
+      el("a", { href: "#/practice" }, "ฝึกคิด · ลองวิเคราะห์เองแล้วเทียบกับนักวิเคราะห์ →")),
     el("span", { class: "badge" }, `ตรวจโดย ${c.reviewed_by} · ${reviewed}`),
     el("div", { class: "panel" },
       el("h2", { style: "margin-top:0" }, "บริษัททำธุรกิจอะไร"), items(c.business_model, cites),
@@ -150,7 +150,7 @@ async function cardPage(companyId) {
       el("h2", {}, "ศัพท์ที่ควรรู้"), items(c.financial_terms, cites)),
     el("p", { class: "note" }, "การ์ดนี้ไม่มีราคาเป้าหมายหรือคำแนะนำซื้อขาย เพราะออกแบบมาเพื่อช่วยให้เข้าใจธุรกิจด้วยตัวเอง"),
     el("div", { class: "actions" },
-      el("a", { class: "button", href: `#/practice/${FIRST_EXERCISE}` }, "ลองฝึกคิดจากการ์ดนี้ →"),
+      el("a", { class: "button", href: "#/practice" }, "ลองฝึกคิดจากการ์ดนี้ →"),
       el("a", { class: "button secondary", href: "#/ask" }, "มีคำถามต่อ? ถาม AI")));
 }
 
@@ -194,6 +194,45 @@ function onceTrack(id, name) {
 function answerList(answer) {
   return el("dl", { class: "answer-list" }, FIELDS.flatMap(([key, label]) => [
     el("dt", {}, label), el("dd", {}, (answer && answer[key]) || "— ยังไม่ได้ตอบ —")]));
+}
+
+async function practiceList() {
+  page("กำลังโหลดโจทย์…", null);
+  const list = (await getJSON("/api/exercises")).body || [];
+  markSeen("deep");
+  const done = id => (loadPractice(id).stage === "done");
+  page("ฝึกคิด · เลือกโจทย์", "ลองวิเคราะห์เองจากข้อมูลจริงของ CPALL แล้วเทียบกับเหตุผลของนักวิเคราะห์ Trinity ข้อละไม่กี่นาที ไม่ต้องสมัครสมาชิก",
+    list.map((ex, i) => el("a", { class: "panel pick", href: `#/practice/${ex.id}` },
+      el("span", { class: "n" }, `โจทย์ ${i + 1}${done(ex.id) ? " · ทำแล้ว ✓" : ""}`),
+      el("strong", {}, ex.title), el("span", { class: "note" }, ex.question))),
+    el("p", { class: "note" }, "อยากอ่านข้อมูลก่อน? ", el("a", { href: "#/card/cpall" }, "เปิดการ์ด CPALL")));
+}
+
+// Self-check before and after an exercise. Scored in the browser; only the score is recorded.
+function checkPanel(ex, phase, onDone) {
+  const picked = {};
+  const out = el("div", { "aria-live": "polite" });
+  const title = phase === "pre" ? "ก่อนเริ่ม: เช็กความเข้าใจ 2 ข้อ" : "หลังทำโจทย์: เช็กความเข้าใจอีกครั้ง";
+  const form = el("form", { class: "panel", onsubmit: e => {
+    e.preventDefault();
+    const score = ex.check.reduce((n, q, i) => n + (picked[i] === q.answer ? 1 : 0), 0);
+    track("assessment_submit", { phase, id: ex.id, score, total: ex.check.length });
+    out.replaceChildren(el("p", {}, el("strong", {}, `ได้ ${score}/${ex.check.length}`)),
+      ex.check.map((q, i) => el("p", { class: picked[i] === q.answer ? "ok" : "no" },
+        `${i + 1}. ${picked[i] === q.answer ? "ถูก" : "ยังไม่ถูก"} — ${q.explanation}`)),
+      el("div", { class: "actions" }, el("button", { type: "button", onclick: () => onDone({ score, total: ex.check.length }) },
+        phase === "pre" ? "เริ่มทำโจทย์ →" : "ไปต่อ →")));
+    form.querySelector("button[type=submit]").disabled = true;
+  } },
+    el("h2", { style: "margin-top:0" }, title),
+    el("p", { class: "note" }, "ไม่ใช่การสอบ ระบบเก็บแค่คะแนนแบบไม่ระบุตัวตน เพื่อดูว่าโจทย์ช่วยให้เข้าใจขึ้นไหม"),
+    ex.check.map((q, i) => el("fieldset", {}, el("legend", {}, `${i + 1}. ${q.question}`),
+      q.options.map((o, j) => el("label", {}, el("input", { type: "radio", name: `${phase}-${i}`, required: true,
+        onchange: () => { picked[i] = j; } }), ` ${o}`)))),
+    el("div", { class: "actions" }, el("button", { type: "submit" }, "ตรวจคำตอบ"),
+      phase === "pre" ? el("button", { type: "button", class: "secondary", onclick: () => onDone("skipped") }, "ข้าม") : null),
+    out);
+  return form;
 }
 
 async function practicePage(id) {
@@ -270,8 +309,13 @@ async function practicePage(id) {
             a.missed ? el("span", { class: "badge missed" }, "จุดที่คนมักมองข้าม") : null, " ", a.point, " ",
             citeLink({ url: a.url, page: a.page, title: "บทวิเคราะห์ Trinity" })))))),
       rubric, edit,
-      done
+      done && Array.isArray(ex.check) && ex.check.length && !state.post
+        ? checkPanel(ex, "post", r => { state.post = r; savePractice(id, state); render(); })
+        : done
         ? el("div", { class: "panel" }, el("h2", {}, "ไปต่อ"),
+            state.pre && state.pre.total && state.post
+              ? el("p", {}, `ก่อนทำโจทย์ ${state.pre.score}/${state.pre.total} → หลังทำโจทย์ ${state.post.score}/${state.post.total}`)
+              : null,
             el("div", { class: "actions" }, ex.next.filter(n => n.url.startsWith("#/"))
               .map((n, i) => el("a", { class: i ? "button secondary" : "button", href: n.url }, n.label))))
         : el("div", { class: "actions" },
@@ -294,7 +338,10 @@ async function practicePage(id) {
   }
 
   function render() {
-    if (state.stage === "answer") showAnswer(); else showCompare();
+    const hasCheck = Array.isArray(ex.check) && ex.check.length;
+    if (hasCheck && state.stage === "answer" && !state.pre) {
+      area.replaceChildren(checkPanel(ex, "pre", r => { state.pre = r; savePractice(id, state); render(); }));
+    } else if (state.stage === "answer") showAnswer(); else showCompare();
   }
 
   page(`ฝึกคิด · ${ex.title}`, ex.question,
@@ -520,7 +567,7 @@ function visionPage() {
       el("p", { class: "bubble" }, "📄 มีบทวิเคราะห์ใหม่ของ CPALL ที่คุณติดตาม ดูว่าอะไรเปลี่ยนไปจากฉบับก่อน"),
       el("div", { class: "actions" }, fakeButton("ตั้งค่าการแจ้งเตือน"), fakeButton("ยกเลิกการติดตาม"))),
     el("p", {}, "ช่องทาง LINE OA ดู ", el("a", { href: "#/line" }, "ภาพจำลองบน LINE"), " · ดูว่า ", el("a", { href: "#/status" }, "อะไรใช้ได้จริงตอนนี้")),
-    nextButton(`#/practice/${FIRST_EXERCISE}`, "กลับไปลองของจริง: ฝึกคิด →"));
+    nextButton("#/practice", "กลับไปลองของจริง: ฝึกคิด →"));
 }
 
 function statusPage() {
@@ -572,7 +619,7 @@ function route() {
     "": home, card: () => cardPage(parts[1] || "cpall"), ask: askPage,
     learn: () => parts[1] ? lessonPage(parts[1]) : learnList(), quiz: quizPage,
     services: servicesPage, stats: statsPage, line: linePage,
-    practice: () => practicePage(parts[1] || FIRST_EXERCISE),
+    practice: () => parts[1] ? practicePage(parts[1]) : practiceList(),
     status: statusPage,
     vision: visionPage,
   };
