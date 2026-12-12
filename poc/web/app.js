@@ -129,10 +129,7 @@ async function cardPage(companyId) {
   const c = result.body, cites = c.citations || {};
   track("card_open", { company: companyId });
   const reviewed = c.reviewed_at ? new Date(c.reviewed_at).toLocaleDateString("th-TH", { dateStyle: "long" }) : "";
-  if (!sessionStorage.getItem("hkt-seen-exercise")) {
-    sessionStorage.setItem("hkt-seen-exercise", "1");
-    track("exercise_seen", { id: FIRST_EXERCISE, mode: "quick" });
-  }
+  markSeen("quick");
   page(`${c.ticker} · Research Card`, "สรุปจากรายงานประจำปีของบริษัทและบทวิเคราะห์ Trinity กดเลขหน้าเพื่อเปิดต้นฉบับ",
     el("div", { class: "mode", role: "group", "aria-label": "เลือกวิธีใช้" },
       el("span", { class: "mode-on", "aria-current": "true" }, "ดูเร็ว · อ่านการ์ดและถาม AI"),
@@ -167,11 +164,20 @@ const REVIEW_LABEL = "ทีมสรุปจากบทวิเคราะ�
 const RUBRIC_NOTE = "คุณเช็กเอง ระบบไม่ได้ให้คะแนน และไม่ได้วัดว่าคุณเห็นด้วยกับนักวิเคราะห์หรือไม่";
 
 function loadPractice(id) {
+  const plain = v => v !== null && typeof v === "object" && !Array.isArray(v);
+  const fresh = { first: {}, revised: null, rubric: {}, stage: "answer" };
   try {
     const saved = JSON.parse(sessionStorage.getItem(`hkt-practice-${id}`));
-    if (saved && typeof saved === "object") return saved;
+    if (plain(saved) && ["answer", "compare", "done"].includes(saved.stage) && plain(saved.first)
+        && plain(saved.rubric) && (saved.revised === null || plain(saved.revised))) return saved;
   } catch (_) { /* start fresh */ }
-  return { first: {}, revised: null, rubric: {}, stage: "answer" };
+  return fresh;
+}
+
+function markSeen(mode) {
+  if (sessionStorage.getItem("hkt-seen-exercise")) return;
+  sessionStorage.setItem("hkt-seen-exercise", "1");
+  track("exercise_seen", { id: FIRST_EXERCISE, mode });
 }
 
 function savePractice(id, state) {
@@ -198,6 +204,7 @@ async function practicePage(id) {
     return;
   }
   const ex = result.body;
+  markSeen("deep");
   const state = loadPractice(id);
   const facts = el("div", { class: "box forecast" },
     el("h3", {}, "ข้อมูลที่ใช้ตอบ"),
@@ -232,6 +239,7 @@ async function practicePage(id) {
 
   function showAnswer() {
     area.replaceChildren(form(state.first, v => {
+      onceTrack(id, "exercise_start");
       state.first = v;
       state.stage = "compare";
       savePractice(id, state);
@@ -272,6 +280,7 @@ async function practicePage(id) {
                 state.revised = v;
                 savePractice(id, state);
                 track("exercise_revise", { id, mode: "deep" });
+                onceTrack(id, "exercise_complete");
                 render();
               }, "บันทึกคำตอบที่แก้"));
               edit.querySelector("textarea").focus();
