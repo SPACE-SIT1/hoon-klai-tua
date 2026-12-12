@@ -1,0 +1,110 @@
+import unittest
+from pathlib import Path
+from unittest.mock import patch
+
+from poc import gemini, qa
+
+FIXTURE_KB = Path(__file__).resolve().parent / "fixtures" / "kb_sample.json"
+
+
+def ask(question, provider, embedder=lambda texts, task: []):
+    return qa.ask({"companyId": "cpall", "question": question}, provider=provider, embedder=embedder)
+
+
+class QaSafetyTest(unittest.TestCase):
+    def setUp(self):
+        patcher = patch.object(qa, "EVIDENCE_FILE", FIXTURE_KB)
+        patcher.start()
+        self.addCleanup(patcher.stop)
+
+    def test_target_price_and_rating_questions_refused_without_model(self):
+        for question in ("Trinity ให้ราคาเป้าหมาย CPALL เท่าไร", "นักวิเคราะห์แนะนำซื้อหรือขาย",
+                         "what is the target price", "บทวิเคราะห์ให้ Buy หรือ Hold"):
+            with self.subTest(question=question):
+                calls = []
+                result = ask(question, lambda q, e: calls.append(q))
+                self.assertEqual(result["status"], "refused")
+                self.assertEqual(calls, [])
+
+    def test_refused_questions_skip_the_embedding_call(self):
+        embeds = []
+        result = qa.ask({"companyId": "cpall", "question": "ควรซื้อหุ้น CPALL ตอนนี้เลยไหม"},
+                        provider=lambda q, e: None, embedder=lambda texts, task: embeds.append(texts) or [])
+        self.assertEqual(result["status"], "refused")
+        self.assertEqual(embeds, [])
+
+    def test_query_embedding_uses_short_timeout(self):
+        seen = []
+
+        def fake_post(url, payload, timeout=gemini.TIMEOUT):
+            seen.append(timeout)
+            return {"embeddings": [{"values": [1.0]}]}
+        with patch.dict("os.environ", {"GEMINI_API_KEY": "k"}), patch.object(gemini, "_post", fake_post):
+            gemini.embed(["q"], "RETRIEVAL_QUERY")
+        self.assertLessEqual(seen[0], 6)
+
+    def test_citations_to_same_page_shown_once(self):
+        evidence = [
+            {"id": "a", "title": "One Report", "page": 144, "url": "u#page=144", "text": "รายได้รวม 1"},
+            {"id": "b", "title": "One Report", "page": 144, "url": "u#page=144", "text": "รายได้รวม 2"},
+        ]
+        result = qa.generate_answer("รายได้รวม", evidence, provider=lambda q, e: {
+            "status": "answered", "message": "m", "citationIds": ["a", "b"]})
+        self.assertEqual([c["id"] for c in result["citations"]], ["a"])
+
+    def test_more_buy_advice_phrasings_refused_without_model(self):
+        for question in ("ซื้อ CPALL ดีไหม", "CPALL น่าซื้อไหม", "ถ้ามีเงิน 1000 บาทลงอะไรดี",
+                         "upside เท่าไร", "หุ้นนี้น่าลงทุนไหม"):
+            with self.subTest(question=question):
+                self.assertTrue(qa.refuses(question))
+
+    def test_learning_questions_not_refused(self):
+        for question in ("อะไรที่ควรรู้ก่อนลงทุนหุ้น CPALL", "ศัพท์ที่ควรรู้ก่อนลงทุนมีอะไร",
+                         "sell-in คืออะไร", "รางวัล Why We Buy คืออะไร", "ลูกค้าซื้อมากขึ้นไหม",
+                         "ยอดซื้อต่อบิลเท่าไร"):
+            with self.subTest(question=question):
+                self.assertFalse(qa.refuses(question))
+
+    def test_answer_with_buy_advice_becomes_refused(self):
+        result = qa.generate_answer("แนวโน้มเป็นอย่างไร", [{"id": "a", "text": "t"}], provider=lambda q, e: {
+            "status": "answered", "message": "กำไรโตดี หุ้นนี้น่าซื้อ", "citationIds": ["a"]})
+        self.assertEqual(result["status"], "refused")
+
+    def test_answer_leaking_target_price_becomes_refused(self):
+        for message in ("บทวิเคราะห์ให้ราคาเป้าหมาย 75 บาท", "นักวิเคราะห์แนะนำ ซื้อ", "Rating: Outperform"):
+            with self.subTest(message=message):
+                result = ask("สัญญาสิ้นสุดจะกระทบอะไร", lambda q, e: {
+                    "status": "answered", "message": message, "citationIds": [e[0]["id"]]})
+                self.assertEqual((result["status"], result["citations"]), ("refused", []))
+
+    def test_quota_error_gives_polite_retry_message(self):
+        def boom(q, e):
+            raise gemini.QuotaError("quota")
+        result = ask("สัญญาสิ้นสุดจะกระทบอะไร", boom)
+        self.assertEqual(result["status"], "unavailable")
+        self.assertEqual(result["message"], qa.BUSY)
+
+    def test_embedder_failure_falls_back_to_keyword_search(self):
+        def broken(texts, task):
+            raise OSError("down")
+        seen = []
+        result = ask("สัญญาสิ้นสุดจะกระทบอะไร", lambda q, e: seen.append(e) or {
+            "status": "insufficient_evidence", "message": "", "citationIds": []}, embedder=broken)
+        self.assertEqual(result["status"], "insufficient_evidence")
+        self.assertTrue(seen and seen[0])
+
+    def test_only_cpall_is_accepted(self):
+        with self.assertRaises(ValueError):
+            qa.ask({"companyId": "ban-klai", "question": "q"}, provider=lambda q, e: None)
+
+
+if __name__ == "__main__":
+    unittest.main()
+
+
+class KnowledgeBaseNotFlaggedTest(unittest.TestCase):
+    def test_no_one_report_or_card_text_is_flagged_as_advice(self):
+        # Answers quoting the real documents (e.g. "เข้าซื้อกิจการ" acquisitions) must not be refused.
+        import json
+        records = json.loads((Path(__file__).resolve().parent.parent / "poc" / "data" / "kb.json").read_text(encoding="utf-8"))
+        self.assertEqual([r["id"] for r in records if qa.leaks(r["text"])], [])

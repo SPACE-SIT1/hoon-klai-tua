@@ -4,15 +4,56 @@
 
 เป้าหมายทางธุรกิจที่ทีมเลือกสำหรับรอบสองคือ **การหาลูกค้าใหม่ให้ Trinity (Customer Acquisition)** ผ่านเส้นทางที่เริ่มจากการเรียนรู้ ผู้ใช้ต้องเลือกขั้นตอนต่อไปด้วยตนเอง การเข้าใจข้อมูลไม่ได้หมายความว่าต้องเปิดบัญชีหรือซื้อขาย
 
+## สถานะระบบ ณ 12 ธันวาคม 2569
+
+**เว็บ:** https://hoon-klai-tua.vercel.app ใช้ข้อมูลจริงของ CPALL 1 บริษัท ผู้ใช้เดินครบ 6 ขั้น: ค้นแบรนด์ → Research Card → ถาม AI → บทเรียน → แบบทดสอบ → บริการ Trinity (LINE เป็นภาพตัวอย่าง)
+
+```text
+One Report 2568 (ส่วนที่ 1) ─┐
+บทวิเคราะห์ Trinity (ถอดความ   ├─► poc/build_kb.py ─► poc/data/kb.json ─► poc/embed.py (Gemini embedding)
+ ไม่มีราคาเป้าหมาย/คำแนะนำ)   │     + ชิ้นสรุปตัวเลขที่ยกคำต่อคำ
+บทเรียน + บริการ Trinity ────┘
+คำถาม ─► ปฏิเสธคำขอซื้อขาย/ราคาเป้าหมายทันที ─► ค้นแบบผสม (คำ + ความหมาย) ─► Gemini ─► ตรวจรหัสอ้างอิง
+                                                                     แสดงคำตอบ + ลิงก์หน้าเอกสาร
+การใช้งาน (ไม่เก็บข้อความคำถาม) ─► Supabase ตาราง events ─► หน้า #/stats
+```
+
+| ส่วน | สถานะ | หลักฐาน |
+| --- | --- | --- |
+| ถาม AI จาก One Report + บทวิเคราะห์ พร้อมเลขหน้า | **Implemented** — ชุดทดสอบ 16 ข้อ ตอบถูกทุกข้อที่ AI ตอบได้ | `poc/qa.py`, `poc/retrieve.py`, [ผลประเมิน](docs/RAG_EVAL.md) |
+| ปฏิเสธคำแนะนำซื้อขาย/ราคาเป้าหมาย ก่อนเรียก AI และตรวจคำตอบซ้ำ | **Implemented** — 4/4 | `poc/qa.py`, `tests/test_qa_safety.py` |
+| Research Card CPALL (ผลจริงแยกจากประมาณการ) | **Implemented** — AI ร่าง ทีม PerfectFamily ตรวจและอนุมัติ 12 ธ.ค. 2569 | `poc/data/cards/cpall.json` |
+| บทเรียน 4 บท แบบทดสอบ 6 ข้อ บริการ Trinity 6 รายการ | **Implemented** | `poc/learning.py`, `poc/data/*.json` |
+| บันทึกการใช้งาน (events) และหน้าสถิติ | **Implemented** — ทดสอบบน Preview แล้ว | `poc/events.py`, `docs/supabase.sql` |
+| หลายบริษัท, LINE จริง, ทดสอบกับผู้ใช้จริง | **Proposed** | — |
+
+### คำสั่งที่ใช้
+
+```sh
+python3 -B -m unittest discover -s tests -t .       # ทดสอบทั้งหมด (ไม่ต้องใช้ AI หรืออินเทอร์เน็ต)
+
+export GEMINI_API_KEY="..."                          # คีย์จาก Google AI Studio ห้าม commit
+python3 -m poc.build_kb && python3 -m poc.embed      # สร้างฐานความรู้ + embedding (เฉพาะชิ้นที่ยังไม่มี)
+python3 -m poc.card draft cpall                      # AI ร่างการ์ด (สถานะ draft ยังไม่ขึ้นเว็บ)
+python3 -m poc.card approve cpall --reviewer "ทีม PerfectFamily"
+python3 -m poc.qa "รายได้รวมปี 2568 เท่าไร"           # ดูว่าระบบหยิบหน้าไหนให้ AI และคำตอบ
+python3 -m poc.evaluate                              # วัดผล 16 คำถาม (รันในเครื่อง ไม่ต้องเปิดเซิร์ฟเวอร์)
+HOON_PORT=8123 python3 -m poc.server                 # เปิดเว็บบนเครื่องที่ http://127.0.0.1:8123
+```
+
 ## Repository นี้ใช้ทำอะไร
 
-Repository เป็นที่เก็บ Source Code และเอกสารเทคนิคที่ทีมใช้ร่วมกัน ปัจจุบันยังอยู่ใน **Phase 00: จัดทำเอกสารโครงการ** มีเพียงเอกสารชุดเริ่มต้น ยังไม่มีระบบที่ทำงานได้จริงหรือ RAG (วิธีให้ AI ค้นเอกสารที่กำหนดก่อนตอบ) ที่ทดสอบแล้ว และยังไม่เลือก Tech Stack หรือข้อกำหนดผลิตภัณฑ์ขั้นสุดท้าย
+### เปิดเดโมบนเครื่องทีม
+
+ตั้ง `GEMINI_API_KEY` แล้วรัน `HOON_PORT=8123 python3 -m poc.server` จากโฟลเดอร์ Repository แล้วเปิด http://127.0.0.1:8123 ใน Chrome กด Ctrl+C เพื่อหยุด ถ้าไม่ตั้งคีย์ ส่วนอื่นยังใช้ได้แต่ถาม AI จะตอบไม่ได้
+
+Repository เก็บโค้ดเว็บและเอกสารเทคนิคของทีม ดู [สถานะและงานค้าง](docs/HANDOFF.md)
 
 **เริ่มอ่านตามลำดับนี้**
 
 1. [PROJECT_CONTEXT.md](docs/PROJECT_CONTEXT.md) — ที่มา ปัญหา กลุ่มเป้าหมาย แนวคิดรอบแรก และทิศทางรอบสอง
 2. [JUDGES_FEEDBACK.md](docs/JUDGES_FEEDBACK.md) — สิ่งที่กรรมการต้องการเห็น งานเดิมยังขาดอะไร และงานที่ต้องปรับ
-3. [HANDOFF.md](docs/HANDOFF.md) — สถานะล่าสุด งานค้าง และลำดับ Technical Research
+3. [HANDOFF.md](docs/HANDOFF.md) — สถานะล่าสุด Roadmap ใหม่ งานค้าง และลำดับงานถัดไป
 4. [AGENTS.md](AGENTS.md) — ข้อกำหนดสำหรับผู้พัฒนาและ AI Coding Agent ทุกตัว
 
 ## ทิศทางที่ทีมตกลงใช้ในรอบสอง
@@ -24,10 +65,33 @@ Repository เป็นที่เก็บ Source Code และเอกส�
 
 ทั้งหมดนี้เป็น **ทิศทางทำงานที่ทีมเลือก** ยังไม่ใช่ผลพิสูจน์ว่าผู้ใช้ทุกคนพบปัญหานี้ หรือคำตอบว่าผลิตภัณฑ์สุดท้ายต้องมีฟีเจอร์ใด
 
+## Roadmap การพัฒนาระบบ
+
+1. **Phase 00 — Project Foundation:** จัดบริบท เอกสาร และหลักการทำงานร่วมกัน
+2. **Phase 01 — System Requirements & Scope:** ตกลงว่าระบบต้องทำอะไร ขอบเขต PoC และเกณฑ์ยอมรับ
+3. **Phase 02 — Conceptual Architecture:** วางส่วนประกอบและการไหลของข้อมูลโดยยังไม่เลือกเครื่องมือ
+4. **Phase 03 — Technical Research & Experiments:** ศึกษาแหล่งข้อมูล สิทธิ์ เอกสาร AI การเชื่อมระบบ และทดลองความเป็นไปได้
+5. **Phase 04 — Detailed System Design & Tech Stack:** เลือกแบบระบบและเครื่องมือจากผลศึกษา
+6. **Phase 05 — Implementation Planning:** แตกงาน ลำดับการพัฒนา และวิธีตรวจรับ
+7. **Phase 06 — Development:** พัฒนาระบบตามขอบเขตที่ตกลง
+8. **Phase 07 — Testing & Validation:** ทดสอบตามเกณฑ์และบันทึกผลจริง
+9. **Phase 08 — Deployment & Documentation:** จัดสภาพแวดล้อมใช้งานและส่งต่อเอกสาร
+
+**PoC (Proof of Concept)** คือต้นแบบขอบเขตเล็กที่ใช้พิสูจน์ว่างานสำคัญทำได้จริง แยกจากระบบ Production ที่ต้องพร้อมให้บริการต่อเนื่อง ดูผลลัพธ์ที่คาดหวังและงานค้างของแต่ละ Phase ใน [HANDOFF.md](docs/HANDOFF.md)
+
 ## แหล่งข้อมูลและสถานะ
 
 - **รอบแรก:** `PerfectFamily_HoonKlaiTua.pdf` เป็น Concept Deck ที่ทีมจัดทำและเก็บไว้นอก Repository ภาพหน้าจอ Dashboard และตัวเลขบางส่วนเป็นตัวอย่าง แผน Prototype และการทดสอบยังเป็นข้อเสนอ
 - **รอบสอง:** [Google Doc ที่ทีมทำงานร่วมกัน](https://docs.google.com/document/d/1QTYS0x-LpiVtOC-9NFsQHSiqynRR05pYU9ptyjlGLxE/edit) เป็นแหล่งทิศทางล่าสุด ณ วันที่จัดทำเอกสาร และอาจเปลี่ยนได้
 - **งานพัฒนา:** ให้ใช้ Repository นี้เป็นแหล่งอ้างอิงร่วมเมื่อทีมยอมรับเอกสารหรือมีโค้ดจริง อย่าอ้างว่าแนวคิดในสไลด์คือระบบที่ทำเสร็จแล้ว
 
-งานส่งรอบสองตามกำหนดที่ทีมแจ้งคือ **10 ธันวาคม 2569 เวลา 23:59 น. ตามเวลาประเทศไทย** ควรตรวจประกาศผู้จัดอีกครั้งก่อนส่ง เอกสารชุดนี้ยังไม่เริ่มเขียน Source Code และยังไม่ได้ Commit หรือ Push
+งานส่งรอบสองตามกำหนดที่ทีมแจ้งคือ **10 ธันวาคม 2569 เวลา 23:59 น. ตามเวลาประเทศไทย** ควรตรวจประกาศผู้จัดอีกครั้งก่อนส่ง
+
+## ขึ้นเว็บบน Vercel
+
+1. Environment Variables (Production และ Preview): `GEMINI_API_KEY`, `SUPABASE_URL`, `SUPABASE_SERVICE_KEY` (คีย์ sb_secret) ไม่ต้องตั้งรุ่นโมเดล: ตอบคำถามใช้ `gemini-3.5-flash-lite` (เปลี่ยนได้ด้วย `HOON_GEMINI_ANSWER_MODEL`) ร่างการ์ดใช้ `gemini-3.8-flash` (`HOON_GEMINI_MODEL`)
+2. Push สาขาขึ้น GitHub แล้ว Vercel สร้าง Preview ให้อัตโนมัติ ตรวจบน Preview ก่อนเสมอ
+3. Production = merge เข้า `main` ทำเมื่อทีมยืนยันแล้วเท่านั้น เพราะกรรมการตรวจจากเว็บนี้
+4. events จาก Preview ติดป้าย `preview` หน้า `#/stats` นับเฉพาะ `production`
+
+[Gemini API](https://ai.google.dev/gemini-api/docs) · [Vercel Python Runtime](https://vercel.com/docs/functions/runtimes/python) · [Supabase](https://supabase.com/docs)

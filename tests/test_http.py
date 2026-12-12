@@ -1,0 +1,72 @@
+import json
+import tempfile
+import unittest
+from pathlib import Path
+from unittest.mock import patch
+
+from poc import card
+from tests.test_poc import call
+
+SID = "3f2b8c1e-7a4d-4b9e-9c1a-2d3e4f5a6b7c"
+
+
+class RouterTest(unittest.TestCase):
+    def setUp(self):
+        env = patch.dict("os.environ", {"GEMINI_API_KEY": "", "SUPABASE_URL": "", "HOON_MODEL_PATH": ""})
+        env.start()
+        self.addCleanup(env.stop)
+
+    def test_search(self):
+        code, body = call("GET", "/api/search", query="q=%E0%B9%80%E0%B8%8B%E0%B9%80%E0%B8%A7%E0%B9%88%E0%B8%99")
+        self.assertEqual((code, body["company"]["companyId"], body["company"]["matchedBrand"]), (200, "cpall", "7-Eleven"))
+        self.assertEqual(call("GET", "/api/search", query="q=PTT"), (200, {"company": None}))
+
+    def test_card_only_when_approved(self):
+        with tempfile.TemporaryDirectory() as tmp, patch.object(card, "CARDS_DIR", Path(tmp)):
+            self.assertEqual(call("GET", "/api/card", query="company=cpall")[0], 404)
+            self.assertEqual(call("GET", "/api/card", query="company=../etc")[0], 404)
+            Path(tmp, "cpall.json").write_text(json.dumps({"approval_status": "approved", "ticker": "CPALL"}))
+            self.assertEqual(call("GET", "/api/card", query="company=cpall"), (200, {"approval_status": "approved", "ticker": "CPALL"}))
+
+    def test_ask_without_ai_is_503_but_other_steps_work(self):
+        from poc import qa
+        fixture = Path(__file__).resolve().parent / "fixtures" / "kb_sample.json"
+        with patch.object(qa, "EVIDENCE_FILE", fixture):
+            code, body = call("POST", "/api/ask", {"companyId": "cpall", "question": "ธุรกิจหลักคืออะไร", "sessionId": SID})
+        self.assertEqual((code, body["status"]), (503, "unavailable"))
+        self.assertNotIn("Traceback", json.dumps(body))
+        self.assertEqual(call("GET", "/api/quiz")[0], 200)
+        self.assertEqual(call("GET", "/api/lessons")[0], 200)
+        self.assertEqual(call("GET", "/api/services")[0], 200)
+
+    def test_assessment_records_score(self):
+        with patch("poc.events.record") as record:
+            code, body = call("POST", "/api/assessment", {"answers": {"q1": 1}, "sessionId": SID})
+        self.assertEqual((code, body["score"], body["total"]), (200, 1, 6))
+        record.assert_called_once_with("assessment_submit", SID, {"score": 1, "total": 6})
+
+    def test_search_event_keeps_ticker_not_typed_text(self):
+        with patch("poc.events.record") as record:
+            call("GET", "/api/search", query="q=0812345678&sessionId=" + SID)
+            call("GET", "/api/search", query="q=7-11&sessionId=" + SID)
+        self.assertEqual(record.call_args_list[0].args[2], {"ticker": None, "found": False})
+        self.assertEqual(record.call_args_list[1].args[2], {"ticker": "CPALL", "found": True})
+
+    def test_event_always_204(self):
+        self.assertEqual(call("POST", "/api/event", {"name": "card_open", "sessionId": SID})[0], 204)
+        self.assertEqual(call("POST", "/api/event", b"not json")[0], 204)
+        with patch("poc.events.record", side_effect=None) as record:
+            call("POST", "/api/event", {"name": "citation_open", "sessionId": SID, "props": {"id": "x"}})
+        record.assert_called_once_with("citation_open", SID, {"id": "x"})
+
+    def test_stats_unavailable_without_supabase(self):
+        self.assertEqual(call("GET", "/api/stats")[0], 503)
+
+    def test_errors(self):
+        self.assertEqual(call("POST", "/api/ask", b"x" * 9000)[0], 400)
+        self.assertEqual(call("GET", "/api/nope")[0], 404)
+        self.assertEqual(call("GET", "/api/ask")[0], 405)
+
+
+if __name__ == "__main__":
+    unittest.main()

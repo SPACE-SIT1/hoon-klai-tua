@@ -1,0 +1,142 @@
+"""WSGI entrypoint: every API of the six-step journey plus the static web files."""
+from http import HTTPStatus
+import json
+import os
+from pathlib import Path
+from urllib.parse import parse_qs
+
+from poc import card, companies, events, gemini, learning, model, qa
+
+WEB_ROOT = Path(__file__).resolve().parent / "poc" / "web"
+ASSETS = {
+    "/": ("index.html", "text/html"),
+    "/app.css": ("app.css", "text/css"),
+    "/app.js": ("app.js", "text/javascript"),
+}
+MAX_BODY = 8192
+
+
+class BadRequest(ValueError):
+    pass
+
+
+def _provider():
+    if os.environ.get("GEMINI_API_KEY"):
+        return gemini.answer
+    return lambda question, evidence: model.answer(question, evidence)
+
+
+def _json_body(environ):
+    if environ.get("CONTENT_TYPE", "").split(";", 1)[0].strip().lower() != "application/json":
+        raise BadRequest("กรุณาส่งคำขอเป็น JSON")
+    try:
+        length = int(environ.get("CONTENT_LENGTH") or 0)
+    except ValueError:
+        raise BadRequest("ขนาดคำขอไม่ถูกต้อง")
+    if not 1 <= length <= MAX_BODY:
+        raise BadRequest("ขนาดคำขอไม่ถูกต้อง")
+    try:
+        payload = json.loads(environ["wsgi.input"].read(length).decode("utf-8"))
+    except (ValueError, UnicodeDecodeError, RecursionError):
+        raise BadRequest("อ่านข้อมูล JSON ไม่ได้")
+    if not isinstance(payload, dict):
+        raise BadRequest("กรุณาส่งข้อมูลเป็น JSON object")
+    return payload
+
+
+def _query(environ, name):
+    return parse_qs(environ.get("QUERY_STRING", "")).get(name, [""])[0]
+
+
+def search(environ):
+    query = _query(environ, "q")
+    found = companies.find(query)
+    events.record("stock_search", _query(environ, "sessionId"), {"ticker": found["ticker"] if found else None, "found": bool(found)})
+    return 200, {"company": found}
+
+
+def get_card(environ):
+    try:
+        published = card.published(_query(environ, "company"))
+    except ValueError:
+        published = None
+    if published is None:
+        return 404, {"status": "pending_review", "message": "การ์ดนี้ยังรอทีมตรวจและอนุมัติ"}
+    return 200, published
+
+
+def ask(environ):
+    payload = _json_body(environ)
+    try:
+        result = qa.ask(payload, provider=_provider())
+    except (ValueError, RecursionError) as error:
+        raise BadRequest(str(error))
+    events.record("ai_question", payload.get("sessionId"), {"status": result["status"]})
+    return (503 if result["status"] == "unavailable" else 200), result
+
+
+def assessment(environ):
+    payload = _json_body(environ)
+    result = learning.grade(payload.get("answers"))
+    events.record("assessment_submit", payload.get("sessionId"),
+                  {"score": result["score"], "total": result["total"]})
+    return 200, result
+
+
+def event(environ):
+    try:
+        payload = _json_body(environ)
+    except BadRequest:
+        return 204, None
+    events.record(payload.get("name"), payload.get("sessionId"), payload.get("props"))
+    return 204, None
+
+
+def stats(environ):
+    result = events.stats(_query(environ, "since") or None)
+    if result is None:
+        return 503, {"status": "unavailable", "message": "ยังดึงสถิติไม่ได้ กรุณาลองใหม่"}
+    return 200, result
+
+
+ROUTES = {
+    ("GET", "/api/search"): search,
+    ("GET", "/api/card"): get_card,
+    ("POST", "/api/ask"): ask,
+    ("GET", "/api/lessons"): lambda environ: (200, learning.lessons()),
+    ("GET", "/api/quiz"): lambda environ: (200, learning.quiz_public()),
+    ("POST", "/api/assessment"): assessment,
+    ("GET", "/api/services"): lambda environ: (200, learning.services()),
+    ("POST", "/api/event"): event,
+    ("GET", "/api/stats"): stats,
+}
+
+
+def app(environ, start_response):
+    method, path = environ["REQUEST_METHOD"], environ.get("PATH_INFO", "/")
+
+    def respond(code, body=b"", content_type="application/json"):
+        headers = [("Content-Length", str(len(body))), ("X-Content-Type-Options", "nosniff")]
+        if body:
+            headers.append(("Content-Type", f"{content_type}; charset=utf-8"))
+        start_response(f"{code} {HTTPStatus(code).phrase}", headers)
+        return [body]
+
+    if method == "GET" and path in ASSETS:
+        name, content_type = ASSETS[path]
+        return respond(200, (WEB_ROOT / name).read_bytes(), content_type)
+    handler = ROUTES.get((method, path))
+    if handler is None:
+        if any(route_path == path for _, route_path in ROUTES):
+            return respond(405, b"Method not allowed", "text/plain")
+        return respond(404, b"Not found", "text/plain")
+    try:
+        code, payload = handler(environ)
+    except BadRequest as error:
+        code, payload = 400, qa.result("invalid_request", str(error) or "คำขอไม่ถูกต้อง")
+    if payload is None:
+        return respond(code)
+    return respond(code, json.dumps(payload, ensure_ascii=False).encode("utf-8"))
+
+
+application = app
