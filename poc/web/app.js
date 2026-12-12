@@ -134,7 +134,7 @@ async function cardPage(companyId) {
     el("div", { class: "mode", role: "group", "aria-label": "เลือกวิธีใช้" },
       el("span", { class: "mode-on", "aria-current": "true" }, "ดูเร็ว · อ่านการ์ดและถาม AI"),
       el("a", { href: "#/practice" }, "ฝึกคิด · ลองวิเคราะห์เองแล้วเทียบกับนักวิเคราะห์ →")),
-    el("span", { class: "badge" }, `ตรวจโดย ${c.reviewed_by} · ${reviewed}`),
+    el("span", { class: "badge" }, `ตรวจโดย ${c.reviewed_by} · ${reviewed}`), " ", watchButton(companyId, c.ticker),
     el("div", { class: "panel" },
       el("h2", { style: "margin-top:0" }, "บริษัททำธุรกิจอะไร"), items(c.business_model, cites),
       el("h2", {}, "รายได้มาจากไหน"), items(c.revenue_drivers, cites),
@@ -182,6 +182,82 @@ function markSeen(mode) {
 
 function savePractice(id, state) {
   sessionStorage.setItem(`hkt-practice-${id}`, JSON.stringify(state));
+}
+
+// ---------- พื้นที่ของฉัน: เก็บไว้ใน localStorage ของเบราว์เซอร์นี้เท่านั้น ไม่ส่งขึ้นเซิร์ฟเวอร์ ----------
+function readStore(key, fallback, valid) {
+  try {
+    const v = JSON.parse(localStorage.getItem(key));
+    return valid(v) ? v : fallback;
+  } catch (_) { return fallback; }
+}
+const isPlain = v => v !== null && typeof v === "object" && !Array.isArray(v);
+function readWatch() { return readStore("hkt-watch", [], v => Array.isArray(v)).filter(x => typeof x === "string"); }
+function readJournal() {
+  const all = readStore("hkt-journal", {}, isPlain);
+  return Object.fromEntries(Object.entries(all).filter(([, e]) => isPlain(e) && isPlain(e.answer) && typeof e.title === "string"));
+}
+function saveJournal(id, title, answer) {
+  const all = readJournal();
+  const clip = v => (typeof v === "string" ? v.slice(0, 600) : "");
+  all[id] = { title, savedAt: new Date().toISOString(),
+    answer: Object.fromEntries(FIELDS.map(([k]) => [k, clip(answer && answer[k])])) };
+  localStorage.setItem("hkt-journal", JSON.stringify(all));
+}
+
+function watchButton(companyId, ticker) {
+  const btn = el("button", { type: "button", class: "secondary" });
+  const paint = () => {
+    const on = readWatch().includes(companyId);
+    btn.textContent = on ? `★ กำลังติดตาม ${ticker}` : `☆ ติดตาม ${ticker} ไว้ในพื้นที่ของฉัน`;
+    btn.setAttribute("aria-pressed", on ? "true" : "false");
+  };
+  btn.addEventListener("click", () => {
+    const list = readWatch();
+    const next = list.includes(companyId) ? list.filter(x => x !== companyId) : [...list, companyId];
+    localStorage.setItem("hkt-watch", JSON.stringify(next));
+    paint();
+  });
+  paint();
+  return btn;
+}
+
+async function workspacePage() {
+  const area = el("div", {});
+  const render = async () => {
+    const watch = readWatch(), journal = readJournal();
+    const entries = Object.entries(journal).sort((a, b) => String(b[1].savedAt).localeCompare(String(a[1].savedAt)));
+    area.replaceChildren(
+      el("div", { class: "panel" }, el("h2", { style: "margin-top:0" }, "หุ้นที่กำลังศึกษา"),
+        watch.length
+          ? el("ul", { class: "items" }, watch.map(id => el("li", {},
+              el("a", { href: `#/card/${encodeURIComponent(id)}` }, id.toUpperCase()), " ",
+              el("button", { type: "button", class: "link", onclick: () => {
+                localStorage.setItem("hkt-watch", JSON.stringify(readWatch().filter(x => x !== id))); render();
+              } }, "เลิกติดตาม"))))
+          : el("p", { class: "note" }, "ยังไม่มี กดปุ่ม ☆ ติดตาม ที่หน้า Research Card")),
+      el("div", { class: "panel" }, el("h2", { style: "margin-top:0" }, "บันทึกจากการฝึกคิด"),
+        entries.length
+          ? entries.map(([id, e]) => el("div", { class: "box" },
+              el("h3", {}, e.title),
+              el("p", { class: "src-label" }, `บันทึกเมื่อ ${new Date(e.savedAt).toLocaleString("th-TH", { dateStyle: "medium", timeStyle: "short" })}`),
+              answerList(e.answer),
+              el("div", { class: "actions" },
+                el("a", { class: "button secondary", href: `#/practice/${encodeURIComponent(id)}` }, "ทำโจทย์นี้อีกครั้ง"),
+                el("button", { type: "button", class: "link", onclick: () => {
+                  const all = readJournal(); delete all[id];
+                  localStorage.setItem("hkt-journal", JSON.stringify(all)); render();
+                } }, "ลบบันทึกนี้"))))
+          : el("p", { class: "note" }, "ยังไม่มี ทำโจทย์ฝึกคิดจนจบแล้วกด \"บันทึกไว้ทบทวน\"")),
+      el("p", { class: "note" }, "ข้อมูลในหน้านี้เก็บไว้ในเบราว์เซอร์นี้เท่านั้น ไม่ส่งขึ้นเซิร์ฟเวอร์ ถ้าล้างข้อมูลเบราว์เซอร์หรือเปลี่ยนเครื่องจะหายไป ",
+        el("button", { type: "button", class: "link", onclick: () => {
+          ["hkt-watch", "hkt-journal", "hkt-flash", "hkt-lessons"].forEach(k => localStorage.removeItem(k)); render();
+        } }, "ลบข้อมูลทั้งหมดในเครื่องนี้")),
+      el("div", { class: "actions" }, el("a", { class: "button", href: "#/practice" }, "ไปฝึกคิด →"),
+        el("a", { class: "button secondary", href: "#/flashcards" }, "ทบทวนศัพท์")));
+  };
+  page("พื้นที่ของฉัน", "หุ้นที่ติดตามและบันทึกการฝึกคิด ไว้กลับมาทบทวนวันหลัง ไม่ต้องสมัครสมาชิก", area);
+  render();
 }
 
 function onceTrack(id, name) {
@@ -318,6 +394,10 @@ async function practicePage(id) {
             state.pre && state.pre.total && state.post
               ? el("p", {}, `ก่อนทำโจทย์ ${state.pre.score}/${state.pre.total} → หลังทำโจทย์ ${state.post.score}/${state.post.total}`)
               : null,
+            el("p", {}, readJournal()[id]
+              ? el("span", {}, "บันทึกไว้แล้ว ✓ ", el("a", { href: "#/workspace" }, "ดูในพื้นที่ของฉัน"))
+              : el("button", { type: "button", class: "secondary", onclick: () => { saveJournal(id, ex.title, mine); render(); } },
+                  "บันทึกคำตอบไว้ทบทวน (เก็บในเครื่องนี้)")),
             el("div", { class: "actions" }, ex.next.filter(n => n.url.startsWith("#/"))
               .map((n, i) => el("a", { class: i ? "button secondary" : "button", href: n.url }, n.label))))
         : el("div", { class: "actions" },
@@ -609,11 +689,7 @@ function visionPage() {
         .map(t => el("li", {}, t))),
       el("div", { class: "actions" }, fakeButton("ไปหน้าเปิดบัญชี E-Opening"), fakeButton("นัดคุยกับผู้แนะนำการลงทุน"))),
     el("h2", {}, "Grow Together · เรียนรู้ต่อเนื่อง"),
-    mock("My Workspace + Investment Journal", "P2", "เก็บหุ้นที่ศึกษาและเหตุผลจากการฝึกคิดไว้ทบทวนข้ามวัน (ต้องสมัครสมาชิก)",
-      el("p", {}, el("strong", {}, "กำลังศึกษา: "), "CPALL"),
-      el("div", { class: "box forecast" }, el("p", { class: "src-label" }, "บันทึกจากฝึกคิด · ตัวอย่าง"),
-        el("p", {}, "กำไรโตเร็วกว่ายอดขายเพราะมาร์จิ้นดีขึ้นและคุมค่าใช้จ่าย แต่ต้องดูว่าส่วนที่มาจากการยืดอายุค่าเสื่อมจะอยู่นานแค่ไหน")),
-      el("div", { class: "actions" }, fakeButton("ทบทวนอีกครั้งเมื่อมีงบใหม่"))),
+    real("My Workspace + Investment Journal", "ติดตามหุ้นที่ศึกษาและเก็บคำตอบฝึกคิดไว้ทบทวนข้ามวัน ไม่ต้องสมัครสมาชิก ข้อมูลอยู่ในเบราว์เซอร์นี้", "#/workspace", "เปิดพื้นที่ของฉัน →"),
     mock("Research Evolution", "P2", "เทียบบทวิเคราะห์ฉบับเก่ากับฉบับใหม่ ให้เห็นว่าอะไรเปลี่ยน พร้อมอ้างอิงทั้งสองฉบับ",
       el("div", { class: "compare" },
         el("div", { class: "box" }, el("p", { class: "src-label" }, "14 พ.ค. 2569"), el("p", {}, "คาดกำไรปี 2026 ที่ 30,137 ล้านบาท")),
@@ -673,7 +749,7 @@ function route() {
   const parts = hash.slice(2).split("/");
   const pages = {
     "": home, card: () => cardPage(parts[1] || "cpall"), ask: askPage,
-    learn: () => parts[1] ? lessonPage(parts[1]) : learnList(), quiz: quizPage, flashcards: flashcardPage,
+    learn: () => parts[1] ? lessonPage(parts[1]) : learnList(), quiz: quizPage, flashcards: flashcardPage, workspace: workspacePage,
     services: servicesPage, stats: statsPage, line: linePage,
     practice: () => parts[1] ? practicePage(parts[1]) : practiceList(),
     status: statusPage,
