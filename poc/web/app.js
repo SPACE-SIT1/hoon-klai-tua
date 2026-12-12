@@ -441,7 +441,8 @@ async function servicesPage() {
         class: s.eopening ? "button" : "button secondary", href: s.url, target: "_blank", rel: "noopener noreferrer",
         onclick: () => s.eopening ? track("eopening_click", {}) : track("service_request", { service: s.id }),
       }, s.eopening ? "ไปหน้าเปิดบัญชีของ Trinity ↗" : "สนใจบริการนี้ ↗")))),
-    el("p", { class: "note" }, "หุ้นใกล้ตัวไม่เก็บชื่อ เบอร์โทร หรือข้อมูลส่วนตัวของคุณ"));
+    el("p", { class: "note" }, "หุ้นใกล้ตัวไม่เก็บชื่อ เบอร์โทร หรือข้อมูลส่วนตัวของคุณ"),
+    el("p", {}, "อยากเห็นว่าหุ้นใกล้ตัวจะช่วยเริ่มลงทุนอย่างไรในอนาคต? ", el("a", { href: "#/vision" }, "ดูภาพตัวอย่างฟีเจอร์ถัดไป →")));
 }
 
 async function statsPage() {
@@ -474,6 +475,54 @@ async function statsPage() {
   load();
 }
 
+// ---------- ภาพตัวอย่างฟีเจอร์ในอนาคต (ไม่มี backend, ปุ่มกดไม่ได้) ----------
+function mock(title, phase, why, ...screen) {
+  return el("article", { class: "mock" },
+    el("p", { class: "mock-flag" }, `ภาพตัวอย่าง · ยังไม่ทำงานจริง · แผน ${phase}`),
+    el("h3", {}, title), el("p", { class: "note" }, why),
+    el("div", { class: "mock-screen", "aria-label": `ภาพจำลองหน้าจอ ${title}` }, ...screen));
+}
+
+function fakeButton(label) {
+  return el("span", { class: "button secondary fake", "aria-disabled": "true", title: "ภาพตัวอย่าง กดไม่ได้" }, label);
+}
+
+function visionPage() {
+  page("หุ้นใกล้ตัวในอนาคต", "ภาพตัวอย่างของฟีเจอร์ในแผนพัฒนา ยังไม่ทำงานจริงและปุ่มในภาพกดไม่ได้ ตัวเลขในภาพเป็นตัวอย่างเท่านั้น ไม่ใช่คำแนะนำการลงทุน",
+    el("h2", {}, "Understand · เข้าใจหุ้นก่อนลงทุน"),
+    mock("Flashcard ทบทวนศัพท์", "P1", "ทบทวนคำที่เจอในการ์ดและโจทย์ฝึกคิด",
+      el("div", { class: "flash" }, el("p", { class: "flash-q" }, "SSSG คืออะไร"),
+        el("p", { class: "flash-a" }, "การเติบโตของยอดขายในสาขาเดิม ไม่นับสาขาที่เปิดใหม่")),
+      el("div", { class: "actions" }, fakeButton("จำได้แล้ว"), fakeButton("ทบทวนอีกครั้ง"))),
+    el("h2", {}, "Start Small · เริ่มตามความพร้อม"),
+    mock("Budget Explorer", "P2", "ลองดูว่างบเท่านี้ซื้อได้กี่หุ้นและค่าใช้จ่ายคิดเป็นเท่าไร โดยไม่บอกว่าควรซื้ออะไร",
+      el("dl", { class: "mock-grid" },
+        el("dt", {}, "งบที่ลองตั้ง"), el("dd", {}, "1,000 บาท"),
+        el("dt", {}, "ราคาหุ้นสมมติ"), el("dd", {}, "50 บาท"),
+        el("dt", {}, "ซื้อได้"), el("dd", {}, "20 หุ้น (ต่ำกว่า 1 หน่วยซื้อขาย = Odd Lot)"),
+        el("dt", {}, "ค่าคอมมิชชันขั้นต่ำ"), el("dd", {}, "50 บาท/วัน = 5% ของเงินที่ใช้")),
+      el("p", { class: "note" }, "ระบบจริงจะใช้ราคาและค่าธรรมเนียมจริงพร้อมวันที่และแหล่งที่มา")),
+    mock("แนะนำการเปิดบัญชี + Expert Connect", "P2", "อธิบายขั้นตอนก่อนพาไปช่องทางทางการของ Trinity",
+      el("ol", {}, ["เลือกประเภทบัญชี", "เตรียมเอกสาร", "ยืนยันตัวตน (KYC) และแบบประเมินความเสี่ยง", "ฝากเงินและเริ่มใช้ระบบซื้อขาย"]
+        .map(t => el("li", {}, t))),
+      el("div", { class: "actions" }, fakeButton("ไปหน้าเปิดบัญชี E-Opening"), fakeButton("นัดคุยกับผู้แนะนำการลงทุน"))),
+    el("h2", {}, "Grow Together · เรียนรู้ต่อเนื่อง"),
+    mock("My Workspace + Investment Journal", "P2", "เก็บหุ้นที่ศึกษาและเหตุผลจากการฝึกคิดไว้ทบทวนข้ามวัน (ต้องสมัครสมาชิก)",
+      el("p", {}, el("strong", {}, "กำลังศึกษา: "), "CPALL"),
+      el("div", { class: "box forecast" }, el("p", { class: "src-label" }, "บันทึกจากฝึกคิด · ตัวอย่าง"),
+        el("p", {}, "กำไรโตเร็วกว่ายอดขายเพราะมาร์จิ้นดีขึ้นและคุมค่าใช้จ่าย แต่ต้องดูว่าส่วนที่มาจากการยืดอายุค่าเสื่อมจะอยู่นานแค่ไหน")),
+      el("div", { class: "actions" }, fakeButton("ทบทวนอีกครั้งเมื่อมีงบใหม่"))),
+    mock("Research Evolution", "P2", "เทียบบทวิเคราะห์ฉบับเก่ากับฉบับใหม่ ให้เห็นว่าอะไรเปลี่ยน พร้อมอ้างอิงทั้งสองฉบับ",
+      el("div", { class: "compare" },
+        el("div", { class: "box" }, el("p", { class: "src-label" }, "14 พ.ค. 2569"), el("p", {}, "คาดกำไรปี 2026 ที่ 30,137 ล้านบาท")),
+        el("div", { class: "box" }, el("p", { class: "src-label" }, "26 พ.ย. 2569"), el("p", {}, "4Q26 กำไรปกติมีแนวโน้มโต YoY และทรงตัว QoQ")))),
+    mock("แจ้งเตือนเมื่อมีบทวิเคราะห์ใหม่", "P2", "ส่งเฉพาะคนที่เลือกรับ เลือกประเภทและความถี่ได้ ไม่ชี้นำซื้อขาย",
+      el("p", { class: "bubble" }, "📄 มีบทวิเคราะห์ใหม่ของ CPALL ที่คุณติดตาม ดูว่าอะไรเปลี่ยนไปจากฉบับก่อน"),
+      el("div", { class: "actions" }, fakeButton("ตั้งค่าการแจ้งเตือน"), fakeButton("ยกเลิกการติดตาม"))),
+    el("p", {}, "ช่องทาง LINE OA ดู ", el("a", { href: "#/line" }, "ภาพจำลองบน LINE"), " · ดูว่า ", el("a", { href: "#/status" }, "อะไรใช้ได้จริงตอนนี้")),
+    nextButton(`#/practice/${FIRST_EXERCISE}`, "กลับไปลองของจริง: ฝึกคิด →"));
+}
+
 function statusPage() {
   const group = (title, cls, rows) => el("div", { class: `box ${cls}` }, el("h3", {}, title),
     el("ul", {}, rows.map(([name, note]) => el("li", {}, el("strong", {}, name), note ? ` — ${note}` : ""))));
@@ -486,10 +535,11 @@ function statusPage() {
       ["บทเรียน แบบทดสอบ และหน้าบริการ Trinity", "ลิงก์ไปช่องทางทางการ ไม่สร้างธุรกรรมจริง"],
       ["สถิติการใช้งาน", "ไม่ระบุตัวตน"]]),
     group("ภาพตัวอย่าง (ยังไม่ทำงานจริง)", "forecast", [
-      ["LINE OA", "ภาพจำลองแชต ยังไม่เชื่อม LINE"]]),
+      ["LINE OA", "ภาพจำลองแชต ยังไม่เชื่อม LINE"],
+      ["Flashcard, Budget Explorer, แนะนำการเปิดบัญชี, Workspace/Journal, Research Evolution, แจ้งเตือน",
+        "ดูที่หน้า หุ้นใกล้ตัวในอนาคต (#/vision)"]]),
     group("ยังไม่มีในต้นแบบนี้", "risk", [
       ["Login / สมาชิก, เก็บคำตอบข้ามวัน"], ["เชื่อมบัญชีหรือพอร์ตจริง"], ["แจ้งเตือน"],
-      ["Budget Explorer, Journal, Research Evolution", "อยู่ในแผนพัฒนาระยะถัดไป"],
       ["ราคาเป้าหมายและคำแนะนำซื้อขายของนักวิเคราะห์", "รอสิทธิ์จาก Trinity"]]),
     nextButton("#/", "กลับไปลองใช้ →"));
 }
@@ -524,6 +574,7 @@ function route() {
     services: servicesPage, stats: statsPage, line: linePage,
     practice: () => practicePage(parts[1] || FIRST_EXERCISE),
     status: statusPage,
+    vision: visionPage,
   };
   (pages[parts[0]] || home)();
 }

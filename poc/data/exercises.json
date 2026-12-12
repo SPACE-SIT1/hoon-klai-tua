@@ -23,7 +23,8 @@
     ],
     "next": [
       {"url": "#/learn/read-risks", "label": "เรียนต่อ: อ่านความเสี่ยงในรายงาน"},
-      {"url": "#/services", "label": "ดูบริการ Trinity"}
+      {"url": "#/services", "label": "ดูบริการ Trinity"},
+      {"url": "#/vision", "label": "ดูภาพตัวอย่าง: เก็บบันทึกนี้ไว้ทบทวน"}
     ],
     "review": {"status": "team_summary", "by": "ทีม PerfectFamily", "date": "2026-12-12"}
   }
