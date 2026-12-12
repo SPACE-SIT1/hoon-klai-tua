@@ -36,26 +36,54 @@ def grams(text):
     return found
 
 
-def search(question, records, company_id, limit=4):
-    pool = [row for row in records if row.get("companyId") == company_id]
-    if not pool:
-        return []
+KINDS = ("research", "learning", "service")
+
+
+def _bm25(question, pool):
     bags = [grams(row["text"]) for row in pool]
     doc_freq = Counter(g for bag in bags for g in bag)
     total = len(pool)
     query = grams(question)
-
-    scored = []
+    scores = []
     for row, bag in zip(pool, bags):
         score = sum(
             math.log(1 + total / doc_freq[g]) * min(count, bag[g])
             for g, count in query.items() if g in bag
         )
-        if score > 0:
-            # Prefer focused passages over long ones that match by chance.
-            scored.append((score / math.sqrt(1 + len(row["text"]) / 200), row))
+        # Prefer focused passages over long ones that match by chance.
+        scores.append(score / math.sqrt(1 + len(row["text"]) / 200))
+    return scores
+
+
+def _cosine(a, b):
+    if not a or not b or len(a) != len(b):
+        return 0.0
+    dot = sum(x * y for x, y in zip(a, b))
+    norm = math.sqrt(sum(x * x for x in a)) * math.sqrt(sum(y * y for y in b))
+    return dot / norm if norm else 0.0
+
+
+def search(question, records, company_id, limit=4, query_vector=None, kinds=KINDS):
+    pool = [
+        row for row in records
+        if row.get("companyId") == company_id and row.get("kind", "research") in kinds
+    ]
+    if not pool:
+        return []
+    lexical = _bm25(question, pool)
+    if query_vector is None:
+        scored = [(score, row) for score, row in zip(lexical, pool) if score > 0]
+        threshold = 0.25
+    else:
+        top = max(lexical) or 1.0
+        scored = [
+            (0.5 * score / top + 0.5 * max(_cosine(query_vector, row.get("embedding")), 0.0), row)
+            for score, row in zip(lexical, pool)
+        ]
+        scored = [(score, row) for score, row in scored if score > 0]
+        threshold = 0.5
     scored.sort(key=lambda pair: pair[0], reverse=True)
     if not scored:
         return []
     best = scored[0][0]
-    return [row for score, row in scored[:limit] if score >= best * 0.25]
+    return [row for score, row in scored[:limit] if score >= best * threshold]
