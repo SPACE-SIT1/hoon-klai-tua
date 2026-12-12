@@ -1,9 +1,10 @@
 """WSGI entrypoint for the hosted demo."""
 from http import HTTPStatus
 import json
+from urllib.parse import parse_qs
 
 from poc import hosted, qa
-from poc.server import ASSETS, WEB_ROOT
+from poc.server import ASSETS, WEB_ROOT, card_response
 
 
 def app(environ, start_response):
@@ -21,6 +22,10 @@ def app(environ, start_response):
     if method == "GET" and path in ASSETS:
         name, content_type = ASSETS[path]
         return respond(200, (WEB_ROOT / name).read_bytes(), content_type)
+    if method == "GET" and path == "/api/card":
+        company = parse_qs(environ.get("QUERY_STRING", "")).get("companyId", [""])[0]
+        code, payload = card_response(company)
+        return respond(code, json.dumps(payload, ensure_ascii=False).encode("utf-8"), "application/json")
     if path != "/api/ask":
         return respond(404, b"Not found", "text/plain")
     if method != "POST":

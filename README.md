@@ -4,6 +4,53 @@
 
 เป้าหมายทางธุรกิจที่ทีมเลือกสำหรับรอบสองคือ **การหาลูกค้าใหม่ให้ Trinity (Customer Acquisition)** ผ่านเส้นทางที่เริ่มจากการเรียนรู้ ผู้ใช้ต้องเลือกขั้นตอนต่อไปด้วยตนเอง การเข้าใจข้อมูลไม่ได้หมายความว่าต้องเปิดบัญชีหรือซื้อขาย
 
+## สถานะระบบ ณ 10 ธันวาคม 2569 — ทำแล้วกับแผน
+
+**เดโม:** https://hoon-klai-tua.vercel.app (การ์ด CPALL เปิดได้ ส่วนถาม AI ใช้ได้เมื่อตั้งคีย์ AI Gateway ใน Production แล้ว)
+
+```text
+PDF ที่มีสิทธิ์ใช้ ──► poc/ingest.py ──► poc/data/evidence.json
+                   อ่านทีละหน้า แก้สระ/วรรณยุกต์     (รหัสหลักฐาน, บริษัท, ชื่อเอกสาร,
+                   ไทยที่เพี้ยน แบ่งย่อหน้า             วันที่, หน้า PDF, หน้าที่พิมพ์, ลิงก์)
+                                                         │
+คำถามผู้ใช้ ──► ตรวจคำขอคำแนะนำซื้อขาย ──► poc/retrieve.py ──► AI (Vercel AI Gateway)
+              (ปฏิเสธก่อนถึง AI)        กรองบริษัทก่อน          ตอบเป็น JSON พร้อมรหัสหลักฐาน
+                                        จัดอันดับ 4 ช่วง                 │
+                                                                        ▼
+                     หน้าเว็บ ◄── poc/qa.py ตรวจว่ารหัสที่อ้างอยู่ในหลักฐานที่ค้นได้จริง
+                     แสดงคำตอบ + ลิงก์เปิด PDF หน้าที่อ้าง  ไม่ตรง → "ข้อมูลไม่พอ"
+
+Research Card: poc/card.py ใช้ขั้นตอนถามตอบเดียวกันร่างแต่ละหัวข้อ ──► สถานะ draft
+               ──► คนตรวจเทียบหน้า PDF แล้ว approve ──► เว็บแสดงเฉพาะการ์ดที่อนุมัติแล้ว
+```
+
+| ส่วน | สถานะ | หลักฐาน |
+| --- | --- | --- |
+| นำเข้า PDF พร้อมเลขหน้าและลิงก์ ทำซ้ำได้รหัสเดิม แจ้งหน้าที่ไม่มีข้อความ (อาจเป็นภาพสแกน) | **Implemented** | `poc/ingest.py`, `tests/test_rag.py` |
+| แก้ข้อความไทยจาก PDF ที่วรรณยุกต์/สระหาย (ฟอนต์ใช้อักขระ Private Use Area) | **Implemented** | ทดสอบกับ PDF ตัวอย่างที่สร้างจาก Chrome |
+| ค้นหลักฐานกรองตามบริษัทก่อนจัดอันดับ (n-gram ภาษาไทย ไม่ใช้บริการภายนอก) | **Implemented** | `poc/retrieve.py` ค้นเจอหน้าที่ถูกเป็นอันดับแรก 6/6 คำถามในชุดประเมิน (วัดเฉพาะการค้น ด้วยตัวตอบจำลอง) |
+| ตอบพร้อมอ้างอิง / แจ้งข้อมูลไม่พอ / ปฏิเสธคำแนะนำซื้อขาย | **Implemented** — ผลกับ AI จริงบน PDF รอวัดด้วย `poc/evaluate.py` | `poc/qa.py`, `docs/RAG_EVAL.md` |
+| Research Card ที่ AI ร่างจากหลักฐานเดียวกัน + ขั้นอนุมัติโดยคน | **Implemented** — ยังไม่มีการ์ดที่ AI ร่างและทีมอนุมัติจริง | `poc/card.py`, `/api/card` |
+| เอกสารที่ใช้ | **Confirmed** — รายงานประจำปีตัวอย่างของบริษัทสมมติ “บ้านใกล้” ที่ทีมเขียนเอง (`docs/samples/`) | สิทธิ์ใช้รายงาน CPALL ใน AI ยัง **Pending** |
+| การ์ด CPALL / 7-Eleven | **Implemented แบบทีมเรียบเรียงเอง** จากรายงานสาธารณะพร้อมลิงก์หน้า ไม่ได้สร้างโดย AI | `poc/web/cpall.json` |
+| ทดสอบกับผู้ใช้จริง, LINE, หลายแบรนด์, Embeddings, OCR | **Proposed** — ยังไม่ทำ | [แผน](docs/superpowers/plans/2026-12-09-document-rag-roadmap.md) |
+
+### คำสั่งที่ใช้
+
+```sh
+python3 -B -m unittest discover -s tests          # ทดสอบทั้งหมด (ไม่ต้องใช้ AI หรืออินเทอร์เน็ต)
+
+pip3 install --user pdfplumber                     # ใช้เฉพาะตอนนำเข้า PDF บนเครื่องทีม
+python3 -m poc.ingest poc/web/ban-klai-annual-report-2568.pdf --doc-id banklai-ar-2568 \
+  --company ban-klai --title "รายงานประจำปีตัวอย่าง 2568 บริษัท บ้านใกล้ (เอกสารสมมติ)" \
+  --date 2026-12-10 --page-offset 1 --url /ban-klai-annual-report-2568.pdf
+
+python3 -m poc.card draft ban-klai                 # ต้องตั้ง AI_GATEWAY_API_KEY และ HOON_AI_MODEL
+python3 -m poc.card approve ban-klai --reviewer "ชื่อผู้ตรวจ"
+
+python3 -m poc.evaluate https://hoon-klai-tua.vercel.app   # วัดผล 12 คำถามกับเว็บจริง
+```
+
 ## Repository นี้ใช้ทำอะไร
 
 ### เปิดเดโมบนเครื่องทีม

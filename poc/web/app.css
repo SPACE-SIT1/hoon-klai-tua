@@ -71,3 +71,6 @@ a { color: #215944; text-underline-offset: .18em; }
   resize: vertical;
 }
 #qa-message:not(:empty) { margin-top: 1rem; }
+
+.note { font-size: .9rem; color: #555; }
+#ai-card { margin: 1rem 0; }

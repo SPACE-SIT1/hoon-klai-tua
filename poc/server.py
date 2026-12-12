@@ -3,9 +3,9 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
 import os
 from pathlib import Path
-from urllib.parse import urlsplit
+from urllib.parse import parse_qs, urlsplit
 
-from . import qa
+from . import card, qa
 
 WEB_ROOT = Path(__file__).resolve().parent / "web"
 ASSETS = {
@@ -13,7 +13,19 @@ ASSETS = {
     "/app.css": ("app.css", "text/css"),
     "/app.js": ("app.js", "text/javascript"),
     "/cpall.json": ("cpall.json", "application/json"),
+    "/ban-klai-annual-report-2568.pdf": ("ban-klai-annual-report-2568.pdf", "application/pdf"),
 }
+
+
+def card_response(company_id):
+    """Serve only cards a person has approved."""
+    try:
+        published = card.published(company_id)
+    except ValueError:
+        published = None
+    if published is None:
+        return 404, {"status": "pending_review", "message": "การ์ดนี้ยังรอทีมตรวจและอนุมัติ"}
+    return 200, published
 
 
 class CardHandler(BaseHTTPRequestHandler):
@@ -53,7 +65,13 @@ class CardHandler(BaseHTTPRequestHandler):
         self.wfile.write(body)
 
     def do_GET(self):
-        asset = ASSETS.get(urlsplit(self.path).path)
+        url = urlsplit(self.path)
+        if url.path == "/api/card":
+            company = parse_qs(url.query).get("companyId", [""])[0]
+            status, payload = card_response(company)
+            self.send_json(status, payload)
+            return
+        asset = ASSETS.get(url.path)
         if asset is None:
             self.send_error(404)
             return
