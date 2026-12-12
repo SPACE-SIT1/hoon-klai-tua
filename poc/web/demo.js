@@ -63,7 +63,7 @@ const ALERT_TOPICS = [["research", "บทวิเคราะห์ใหม�
   ["lesson", "บทเรียนหรือโจทย์ฝึกคิดใหม่"], ["evolution", "มุมมองนักวิเคราะห์เปลี่ยน (Research Evolution)"]];
 
 function demoAlerts() {
-  const prefs = demoRead("hkt-demo-prefs", { web: true, research: true, freq: "weekly" });
+  const prefs = demoRead("hkt-demo-prefs", { research: true, freq: "weekly" });
   const log = demoRead("hkt-demo-consent-log", []);
   const out = el("div", {});
   const save = (key, value) => {
@@ -94,7 +94,7 @@ function demoAlerts() {
   };
   demoPage("P2", "ตั้งค่าการแจ้งเตือนและความยินยอม", "แจ้งเตือนเฉพาะคนที่ยินยอม เลือกเองได้ว่าจะรับเรื่องอะไร ทางไหน และถอนได้ทุกเมื่อ",
     el("div", { class: "panel" },
-      el("h2", { style: "margin-top:0" }, "ช่องทาง (ต้องยินยอมก่อน)"), ALERT_CHANNELS.map(toggle),
+      el("h2", { style: "margin-top:0" }, "ช่องทาง (ต้องยินยอมก่อน ปิดไว้ทั้งหมดจนกว่าคุณจะเปิดเอง)"), ALERT_CHANNELS.map(toggle),
       el("h2", {}, "หัวข้อ"), ALERT_TOPICS.map(toggle),
       el("label", { for: "d-freq" }, "ความถี่"),
       el("select", { id: "d-freq", onchange: e => save("freq", e.target.value) },
@@ -156,7 +156,7 @@ function demoAnalyst() {
     const pending = REVIEW_QUEUE.filter(([id]) => !state[id] || state[id].status === "changes");
     demoPage("P2", "คิวอนุมัติเนื้อหา (สำหรับนักวิเคราะห์ Trinity)",
       "เนื้อหาที่ AI และทีมเตรียมไว้ต้องผ่านนักวิเคราะห์ก่อนขึ้นเว็บ ตอนนี้เนื้อหาจริงบนเว็บตรวจโดยทีม PerfectFamily",
-      el("p", {}, `รออนุมัติ ${pending.length} จาก ${REVIEW_QUEUE.length} รายการ`),
+      el("p", { style: "margin-top:1rem;font-weight:700" }, `รออนุมัติ ${pending.length} จาก ${REVIEW_QUEUE.length} รายการ`),
       REVIEW_QUEUE.map(([id, title, note, href]) => {
         const s = state[id] || {};
         const comment = el("textarea", { rows: 2, "aria-label": `ความเห็นสำหรับ ${title}`, placeholder: "ความเห็นถึงทีม (ตัวอย่าง)" });
@@ -234,7 +234,7 @@ function demoProgram() {
     const ready = steps.every(s => s[1]);
     demoPage("P3", "โปรแกรม Start Small", "เริ่มจากความเข้าใจก่อน แล้วค่อยเริ่มด้วยเงินจำนวนน้อยที่สบายใจ ไม่มีการเร่งให้ลงทุน",
       el("div", { class: "panel" }, el("h2", { style: "margin-top:0" }, "ความพร้อมของคุณ (นับจากที่ทำจริงในเบราว์เซอร์นี้)"),
-        el("ol", { class: "items" }, steps.map(([t, ok, href]) => el("li", {}, ok ? "✓ " : "○ ", el("a", { href, onclick: href === "#/budget" ? () => { prog.budgetSeen = true; demoSave("hkt-demo-program", prog); } : null }, t)))),
+        el("ul", { class: "items", style: "list-style:none;padding-left:0" }, steps.map(([t, ok, href]) => el("li", {}, ok ? "✓ " : "○ ", el("a", { href, onclick: href === "#/budget" ? () => { prog.budgetSeen = true; demoSave("hkt-demo-program", prog); } : null }, t)))),
         prog.joined ? el("p", { class: "live-flag" }, "สมัครโปรแกรมแล้ว (สมมติ)")
           : el("div", { class: "actions" }, el("button", { type: "button", class: ready ? "" : "secondary",
               onclick: () => { prog.joined = true; demoSave("hkt-demo-program", prog); render(); } }, ready ? "สมัครโปรแกรม (ตัวอย่าง)" : "สมัครไว้ก่อน (ตัวอย่าง)"))),
