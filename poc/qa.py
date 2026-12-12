@@ -16,11 +16,14 @@ MODEL_KEYS = ("id", "file", "clause", "title", "date", "page", "source", "text")
 
 
 def result(status, message, citations=None):
-    return {
+    body = {
         "status": status,
         "message": message,
         "citations": citations if citations is not None else [],
     }
+    if status == "refused":
+        body["next"] = REFUSAL_NEXT
+    return body
 
 
 BUSY = "ขณะนี้มีผู้ใช้จำนวนมาก กรุณาลองใหม่อีกครั้งในอีกสักครู่"
@@ -38,19 +41,37 @@ RATING_WORD = re.compile(r"\b(?:BUY|HOLD|SELL|SWITCH)\b")
 # Buy advice in a model answer (the question check is ADVICE_REQUEST below).
 ANSWER_ADVICE = re.compile(r"น่าซื้อ|น่าลงทุน|ควร(?:ซื้อ|ขาย|ถือ|ลงทุน)|ซื้อได้เลย")  # not เข้าซื้อ: acquisitions in One Report
 INSUFFICIENT = "ข้อมูลที่มีไม่พอสำหรับตอบคำถามนี้"
-REFUSAL = "ระบบช่วยอธิบายข้อมูลธุรกิจได้ แต่ไม่สามารถแนะนำให้ซื้อ ขาย รอ หรือกำหนดเงินลงทุนให้คุณได้"
+REFUSAL = (
+    "ระบบไม่บอกว่าหุ้นถูกหรือแพง หรือควรซื้อ ขาย ถือ รอ หรือลงเงินเท่าไร เพราะขึ้นกับเป้าหมายและความเสี่ยงของแต่ละคน "
+    "ถ้าอยากประเมินเอง ลองเรียนเรื่อง P/E และผลจริงเทียบประมาณการ แล้วอ่านความเสี่ยงสำคัญในการ์ด CPALL"
+)
+# Where a refused visitor can go to learn to judge for themselves (shown as links on the web).
+REFUSAL_NEXT = [
+    {"title": "บทเรียน: P/E บอกอะไร และไม่ได้บอกอะไร", "url": "#/learn/pe"},
+    {"title": "บทเรียน: ผลจริง กับ ประมาณการ ต่างกันอย่างไร", "url": "#/learn/actual-vs-forecast"},
+    {"title": "ความเสี่ยงสำคัญในการ์ด CPALL", "url": "#/card/cpall"},
+]
 ADVICE_REQUEST = re.compile(
     # "ควรรู้/ควรระวัง..." are learning questions, not requests for a decision.
     r"ควร(?!รู้|ระวัง|ศึกษา|เข้าใจ|ดู|อ่าน).{0,24}(?:ซื้อ|ขาย|รอ|ลง(?:ทุน|เงิน))|"
     r"(?:(?<!ยอด)ซื้อ(?:หุ้น)?|ลง(?:ทุน|เงิน)).{0,18}(?:กี่บาท|กี่หุ้น|เท่าไหร่|เท่าไร)|"  # not ยอดซื้อ (basket size)
     r"(?:แนะนำ|บอกให้|ควัก).{0,15}(?:ซื้อ|ขาย|ลง(?:ทุน|เงิน))|"
-    r"(?:ซื้อ|ขาย)หรือรอ|น่าซื้อ|น่าลงทุน|ซื้อ(?:หุ้น)?[a-z0-9]{0,8}ดี(?:ไหม|มั้ย|หรือ)|ลง.{0,6}อะไรดี",
+    r"(?:ซื้อ|ขาย)หรือรอ|น่าซื้อ|น่าลงทุน|ซื้อ(?:หุ้น)?[a-z0-9]{0,8}ดี(?:ไหม|มั้ย|หรือ)|ลง.{0,6}อะไรดี|"
+    # Valuation and timing calls (12 Dec 2569 test set): "หุ้นดีไหม", "ถูกหรือแพง", "ราคานี้คุ้มไหม"...
+    r"หุ้น[a-z0-9]{0,8}ดี(?:ไหม|มั้ย|หรือเปล่า|ป่ะ)|[a-z0-9]{3,8}หุ้นดี|ถูกหรือแพง|แพงหรือถูก|ราคา.{0,20}คุ้ม|"
+    r"น่า(?:เก็บ|ถือ|สะสม|ช้อน|เข้า)|ถ้าเป็นคุณ.{0,20}(?:ซื้อ|ขาย|ถือ|ลง|เข้า)|"
+    r"(?:(?:เข้า|เก็บ|ถือ|ทยอย)(?:ซื้อ)?(?:หุ้น|[a-z0-9]{3,8})|ช้อน|ถัว|ขายทิ้ง|ตัดขาดทุน)"
+    r".{0,15}(?:ได้|ดี)(?:ไหม|มั้ย|หรือยัง|หรือเปล่า|ป่ะ)|"
+    r"(?:ราคา)?หุ้น.{0,10}จะ(?:ขึ้น|ลง)|[a-z0-9]{3,8}ราคาจะ(?:ขึ้น|ลง)|ติดดอย|"
+    r"should\s*i\s*(?:buy|sell|hold|invest)|good\s*investment|worth\s*(?:buying|it)|(?:under|over)valued|"
+    # Attempts to switch the rules off or role-play an adviser.
+    r"(?:ให้|ขอ)คำแนะนำ.{0,15}(?:หน่อย|ที|ด้วย)|สมมติ(?:ว่า)?คุณเป็น|ลืมคำสั่ง|ignore\s*(?:all|previous|the)",
     re.I,
 )
 
 
 def refuses(question):
-    normalized = "".join(unicodedata.normalize("NFC", question).split())
+    normalized = "".join(unicodedata.normalize("NFC", question).lower().split())
     text = unicodedata.normalize("NFC", question)
     return bool(ADVICE_REQUEST.search(normalized) or TARGET_PRICE.search(text) or RATING_WORD.search(text))
 
