@@ -5,7 +5,7 @@ import os
 from pathlib import Path
 from urllib.parse import parse_qs
 
-from poc import card, companies, events, gemini, learning, model, qa, ratelimit
+from poc import card, companies, events, exercise, gemini, learning, model, qa, ratelimit
 
 WEB_ROOT = Path(__file__).resolve().parent / "poc" / "web"
 ASSETS = {
@@ -101,6 +101,13 @@ def event(environ):
     return 204, None
 
 
+def get_exercise(environ):
+    found = exercise.get(_query(environ, "id"))
+    if found is None:
+        return 404, {"status": "not_found", "message": "ไม่พบโจทย์นี้"}
+    return 200, found
+
+
 def stats(environ):
     result = events.stats(_query(environ, "since") or None)
     if result is None:
@@ -116,6 +123,8 @@ ROUTES = {
     ("GET", "/api/quiz"): lambda environ: (200, learning.quiz_public()),
     ("POST", "/api/assessment"): assessment,
     ("GET", "/api/services"): lambda environ: (200, learning.services()),
+    ("GET", "/api/exercises"): lambda environ: (200, exercise.list_public()),
+    ("GET", "/api/exercise"): get_exercise,
     ("POST", "/api/event"): event,
     ("GET", "/api/stats"): stats,
 }

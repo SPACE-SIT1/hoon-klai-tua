@@ -1,0 +1,35 @@
+"""Think & Compare exercises: a prepared question, the analyst's reasoning and a rubric.
+
+Content is a reviewed JSON file; no AI is involved, so this path never stalls.
+"""
+import json
+import re
+from pathlib import Path
+
+DATA = Path(__file__).resolve().parent / "data"
+VALID_ID = re.compile(r"^[a-z0-9-]{1,40}$")
+
+
+def _load(name):
+    return json.loads((DATA / name).read_text(encoding="utf-8"))
+
+
+def _doc_urls():
+    return {d["docId"]: d["url"] for d in _load("analyst_notes.json")["documents"]}
+
+
+def list_public():
+    return [{k: ex[k] for k in ("id", "companyId", "title", "question")} for ex in _load("exercises.json")]
+
+
+def get(exercise_id):
+    if not isinstance(exercise_id, str) or not VALID_ID.match(exercise_id):
+        return None
+    found = next((ex for ex in _load("exercises.json") if ex["id"] == exercise_id), None)
+    if found is None:
+        return None
+    urls = _doc_urls()
+    for item in found["facts"] + found["analyst"]:
+        if item.get("docId") in urls:
+            item["url"] = f"{urls[item['docId']].split('#', 1)[0]}#page={item['page']}"
+    return found
