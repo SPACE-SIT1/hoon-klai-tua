@@ -4,7 +4,8 @@ create table if not exists public.events (
   id bigserial primary key,
   name text not null check (name in (
     'trial_start','stock_search','card_open','citation_open','ai_question',
-    'lesson_complete','assessment_submit','offer_view','service_request','eopening_click')),
+    'lesson_complete','assessment_submit','offer_view','service_request','eopening_click',
+    'exercise_seen','exercise_start','exercise_compare','exercise_revise','exercise_complete','answer_report')),
   session_id uuid not null,
   props jsonb not null default '{}'::jsonb,
   env text not null,
