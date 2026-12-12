@@ -108,7 +108,7 @@ function home() {
       input, el("button", { type: "submit" }, "ค้นหา")),
     el("div", { class: "chips" }, ["7-Eleven", "Makro", "CPALL"].map(q =>
       el("button", { type: "button", class: "chip", onclick: () => run(q) }, q))),
-    status, whatsNew());
+    status, typeof profileHome !== "undefined" ? profileHome() : null, whatsNew());
 }
 
 // ---------- มีอะไรใหม่ตั้งแต่ครั้งก่อน: เทียบกับวันที่เข้ามาครั้งก่อนที่จำไว้ในเบราว์เซอร์นี้ ----------
@@ -152,24 +152,30 @@ async function cardPage(companyId) {
   track("card_open", { company: companyId });
   const reviewed = c.reviewed_at ? new Date(c.reviewed_at).toLocaleDateString("th-TH", { dateStyle: "long" }) : "";
   markSeen("quick");
+  const guide = field => (typeof cardGuide !== "undefined" ? cardGuide(field) : null);
   page(`${c.ticker} · Research Card`, "สรุปจากรายงานประจำปีของบริษัทและบทวิเคราะห์ Trinity กดเลขหน้าเพื่อเปิดต้นฉบับ",
     el("div", { class: "mode", role: "group", "aria-label": "เลือกวิธีใช้" },
       el("span", { class: "mode-on", "aria-current": "true" }, "ดูเร็ว · อ่านการ์ดและถาม AI"),
       el("a", { href: "#/practice" }, "ฝึกคิด · ลองวิเคราะห์เองแล้วเทียบกับนักวิเคราะห์ →")),
+    typeof levelSwitch !== "undefined" ? levelSwitch(() => cardPage(companyId)) : null,
     el("span", { class: "badge" }, `ตรวจโดย ${c.reviewed_by} · ${reviewed}`), " ", watchButton(companyId, c.ticker),
     el("div", { class: "panel" },
-      el("h2", { style: "margin-top:0" }, "บริษัททำธุรกิจอะไร"), items(c.business_model, cites),
-      el("h2", {}, "รายได้มาจากไหน"), items(c.revenue_drivers, cites),
+      el("h2", { style: "margin-top:0" }, "บริษัททำธุรกิจอะไร"), guide("business_model"), items(c.business_model, cites),
+      el("h2", {}, "รายได้มาจากไหน"), guide("revenue_drivers"), items(c.revenue_drivers, cites),
       el("div", { class: "box actual" },
-        el("h3", {}, "ผลประกอบการจริง"), el("p", { class: "src-label" }, "จากรายงานของบริษัท · เกิดขึ้นแล้ว"),
+        el("h3", {}, "ผลประกอบการจริง"), el("p", { class: "src-label" }, "จากรายงานของบริษัท · เกิดขึ้นแล้ว"), guide("actual_results"),
         items(c.actual_results, cites)),
       el("div", { class: "box forecast" },
         el("h3", {}, "ประมาณการจากบทวิเคราะห์ Trinity"),
-        el("p", { class: "src-label" }, `บทวิเคราะห์วันที่ ${c.research_date || "-"} · เป็นการคาดการณ์ อาจเปลี่ยนได้`),
+        el("p", { class: "src-label" }, `บทวิเคราะห์วันที่ ${c.research_date || "-"} · เป็นการคาดการณ์ อาจเปลี่ยนได้`), guide("forecast_results"),
         items(c.forecast_results, cites),
         el("h3", { style: "margin-top:.75rem" }, "สมมติฐานที่ใช้"), items(c.assumptions, cites)),
-      el("div", { class: "box risk" }, el("h3", {}, "ความเสี่ยงสำคัญ"), items(c.key_risks, cites)),
-      el("h2", {}, "ศัพท์ที่ควรรู้"), items(c.financial_terms, cites)),
+      el("div", { class: "box risk" }, el("h3", {}, "ความเสี่ยงสำคัญ"), guide("key_risks"), items(c.key_risks, cites)),
+      el("h2", {}, "ศัพท์ที่ควรรู้"), guide("financial_terms"), items(c.financial_terms, cites)),
+    el("div", { class: "box pending", role: "note", "aria-label": "มุมมองนักวิเคราะห์ รอสิทธิ์" },
+      el("h3", {}, "มุมมองนักวิเคราะห์ (คำแนะนำ / ราคาเป้าหมาย)"),
+      el("p", { class: "mock-flag" }, "รอสิทธิ์จาก Trinity"),
+      el("p", { class: "note" }, "ส่วนนี้จะแสดงเฉพาะเมื่อ Trinity อนุญาตให้นำมุมมองของนักวิเคราะห์มาแสดง พร้อมวันที่ของบทวิเคราะห์และคำเตือนความเสี่ยง ตอนนี้จึงยังไม่แสดงคำแนะนำหรือราคาใด ๆ")),
     el("p", { class: "note" }, "การ์ดนี้ไม่มีราคาเป้าหมายหรือคำแนะนำซื้อขาย เพราะออกแบบมาเพื่อช่วยให้เข้าใจธุรกิจด้วยตัวเอง"),
     el("div", { class: "actions" },
       el("a", { class: "button", href: "#/practice" }, "ลองฝึกคิดจากการ์ดนี้ →"),
@@ -277,6 +283,14 @@ async function workspacePage() {
                 localStorage.setItem("hkt-watch", JSON.stringify(readWatch().filter(x => x !== id))); render();
               } }, "เลิกติดตาม"))))
           : el("p", { class: "note" }, "ยังไม่มี กดปุ่ม ☆ ติดตาม ที่หน้า Research Card")),
+      typeof readProfile !== "undefined" ? el("div", { class: "panel" }, el("h2", { style: "margin-top:0" }, "คำตอบตอนเริ่มใช้"),
+        readProfile().done
+          ? el("p", {}, profileSummary(readProfile()))
+          : el("p", { class: "note" }, "ยังไม่ได้ตอบ ตอบ 4 ข้อสั้น ๆ เพื่อเลือกระดับคำอธิบายและเส้นทางที่แนะนำ"),
+        el("div", { class: "actions" },
+          el("a", { class: "button secondary", href: "#/onboarding" }, readProfile().done ? "แก้คำตอบ" : "เริ่มตอบ 4 ข้อ"),
+          readProfile().done || localStorage.getItem("hkt-profile") ? el("button", { type: "button", class: "link", onclick: () => {
+            localStorage.removeItem("hkt-profile"); render(); } }, "ลบคำตอบ") : null)) : null,
       el("div", { class: "panel" }, el("h2", { style: "margin-top:0" }, "บันทึกจากการฝึกคิด"),
         entries.length
           ? entries.map(([id, e]) => el("div", { class: "box" },
@@ -292,7 +306,7 @@ async function workspacePage() {
           : el("p", { class: "note" }, "ยังไม่มี ทำโจทย์ฝึกคิดจนจบแล้วกด \"บันทึกคำตอบไว้ทบทวน\"")),
       el("p", { class: "note" }, "ข้อมูลในหน้านี้เก็บไว้ในเบราว์เซอร์นี้เท่านั้น ไม่ส่งขึ้นเซิร์ฟเวอร์ ถ้าล้างข้อมูลเบราว์เซอร์หรือเปลี่ยนเครื่องจะหายไป ",
         el("button", { type: "button", class: "link", onclick: () => {
-          ["hkt-watch", "hkt-journal", "hkt-flash", "hkt-lessons", ...(typeof DEMO_KEYS !== "undefined" ? DEMO_KEYS : [])].forEach(k => localStorage.removeItem(k)); render();
+          ["hkt-watch", "hkt-journal", "hkt-flash", "hkt-lessons", "hkt-profile", ...(typeof DEMO_KEYS !== "undefined" ? DEMO_KEYS : [])].forEach(k => localStorage.removeItem(k)); render();
         } }, "ลบข้อมูลทั้งหมดในเครื่องนี้")),
       el("div", { class: "actions" }, el("a", { class: "button", href: "#/practice" }, "ไปฝึกคิด →"),
         el("a", { class: "button secondary", href: "#/flashcards" }, "ทบทวนศัพท์")));
@@ -610,6 +624,7 @@ async function lessonPage(id) {
     location.hash = next ? `#/learn/${next.id}` : "#/quiz";
   };
   page(lesson.title, `บทที่ ${index + 1} จาก ${all.length}`,
+    typeof levelSwitch !== "undefined" ? [levelSwitch(() => lessonPage(id)), lessonGuide(lesson)] : null,
     el("div", { class: "panel" }, lesson.body.map(p => el("p", { style: "margin-top:.6rem" }, p))),
     el("p", { class: "note" }, "คำสำคัญ: ", lesson.terms.join(" · ")),
     el("div", { class: "actions" },
@@ -792,6 +807,8 @@ function real(title, why, href, label) {
 function visionPage() {
   page("ฟีเจอร์ทั้งหมดของหุ้นใกล้ตัว", "ส่วนแรกใช้ได้จริงด้วยข้อมูลจริง ส่วนท้ายเป็นตัวอย่างที่กดได้ของแผน P2–P3 ใช้ข้อมูลสมมติ ไม่ใช่คำแนะนำการลงทุน",
     el("h2", {}, "Understand · เข้าใจหุ้นก่อนลงทุน"),
+    real("Smart Onboarding", "ตอบ 4 ข้อสั้น ๆ ข้ามได้ทุกข้อ แล้วหน้าแรกแนะนำเส้นทางที่เหมาะกับคุณ คำตอบอยู่ในเบราว์เซอร์นี้เท่านั้น", "#/onboarding", "ลองตอบ 4 ข้อ →"),
+    real("สลับระดับคำอธิบาย", "เลือกอธิบายแบบมือใหม่หรือมีพื้นฐาน ที่การ์ดและบทเรียน ข้อเท็จจริงและที่มาเหมือนเดิม", "#/card/cpall", "ลองที่การ์ด CPALL →"),
     real("Flashcard ทบทวนศัพท์", "ทบทวนคำที่เจอในการ์ดและโจทย์ฝึกคิด จำความคืบหน้าไว้ในเบราว์เซอร์นี้", "#/flashcards", "เปิด Flashcard →"),
     el("h2", {}, "Start Small · เริ่มตามความพร้อม"),
     real("Budget Explorer", "กรอกงบและราคาหุ้นเอง ดูว่าซื้อได้กี่หุ้นและเสียค่าธรรมเนียมเท่าไร ตามอัตราที่ Trinity ประกาศ", "#/budget", "ลองคำนวณ →"),
@@ -817,6 +834,8 @@ async function statusPage() {
     group("ใช้ได้จริงบนเว็บนี้", "actual", [
       ["ค้นหุ้นจากแบรนด์", "เช่น 7-Eleven → CPALL"],
       ["Research Card CPALL", "จาก One Report และบทวิเคราะห์ Trinity พร้อมเลขหน้า"],
+      ["Smart Onboarding 4 ข้อ + เส้นทางแนะนำ", "ข้ามได้ทุกข้อ เก็บในเบราว์เซอร์นี้ ไม่ส่งขึ้นเซิร์ฟเวอร์"],
+      ["สลับระดับคำอธิบาย มือใหม่ / มีพื้นฐาน", "ที่การ์ดและบทเรียน ข้อเท็จจริงเหมือนเดิม"],
       ["ถาม AI", "ตอบจากเอกสารพร้อมที่มา ไม่แนะนำซื้อขาย"],
       ["ฝึกคิด / Think & Compare", "โจทย์ 3 ข้อ เฉลยเป็นสรุปของทีม ยังไม่ผ่านนักวิเคราะห์"],
       ["บทเรียน แบบทดสอบ Flashcard", "ความคืบหน้าเก็บในเบราว์เซอร์นี้"],
@@ -833,7 +852,7 @@ async function statusPage() {
     group("ยังไม่มีในต้นแบบนี้", "risk", [
       ["Login / สมาชิกจริง และเก็บข้อมูลข้ามเครื่อง", "มีแค่ตัวอย่าง"], ["เชื่อมบัญชีหรือพอร์ตจริง", "มีแค่ตัวอย่างพอร์ตสมมติ"], ["ราคาหุ้นสด"],
       ["แจ้งเตือนทางอีเมลหรือ LINE จริง", "มีแค่ตัวอย่างหน้าตั้งค่า ต้องขอความยินยอมตาม PDPA ก่อน"],
-      ["ราคาเป้าหมายและคำแนะนำซื้อขายของนักวิเคราะห์", "รอสิทธิ์จาก Trinity"]]),
+      ["ราคาเป้าหมายและคำแนะนำซื้อขายของนักวิเคราะห์", "รอสิทธิ์จาก Trinity (มีกล่องว่างบอกไว้บนการ์ด)"]]),
     nextButton("#/", "กลับไปลองใช้ →"));
 }
 
@@ -861,7 +880,7 @@ async function linePage() {
 // ---------- router ----------
 function renderSteps(hash) {
   // pages that belong to a step without sharing its hash
-  const at = /^#\/(quiz|flashcards)/.test(hash) ? "#/learn" : /^#\/evolution/.test(hash) ? "#/card"
+  const at = /^#\/onboarding/.test(hash) ? "#/" : /^#\/(quiz|flashcards)/.test(hash) ? "#/learn" : /^#\/evolution/.test(hash) ? "#/card"
     : /^#\/(start|budget)/.test(hash) ? "#/services" : hash;
   const index = STEPS.findIndex(([h]) => at === h || (h !== "#/" && at.startsWith(h.replace("/cpall", ""))));
   document.getElementById("steps").replaceChildren(...STEPS.map(([h, label], i) => el("li", {},
@@ -880,6 +899,7 @@ function route() {
     practice: () => parts[1] ? practicePage(parts[1]) : practiceList(),
     status: statusPage,
     vision: visionPage,
+    onboarding: () => (typeof onboardingPage === "undefined" ? home() : parts[1] === "done" ? onboardingDone() : onboardingPage()),
     demo: () => (typeof DEMO_PAGES !== "undefined" && DEMO_PAGES[parts[1]] ? DEMO_PAGES[parts[1]]() : visionPage()),
   };
   (pages[parts[0]] || home)();

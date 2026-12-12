@@ -4,7 +4,7 @@
 // โหลดก่อน app.js: ฟังก์ชันในนี้เรียก el(), page() ฯลฯ ของ app.js ตอนเปิดหน้าเท่านั้น
 
 const DEMO_KEYS = ["hkt-demo-login", "hkt-demo-prefs", "hkt-demo-consent-log", "hkt-demo-booking",
-  "hkt-demo-review", "hkt-demo-portfolio", "hkt-demo-program", "hkt-demo-votes"];
+  "hkt-demo-review", "hkt-demo-portfolio", "hkt-demo-program", "hkt-demo-votes", "hkt-demo-level"];
 
 function demoBanner(plan) {
   return el("div", { class: "demo-banner", role: "note" },
@@ -275,9 +275,54 @@ function demoStocks() {
   render();
 }
 
+// ---------- 9) 4 ระดับลูกค้า + หน้าแรกที่เปลี่ยนตามระดับ (Dynamic Home) ----------
+const CUSTOMER_LEVELS = [
+  { id: "free", name: "Free User", who: "ยังไม่มีบัญชีกับ Trinity ใช้หุ้นใกล้ตัวฟรี",
+    greet: "สวัสดี มาเริ่มจากแบรนด์ที่คุณใช้ทุกวันกัน",
+    blocks: [["ค้นหุ้นจากแบรนด์", "#/"], ["การ์ด CPALL แบบมือใหม่", "#/card/cpall"], ["บทเรียนสั้น 2 นาที", "#/learn"], ["ฝึกคิดข้อแรก", "#/practice"]],
+    cta: ["อยากเริ่มจริง? ดูขั้นตอนเปิดบัญชี", "#/start"], unlock: "เปิดบัญชีกับ Trinity เพื่อไปขั้น Trinity Customer" },
+  { id: "customer", name: "Trinity Customer", who: "มีบัญชีกับ Trinity แล้ว แต่ยังไม่ค่อยได้ซื้อขาย",
+    greet: "ยินดีต้อนรับลูกค้า Trinity (สมมติ) มีบทวิเคราะห์ใหม่ 2 ฉบับตั้งแต่ครั้งก่อน",
+    blocks: [["มีอะไรใหม่ตั้งแต่ครั้งก่อน", "#/"], ["บทวิเคราะห์เปลี่ยนไปอย่างไร", "#/evolution"], ["ฝึกคิด: ผลจริงกับประมาณการ", "#/practice/cpall-2026-forecast"], ["นัดคุยกับเจ้าหน้าที่", "#/demo/expert"]],
+    cta: ["ลองคำนวณงบก่อนซื้อครั้งแรก", "#/budget"], unlock: "ทำโจทย์ฝึกคิดครบ 3 ข้อ เพื่อไปขั้น Trinity Starter" },
+  { id: "starter", name: "Trinity Starter", who: "เริ่มซื้อขายด้วยเงินน้อย อยากสร้างนิสัยการลงทุน",
+    greet: "เดือนนี้คุณบันทึกเหตุผลการลงทุนแล้ว 3 ครั้ง (สมมติ)",
+    blocks: [["บันทึกการลงทุนของฉัน", "#/workspace"], ["พอร์ตตัวอย่าง + เหตุผลที่บันทึก", "#/demo/portfolio"], ["ทบทวนศัพท์ Flashcard", "#/flashcards"], ["โปรแกรม Start Small", "#/demo/program"]],
+    cta: ["ตั้งค่าการแจ้งเตือนบทวิเคราะห์", "#/demo/alerts"], unlock: "ลงทุนต่อเนื่องและทบทวนบันทึก เพื่อไปขั้น Trinity Investor" },
+  { id: "investor", name: "Trinity Investor", who: "ลงทุนสม่ำเสมอ อยากเจาะลึกและติดตามหลายบริษัท",
+    greet: "หุ้นที่คุณติดตาม 4 ตัวมีอัปเดต 1 รายการ (สมมติ)",
+    blocks: [["หุ้นที่ติดตาม + อัปเดต", "#/workspace"], ["บทวิเคราะห์เปลี่ยนไปอย่างไร", "#/evolution"], ["หุ้นตัวถัดไปที่จะเพิ่ม", "#/demo/stocks"], ["นัดคุยกับผู้เชี่ยวชาญ", "#/demo/expert"]],
+    cta: ["ชวนเพื่อนมาเริ่มเรียนรู้", "#/demo/program"], unlock: "ระดับสูงสุดในตัวอย่างนี้" },
+];
+
+function demoLevels() {
+  const render = () => {
+    const current = CUSTOMER_LEVELS.find(l => l.id === demoRead("hkt-demo-level", "free")) || CUSTOMER_LEVELS[0];
+    demoPage("P2–P3", "4 ระดับลูกค้า · หน้าแรกเปลี่ยนตามระดับ", "เลือกระดับเพื่อดูว่าหน้าแรกจะเรียงเนื้อหาและปุ่มชวนทำต่อแตกต่างกันอย่างไร ระดับจริงต้องใช้ข้อมูลบัญชีจาก Trinity จึงยังเป็นตัวอย่าง",
+      el("div", { class: "level-tabs", role: "group", "aria-label": "เลือกระดับลูกค้าตัวอย่าง" },
+        CUSTOMER_LEVELS.map((l, i) => el("button", { type: "button", class: l.id === current.id ? "" : "secondary",
+          "aria-pressed": l.id === current.id ? "true" : "false",
+          onclick: () => { demoSave("hkt-demo-level", l.id); render(); } }, `${i + 1}. ${l.name}`))),
+      el("div", { class: "panel" },
+        el("p", { class: "mock-flag" }, `ตัวอย่างหน้าแรกของ ${current.name}`),
+        el("p", { class: "note" }, current.who),
+        el("h2", {}, current.greet),
+        el("ol", { class: "items" }, current.blocks.map(([label, href]) => el("li", {}, el("a", { href }, label)))),
+        el("div", { class: "actions" }, el("a", { class: "button", href: current.cta[1] }, `${current.cta[0]} →`)),
+        el("p", { class: "note" }, "ขั้นต่อไป: ", current.unlock)),
+      el("div", { class: "box forecast" }, el("h3", {}, "เมื่อเปิดใช้จริงต้องมี"),
+        el("ul", {}, el("li", {}, "สิทธิ์ใช้ข้อมูลสถานะบัญชีจาก Trinity และความยินยอมของลูกค้า"),
+          el("li", {}, "ทุกระดับเห็นข้อมูลและคำเตือนความเสี่ยงชุดเดียวกัน ระดับเปลี่ยนแค่ลำดับเนื้อหาและปุ่มชวนทำต่อ"),
+          el("li", {}, "ไม่มีการเสนอขายหรือแนะนำหุ้นรายตัวตามระดับ"))),
+      el("p", { class: "note" }, "ส่วนที่ใช้ได้จริงแล้ว: หน้าแรกแนะนำเส้นทางจากคำตอบ ", el("a", { href: "#/onboarding" }, "Onboarding 4 ข้อ"),
+        " ซึ่งเก็บไว้ในเบราว์เซอร์นี้เท่านั้น"));
+  };
+  render();
+}
+
 const DEMO_PAGES = {
   account: demoAccount, alerts: demoAlerts, expert: demoExpert, analyst: demoAnalyst,
-  portfolio: demoPortfolio, dashboard: demoDashboard, program: demoProgram, stocks: demoStocks,
+  portfolio: demoPortfolio, dashboard: demoDashboard, program: demoProgram, stocks: demoStocks, levels: demoLevels,
 };
 
 // การ์ดในหน้าฟีเจอร์ทั้งหมด
@@ -289,6 +334,7 @@ function demoCard(title, why, href, label) {
 }
 
 const DEMO_LIST = [
+  ["P2–P3", "4 ระดับลูกค้า + หน้าแรกเปลี่ยนตามระดับ", "Free User → Trinity Customer → Trinity Starter → Trinity Investor แต่ละระดับเห็นหน้าแรกต่างกัน", "#/demo/levels", "ลองสลับระดับ →"],
   ["P2", "สมาชิก + ซิงก์ข้ามเครื่อง", "เข้าสู่ระบบด้วยบัญชีตัวอย่าง เห็นว่าพื้นที่ของฉันจะตามไปทุกเครื่อง", "#/demo/account", "ลองเข้าสู่ระบบ →"],
   ["P2", "แจ้งเตือน + ความยินยอม PDPA", "เลือกช่องทางและหัวข้อ ถอนความยินยอมได้ มีบันทึกความยินยอม", "#/demo/alerts", "ตั้งค่าการแจ้งเตือน →"],
   ["P2", "Expert Connect", "เลือกหัวข้อและเวลาเพื่อนัดคุยกับเจ้าหน้าที่", "#/demo/expert", "ลองจองเวลา →"],

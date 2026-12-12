@@ -136,3 +136,19 @@ input[type=number], select { font: inherit; color: inherit; padding: .65rem .8re
 #view input:not([type]), #view input[type=password] { font: inherit; padding: .65rem .8rem; border: 1px solid #8a9a91; border-radius: .5rem; width: 100%; display: block; margin: .3rem 0 .8rem; }
 input[readonly] { background: #f1f3ef; color: var(--muted); }
 fieldset { border: 0; padding: 0; margin: .6rem 0; } legend { font-weight: 700; margin-bottom: .2rem; }
+
+/* Smart Onboarding + ระดับคำอธิบาย */
+.onboard { border: 0; padding: 0; margin: 0; display: grid; gap: .5rem; }
+.onboard legend { font-weight: 700; font-size: 1.05rem; margin-bottom: .6rem; padding: 0; }
+.choice { font: inherit; text-align: left; padding: .7rem .9rem; border-radius: .6rem; border: 1px solid var(--line); background: #fff; color: var(--ink); cursor: pointer; font-weight: 500; }
+.choice.on { border-color: var(--brand); background: var(--brand-soft); font-weight: 700; }
+.mode.level { align-items: center; }
+.mode.level > .note { border: 0; padding: 0; background: none; }
+.mode.level button { font: inherit; color: var(--ink); cursor: pointer; }
+.mode.level button.mode-on { color: #fff; }
+.guide { font-size: .88rem; color: var(--ink); background: var(--brand-soft); border-left: 3px solid var(--brand); padding: .45rem .7rem; border-radius: .3rem; margin: .4rem 0; }
+.guide-tag { font-size: .72rem; font-weight: 700; color: var(--brand); }
+.recs { display: grid; gap: .5rem; margin-top: .5rem; }
+.recs .panel { margin-top: 0; }
+.box.pending { background: #f6f6f6; border: 1px dashed #b9b9b9; }
+.level-tabs { display: flex; flex-wrap: wrap; gap: .4rem; margin-top: .5rem; }
