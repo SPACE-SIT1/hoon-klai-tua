@@ -218,7 +218,7 @@ function checkPanel(ex, phase, onDone) {
     const score = ex.check.reduce((n, q, i) => n + (picked[i] === q.answer ? 1 : 0), 0);
     track("assessment_submit", { phase, id: ex.id, score, total: ex.check.length });
     out.replaceChildren(el("p", {}, el("strong", {}, `ได้ ${score}/${ex.check.length}`)),
-      ex.check.map((q, i) => el("p", { class: picked[i] === q.answer ? "ok" : "no" },
+      ...ex.check.map((q, i) => el("p", { class: picked[i] === q.answer ? "ok" : "no" },
         `${i + 1}. ${picked[i] === q.answer ? "ถูก" : "ยังไม่ถูก"} — ${q.explanation}`)),
       el("div", { class: "actions" }, el("button", { type: "button", onclick: () => onDone({ score, total: ex.check.length }) },
         phase === "pre" ? "เริ่มทำโจทย์ →" : "ไปต่อ →")));
