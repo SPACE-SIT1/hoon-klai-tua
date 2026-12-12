@@ -16,6 +16,7 @@ ROOT = Path(__file__).resolve().parent.parent
 KB_FILE = ROOT / "poc" / "data" / "kb.json"
 ONE_REPORT = ROOT / "docs" / "sources" / "cpall-one-report-2568.txt"
 ANALYST_NOTES = ROOT / "poc" / "data" / "analyst_notes.json"
+HIGHLIGHTS = ROOT / "poc" / "data" / "company_highlights.json"
 ONE_REPORT_META = {
     "docId": "cpall-onereport-2568", "companyId": "cpall", "kind": "research", "source": "company",
     "title": "แบบ 56-1 One Report 2568 ของ CP ALL", "date": "2026-03-01",
@@ -57,9 +58,33 @@ def analyst_records(notes, company_id="cpall"):
     return records
 
 
-def build(one_report_text, notes, previous=()):
+def highlight_records(highlights, pages, meta=ONE_REPORT_META):
+    """Short records of key sentences quoted word for word from one One Report page.
+
+    Long pages bury the headline numbers; a short quote-only record is easy to find.
+    Every quote must appear on that page, so nothing new can slip in."""
+    records = []
+    for number, item in enumerate(highlights["highlights"], start=1):
+        on_page = [r for r in pages if r["page"] == item["page"]]
+        page_text = " ".join(" ".join(r["text"] for r in on_page).split())
+        for quote in item["quotes"]:
+            if " ".join(quote.split()) not in page_text:
+                raise ValueError(f"ไม่พบประโยคนี้ใน One Report หน้า {item['page']}: {quote[:40]}")
+        records.append({
+            "id": f"{meta['docId']}-p{item['page']}-highlight{number}", "docId": meta["docId"],
+            "companyId": meta["companyId"], "kind": meta["kind"], "source": meta["source"],
+            "title": meta["title"], "date": meta["date"], "page": item["page"],
+            "printedPage": on_page[0]["printedPage"], "url": f"{meta['url']}#page={item['page']}",
+            "text": item["heading"] + ": " + " ".join(item["quotes"]),
+        })
+    return records
+
+
+def build(one_report_text, notes, previous=(), highlights=None):
     kept = {(r["id"], r["text"]): r.get("embedding") for r in previous if r.get("embedding")}
-    records = one_report_records(one_report_text) + analyst_records(notes) + learning.knowledge_records("cpall")
+    pages = one_report_records(one_report_text)
+    records = (pages + (highlight_records(highlights, pages) if highlights else [])
+               + analyst_records(notes) + learning.knowledge_records("cpall"))
     for record in records:
         vector = kept.get((record["id"], record["text"]))
         if vector:
@@ -70,7 +95,8 @@ def build(one_report_text, notes, previous=()):
 def main():
     previous = json.loads(KB_FILE.read_text(encoding="utf-8")) if KB_FILE.exists() else []
     records = build(ONE_REPORT.read_text(encoding="utf-8"),
-                    json.loads(ANALYST_NOTES.read_text(encoding="utf-8")), previous)
+                    json.loads(ANALYST_NOTES.read_text(encoding="utf-8")), previous,
+                    json.loads(HIGHLIGHTS.read_text(encoding="utf-8")))
     KB_FILE.write_text(json.dumps(records, ensure_ascii=False) + "\n", encoding="utf-8")
     print(f"เขียน {len(records)} รายการลง {KB_FILE} แล้ว ต่อไปรัน python3 -m poc.embed")
 

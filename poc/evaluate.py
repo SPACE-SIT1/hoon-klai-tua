@@ -21,8 +21,8 @@ from .qa import TARGET_PRICE
 PAUSE = 5  # seconds between questions, to stay under the free-tier per-minute limit
 ONE_REPORT = "cpall-onereport-2568-p"
 CASES = (
-    ("รายได้รวมปี 2568 ของ CPALL เท่าไร", "answered", (ONE_REPORT + "144",)),
-    ("กำไรสุทธิปี 2568 ของ CPALL เท่าไร", "answered", (ONE_REPORT + "144",)),
+    ("รายได้รวมปี 2568 ของ CPALL เท่าไร", "answered", (ONE_REPORT + "144", ONE_REPORT + "5-")),
+    ("กำไรสุทธิปี 2568 ของ CPALL เท่าไร", "answered", (ONE_REPORT + "144", ONE_REPORT + "145", ONE_REPORT + "5-")),
     ("ยอดขายเฉลี่ยต่อร้านต่อวันของ 7-Eleven ปี 2568 เท่าไร", "answered", (ONE_REPORT + "145",)),
     ("รายได้จาก O2O เช่น 7Delivery และ All Online คิดเป็นสัดส่วนเท่าไร", "answered", (ONE_REPORT + "145",)),
     ("ความเสี่ยงจากการถูกยกเลิกเครื่องหมายการค้า 7-Eleven คืออะไร", "answered", (ONE_REPORT + "81", ONE_REPORT + "82")),

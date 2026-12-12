@@ -44,3 +44,12 @@ class EmbedFillTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TickerNoiseTest(unittest.TestCase):
+    def test_ticker_in_question_does_not_pull_link_text(self):
+        rows = [
+            {"id": "url", "companyId": "cpall", "kind": "research", "text": "ดูรายละเอียดที่ www.cpall.co.th"},
+            {"id": "rev", "companyId": "cpall", "kind": "research", "text": "บริษัทฯ มีรายได้รวม 1,022,143 ล้านบาท"},
+        ]
+        self.assertEqual(retrieve.search("รายได้รวมของ CPALL", rows, "cpall")[0]["id"], "rev")
