@@ -56,3 +56,22 @@ class EmbedBatchTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class SlowModelTest(unittest.TestCase):
+    def test_timeout_is_retried(self):
+        import socket
+        calls, slept = [], []
+
+        def slow():
+            calls.append(1)
+            if len(calls) == 1:
+                raise socket.timeout("The read operation timed out")
+            return "ok"
+        self.assertEqual(gemini.with_retry(slow, waits=(1,), sleep=slept.append), "ok")
+        self.assertEqual(slept, [1])
+
+    def test_card_cli_gives_model_time_and_room(self):
+        from poc import card
+        self.assertGreaterEqual(card.CARD_PROVIDER.keywords["timeout"], 90)
+        self.assertGreaterEqual(card.CARD_PROVIDER.keywords["max_tokens"], 4096)
