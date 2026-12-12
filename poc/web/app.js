@@ -90,8 +90,14 @@ function home() {
       return;
     }
     status.replaceChildren(el("div", { class: "panel" },
-      company.matchedBrand ? el("p", {}, `${company.matchedBrand} เป็นธุรกิจของ`) : null,
+      company.operator
+        ? el("p", {}, `${company.matchedBrand} ดำเนินงานโดย ${company.operator.name} (${company.operator.ticker}) ` +
+            `ซึ่งจดทะเบียนในตลาดหลักทรัพย์แยกต่างหาก และเป็นบริษัทย่อยที่ CPALL ถือหุ้นรวม ${company.operator.stake} ` +
+            `ผลประกอบการจึงรวมอยู่ในงบการเงินรวมของ`)
+        : company.matchedBrand ? el("p", {}, `${company.matchedBrand} เป็นธุรกิจของ`) : null,
       el("h2", { style: "margin-top:.2rem" }, `${company.name} (${company.ticker})`),
+      company.operator ? el("p", { class: "note" }, "ที่มา: ", citeLink(company.operator.source),
+        ` · ตอนนี้ต้นแบบมีการ์ดของ CPALL ส่วนการ์ด ${company.operator.ticker} ยังไม่มี`) : null,
       el("p", { class: "note" }, "รู้จักแบรนด์ไม่ได้แปลว่าควรซื้อหุ้น ลองอ่านการ์ดเพื่อเข้าใจธุรกิจและความเสี่ยงก่อน"),
       nextButton(`#/card/${company.companyId}`, "อ่าน Research Card →")));
   }

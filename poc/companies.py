@@ -19,8 +19,11 @@ def find(query):
     for company in json.loads(COMPANIES_FILE.read_text(encoding="utf-8")):
         found = {key: company[key] for key in ("companyId", "ticker", "name")}
         if wanted in {_key(name) for name in company["names"]}:
-            return {**found, "matchedBrand": None}
+            return {**found, "matchedBrand": None, "operator": None}
         for brand, aliases in company["brands"].items():
             if wanted in {_key(alias) for alias in aliases}:
-                return {**found, "matchedBrand": brand}
+                # Makro and Lotus's are run by CPAXT, a separately listed subsidiary.
+                operator = next((op for op in company.get("operators", {}).values()
+                                 if brand in op["brands"]), None)
+                return {**found, "matchedBrand": brand, "operator": operator}
     return None
