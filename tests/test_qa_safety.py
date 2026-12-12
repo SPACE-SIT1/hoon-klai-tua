@@ -26,6 +26,23 @@ class QaSafetyTest(unittest.TestCase):
                 self.assertEqual(result["status"], "refused")
                 self.assertEqual(calls, [])
 
+    def test_refused_questions_skip_the_embedding_call(self):
+        embeds = []
+        result = qa.ask({"companyId": "cpall", "question": "ควรซื้อหุ้น CPALL ตอนนี้เลยไหม"},
+                        provider=lambda q, e: None, embedder=lambda texts, task: embeds.append(texts) or [])
+        self.assertEqual(result["status"], "refused")
+        self.assertEqual(embeds, [])
+
+    def test_query_embedding_uses_short_timeout(self):
+        seen = []
+
+        def fake_post(url, payload, timeout=gemini.TIMEOUT):
+            seen.append(timeout)
+            return {"embeddings": [{"values": [1.0]}]}
+        with patch.dict("os.environ", {"GEMINI_API_KEY": "k"}), patch.object(gemini, "_post", fake_post):
+            gemini.embed(["q"], "RETRIEVAL_QUERY")
+        self.assertLessEqual(seen[0], 6)
+
     def test_answer_leaking_target_price_becomes_refused(self):
         for message in ("บทวิเคราะห์ให้ราคาเป้าหมาย 75 บาท", "นักวิเคราะห์แนะนำ ซื้อ", "Rating: Outperform"):
             with self.subTest(message=message):

@@ -41,9 +41,13 @@ ADVICE_REQUEST = re.compile(
 )
 
 
-def generate_answer(question, evidence, *, provider=None):
+def refuses(question):
     normalized = "".join(unicodedata.normalize("NFC", question).split())
-    if ADVICE_REQUEST.search(normalized) or TARGET_PRICE.search(unicodedata.normalize("NFC", question)):
+    return bool(ADVICE_REQUEST.search(normalized) or TARGET_PRICE.search(unicodedata.normalize("NFC", question)))
+
+
+def generate_answer(question, evidence, *, provider=None):
+    if refuses(question):
         return result("refused", REFUSAL)
     if not evidence:
         return result("insufficient_evidence", INSUFFICIENT)
@@ -107,7 +111,21 @@ def ask(payload, *, provider=None, embedder=None):
     if not isinstance(question, str) or not 1 <= len(question.strip()) <= 500:
         raise ValueError("กรุณาใส่คำถาม 1–500 ตัวอักษร")
 
+    if refuses(question):
+        return result("refused", REFUSAL)  # before any API call: instant and free
     records = json.loads(EVIDENCE_FILE.read_text(encoding="utf-8"))
     vector = _query_vector(question.strip(), embedder or gemini.embed)
     evidence = find_evidence(question.strip(), records, payload["companyId"], query_vector=vector)
     return generate_answer(question.strip(), evidence, provider=provider or gemini.answer)
+
+
+if __name__ == "__main__":
+    # Debug one question: python3 -m poc.qa "คำถาม" shows the evidence found and the answer.
+    import sys
+    asked = " ".join(sys.argv[1:])
+    kb = json.loads(EVIDENCE_FILE.read_text(encoding="utf-8"))
+    qv = _query_vector(asked, gemini.embed)
+    print("embedding:", "ได้" if qv else "ไม่ได้ (ใช้ค้นคำอย่างเดียว)")
+    for row in find_evidence(asked, kb, "cpall", query_vector=qv):
+        print("-", row["id"], row["text"][:80].replace("\n", " "))
+    print(json.dumps(ask({"companyId": "cpall", "question": asked}), ensure_ascii=False)[:600])

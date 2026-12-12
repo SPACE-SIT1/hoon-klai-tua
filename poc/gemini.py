@@ -18,6 +18,8 @@ ANSWER_MODEL = "gemini-3.5-flash-lite"
 EMBED_MODEL = "gemini-embedding-001"
 EMBED_DIMENSIONS = 768
 TIMEOUT = 20
+# A slow query embedding should not eat the 30 s budget: give up and use keyword search.
+QUERY_EMBED_TIMEOUT = 5
 # Free-tier limits are per minute, so waiting about a minute is usually enough.
 QUOTA_WAITS = (30, 60, 60, 90, 120)
 
@@ -106,5 +108,5 @@ def embed(texts, task):
             "outputDimensionality": EMBED_DIMENSIONS,
         }
         for text in texts
-    ]})
+    ]}, timeout=QUERY_EMBED_TIMEOUT if task == "RETRIEVAL_QUERY" else TIMEOUT)
     return [item["values"] for item in output.get("embeddings", [])]
