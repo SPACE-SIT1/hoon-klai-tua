@@ -62,3 +62,21 @@ class ExerciseRobustnessTest(unittest.TestCase):
         with patch.object(exercise, "_load", side_effect=lambda n: broken if n == "exercises.json" else real(n)):
             found = exercise.get("x1")
         self.assertNotIn("url", found["facts"][0])
+
+
+class ExerciseSetTest(unittest.TestCase):
+    def test_three_exercises_listed(self):
+        self.assertEqual([e["id"] for e in exercise.list_public()],
+                         ["cpall-1q26-profit", "cpall-2026-forecast", "cpall-sssg-trend"])
+
+    def test_each_exercise_has_two_check_questions(self):
+        for ex in json.loads(EXERCISES.read_text(encoding="utf-8")):
+            self.assertEqual(len(ex["check"]), 2, ex["id"])
+            for q in ex["check"]:
+                self.assertTrue({"question", "options", "answer", "explanation"} <= q.keys())
+                self.assertIn(q["answer"], range(len(q["options"])))
+
+    def test_each_exercise_has_a_missed_point_and_four_rubric_items(self):
+        for ex in json.loads(EXERCISES.read_text(encoding="utf-8")):
+            self.assertTrue(any(a["missed"] for a in ex["analyst"]), ex["id"])
+            self.assertEqual(len(ex["rubric"]), 4)
