@@ -43,6 +43,15 @@ class QaSafetyTest(unittest.TestCase):
             gemini.embed(["q"], "RETRIEVAL_QUERY")
         self.assertLessEqual(seen[0], 6)
 
+    def test_citations_to_same_page_shown_once(self):
+        evidence = [
+            {"id": "a", "title": "One Report", "page": 144, "url": "u#page=144", "text": "รายได้รวม 1"},
+            {"id": "b", "title": "One Report", "page": 144, "url": "u#page=144", "text": "รายได้รวม 2"},
+        ]
+        result = qa.generate_answer("รายได้รวม", evidence, provider=lambda q, e: {
+            "status": "answered", "message": "m", "citationIds": ["a", "b"]})
+        self.assertEqual([c["id"] for c in result["citations"]], ["a"])
+
     def test_answer_leaking_target_price_becomes_refused(self):
         for message in ("บทวิเคราะห์ให้ราคาเป้าหมาย 75 บาท", "นักวิเคราะห์แนะนำ ซื้อ", "Rating: Outperform"):
             with self.subTest(message=message):

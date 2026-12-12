@@ -45,6 +45,13 @@ class RouterTest(unittest.TestCase):
         self.assertEqual((code, body["score"], body["total"]), (200, 1, 6))
         record.assert_called_once_with("assessment_submit", SID, {"score": 1, "total": 6})
 
+    def test_search_event_keeps_ticker_not_typed_text(self):
+        with patch("poc.events.record") as record:
+            call("GET", "/api/search", query="q=0812345678&sessionId=" + SID)
+            call("GET", "/api/search", query="q=7-11&sessionId=" + SID)
+        self.assertEqual(record.call_args_list[0].args[2], {"ticker": None, "found": False})
+        self.assertEqual(record.call_args_list[1].args[2], {"ticker": "CPALL", "found": True})
+
     def test_event_always_204(self):
         self.assertEqual(call("POST", "/api/event", {"name": "card_open", "sessionId": SID})[0], 204)
         self.assertEqual(call("POST", "/api/event", b"not json")[0], 204)

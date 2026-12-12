@@ -51,7 +51,7 @@ def _query(environ, name):
 def search(environ):
     query = _query(environ, "q")
     found = companies.find(query)
-    events.record("stock_search", _query(environ, "sessionId"), {"query": query, "found": bool(found)})
+    events.record("stock_search", _query(environ, "sessionId"), {"ticker": found["ticker"] if found else None, "found": bool(found)})
     return 200, {"company": found}
 
 
