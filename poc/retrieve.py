@@ -79,9 +79,14 @@ def search(question, records, company_id, limit=4, query_vector=None, kinds=KIND
         threshold = 0.25
     else:
         top = max(lexical) or 1.0
+        # Real embeddings give every passage a similar cosine, so spread them over 0..1
+        # (min-max within this company's pool) before blending with the keyword score.
+        cosines = [_cosine(query_vector, row.get("embedding")) for row in pool]
+        low, high = min(cosines), max(cosines)
+        spread = (high - low) or 1.0
         scored = [
-            (0.5 * score / top + 0.5 * max(_cosine(query_vector, row.get("embedding")), 0.0), row)
-            for score, row in zip(lexical, pool)
+            (0.5 * score / top + 0.5 * (cos - low) / spread, row)
+            for score, cos, row in zip(lexical, cosines, pool)
         ]
         scored = [(score, row) for score, row in scored if score > 0]
         threshold = 0.5

@@ -64,3 +64,21 @@ class RevenueWordTest(unittest.TestCase):
              "text": "ผลการดำเนินงานปี 2568 บริษัทฯ มีรายได้รวม 1,022,143 ล้านบาท เพิ่มขึ้นจากปีก่อน ตามการขยายสาขา"},
         ]
         self.assertEqual(retrieve.search("รายได้รวมปี 2568 เท่าไร", rows, "c")[0]["id"], "rev")
+
+
+class CompressedCosineTest(unittest.TestCase):
+    def test_best_semantic_match_survives_when_cosines_are_close(self):
+        # Real embeddings give every Thai passage a similar cosine (about 0.6 to 0.8), so the
+        # semantic signal must be spread out before it is blended with keyword scores.
+        import math
+
+        def vec(cos):
+            return [cos, math.sqrt(1 - cos * cos)]
+        rows = [
+            {"id": "word", "companyId": "c", "kind": "research", "text": "รายได้อื่นรวมจากค่าเช่า", "embedding": vec(0.70)},
+            {"id": "meaning", "companyId": "c", "kind": "research", "text": "มูลค่า 1,022,143 ล้านบาท", "embedding": vec(0.80)},
+            {"id": "far", "companyId": "c", "kind": "research", "text": "นโยบายสิ่งแวดล้อม", "embedding": vec(0.60)},
+        ]
+        found = [r["id"] for r in retrieve.search("รายได้รวม", rows, "c", query_vector=[1.0, 0.0])]
+        self.assertIn("meaning", found)
+        self.assertNotIn("far", found)
