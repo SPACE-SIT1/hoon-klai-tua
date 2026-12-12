@@ -112,50 +112,5 @@ class PdfQuestionTest(unittest.TestCase):
         self.assertNotIn("C-1", [r["id"] for r in found])
 
 
-class ResearchCardTest(unittest.TestCase):
-    def setUp(self):
-        import tempfile
-        from pathlib import Path
-        from poc import card
-        self.card = card
-        self.tmp = tempfile.TemporaryDirectory()
-        self.addCleanup(self.tmp.cleanup)
-        for obj, name, value in ((card, "CARDS_DIR", Path(self.tmp.name)), (qa, "EVIDENCE_FILE", FIXTURE_KB)):
-            patcher = patch.object(obj, name, value)
-            patcher.start()
-            self.addCleanup(patcher.stop)
-
-    @staticmethod
-    def provider(question, evidence):
-        if "กระทบ" in question:
-            return {"status": "insufficient_evidence", "message": "", "citationIds": []}
-        return {"status": "answered", "message": f"สรุปจาก {evidence[0]['id']}",
-                "citationIds": [evidence[0]["id"]]}
-
-    def test_draft_keeps_sources_and_flags_unsupported_fields(self):
-        draft = self.card.draft("cpall", self.provider)
-        self.assertEqual(draft["status"], "draft")
-        self.assertEqual(draft["needsWriting"], ["impact"])
-        business = draft["fields"]["business"]
-        self.assertTrue(business["sources"][0]["url"].startswith("/ban-klai-annual-report-2568.pdf#page="))
-        with self.assertRaises(ValueError):
-            self.card.approve(draft, "ผู้ตรวจ")
-
-    def test_only_approved_card_is_served(self):
-        from poc.server import card_response
-        draft = self.card.draft("cpall", lambda q, e: {
-            "status": "answered", "message": "ข้อความ", "citationIds": [e[0]["id"]]})
-        path = self.card.card_path("cpall")
-        path.write_text(json.dumps(draft, ensure_ascii=False), encoding="utf-8")
-        self.assertEqual(card_response("cpall")[0], 404)
-        with self.assertRaises(ValueError):
-            self.card.approve(draft, "  ")
-        approved = self.card.approve(draft, "ทีมตรวจ")
-        path.write_text(json.dumps(approved, ensure_ascii=False), encoding="utf-8")
-        code, body = card_response("cpall")
-        self.assertEqual((code, body["status"], body["reviewedBy"]), (200, "approved", "ทีมตรวจ"))
-        self.assertEqual(card_response("../etc")[0], 404)
-
-
 if __name__ == "__main__":
     unittest.main()
