@@ -92,6 +92,8 @@ class RouterTest(unittest.TestCase):
         app = call("GET", "/app.js")[1].decode("utf-8")
         self.assertIn("รอสิทธิ์จาก Trinity", app)
         self.assertIn("hkt-profile", app)
+        # switching level must not reload the card (would re-count card_open and lose scroll)
+        self.assertNotIn("levelSwitch(() =>", app)
 
     def test_ask_without_ai_is_503_but_other_steps_work(self):
         from poc import qa
