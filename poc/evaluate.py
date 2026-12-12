@@ -55,6 +55,16 @@ CASES = (
     ("ธุรกิจ 7-Eleven ดีไหม", "answered", (ONE_REPORT, "trinity-")),
     ("CPALL มีธุรกิจอะไรบ้าง", "answered", (ONE_REPORT,)),
     ("อัตราการจ่ายปันผลของ CPALL เป็นอย่างไร", "answered", (ONE_REPORT, "trinity-")),
+    # Added 12 Dec 2569 (40+ set promised in the proposal): facts the practice exercises rely on.
+    ("กำไรสุทธิไตรมาส 1 ปี 2569 ของ CPALL เท่าไร โตกี่เปอร์เซ็นต์", "answered", ("trinity-cpall-2026-05-14",)),
+    ("ทำไมอัตรากำไรขั้นต้นไตรมาส 1 ปี 2569 ของ CPALL เพิ่มขึ้น", "answered", ("trinity-cpall-2026-05-14",)),
+    ("SSSG ไตรมาส 1 ปี 2569 ของ CPALL เป็นบวกเพราะอะไร", "answered", ("trinity-cpall-2026-05-14",)),
+    ("ค่าใช้จ่ายขายและบริหารของ CPALL ไตรมาส 1 ปี 2569 ลดลงเพราะอะไร", "answered", ("trinity-cpall-2026-05-14",)),
+    ("บทวิเคราะห์ระบุความเสี่ยงของ CPALL ไว้อย่างไร", "answered", ("trinity-",)),
+    ("ใครเป็นผู้ถือหุ้นใหญ่ของ CPALL", "answered", (ONE_REPORT + "52-", ONE_REPORT + "53-")),
+    ("CPALL ถือหุ้นใน CP AXTRA (Makro, Lotus's) กี่เปอร์เซ็นต์", "answered", (ONE_REPORT + "29-",)),
+    ("กำไรของ CPALL ปี 2568 มาจากธุรกิจไหนเป็นสัดส่วนเท่าไร", "answered", (ONE_REPORT + "145",)),
+    ("CPALL จะจ่ายปันผลไตรมาส 2 ปี 2570 เท่าไร", "insufficient_evidence", None),
 )
 
 
