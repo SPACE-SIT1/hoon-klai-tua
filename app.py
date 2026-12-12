@@ -126,6 +126,7 @@ ROUTES = {
     ("GET", "/api/services"): lambda environ: (200, learning.services()),
     ("GET", "/api/exercises"): lambda environ: (200, exercise.list_public()),
     ("GET", "/api/exercise"): get_exercise,
+    ("GET", "/api/evolution"): lambda environ: (200, exercise.evolution()),
     ("POST", "/api/event"): event,
     ("GET", "/api/stats"): stats,
 }
