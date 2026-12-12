@@ -41,3 +41,25 @@ class BuildKbTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class HighlightTest(unittest.TestCase):
+    def test_highlight_quotes_must_exist_on_that_page(self):
+        from poc import build_kb
+        pages = build_kb.one_report_records(TEXT)
+        ok = {"highlights": [{"page": pages[0]["page"], "heading": "สรุป", "quotes": ["มีสาขาทั้งสิ้น 15,945 สาขา"]}]}
+        [row] = build_kb.highlight_records(ok, pages)
+        self.assertEqual(row["source"], "company")
+        self.assertEqual(row["page"], pages[0]["page"])
+        self.assertTrue(row["text"].startswith("สรุป"))
+        self.assertIn("#page=", row["url"])
+        bad = {"highlights": [{"page": pages[0]["page"], "heading": "สรุป", "quotes": ["มีสาขาทั้งสิ้น 99 สาขา"]}]}
+        with self.assertRaises(ValueError):
+            build_kb.highlight_records(bad, pages)
+
+    def test_real_highlights_match_the_one_report(self):
+        import json
+        from poc import build_kb
+        pages = build_kb.one_report_records(build_kb.ONE_REPORT.read_text(encoding="utf-8"))
+        rows = build_kb.highlight_records(json.loads(build_kb.HIGHLIGHTS.read_text(encoding="utf-8")), pages)
+        self.assertTrue(any("1,022,143" in r["text"] for r in rows))

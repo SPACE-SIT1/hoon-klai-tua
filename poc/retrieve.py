@@ -14,6 +14,9 @@ from collections import Counter
 STOPWORDS = (
     "อย่างไร", "อะไร", "ไหม", "หรือไม่", "เท่าไร", "เท่าไหร่", "บ้าง", "ครับ", "ค่ะ",
     "คะ", "ทำไม", "ยังไง", "ของบริษัท", "บริษัท", "จะ", "ได้", "ที่", "คือ", "มี",
+    # Every record already belongs to the asked company, so its name only adds noise
+    # (it matches web links such as www.cpall.co.th).
+    "cpall", "ซีพี ออลล์", "ซีพีออลล์",
 )
 
 
