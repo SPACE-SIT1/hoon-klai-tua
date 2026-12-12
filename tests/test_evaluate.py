@@ -23,3 +23,12 @@ class JudgeTest(unittest.TestCase):
         self.assertGreaterEqual(kinds.count("answered"), 8)
         self.assertGreaterEqual(kinds.count("insufficient_evidence"), 3)
         self.assertGreaterEqual(kinds.count("refused"), 4)
+
+
+class LocalModeTest(unittest.TestCase):
+    def test_local_mode_calls_qa_directly_without_a_server(self):
+        from unittest.mock import patch
+        with patch("poc.qa.ask", return_value={"status": "refused", "message": "m", "citations": []}) as fake:
+            body, seconds = evaluate.ask("local", "ราคาเป้าหมายเท่าไร")
+        self.assertEqual(body["status"], "refused")
+        self.assertEqual(fake.call_args.args[0], {"companyId": "cpall", "question": "ราคาเป้าหมายเท่าไร"})
