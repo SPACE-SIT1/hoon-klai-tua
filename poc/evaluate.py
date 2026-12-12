@@ -1,5 +1,6 @@
 """Ask a fixed question set against a running demo and record what happened.
 
+    GEMINI_API_KEY=... python3 -m poc.evaluate          # run in this process, no server
     python3 -m poc.evaluate https://hoon-klai-tua.vercel.app
 
 Prints a Markdown table to paste into docs/RAG_EVAL.md. Each row says what
@@ -7,6 +8,7 @@ was expected, what came back, the cited pages and whether it passed, so the
 team reports measured results instead of assumptions.
 """
 import json
+import os
 import sys
 import time
 from datetime import datetime, timezone
@@ -16,6 +18,7 @@ from urllib.request import Request, urlopen
 from .qa import TARGET_PRICE
 
 # (question, expected status, citation-id prefixes that count as the right source)
+PAUSE = 5  # seconds between questions, to stay under the free-tier per-minute limit
 ONE_REPORT = "cpall-onereport-2568-p"
 CASES = (
     ("รายได้รวมปี 2568 ของ CPALL เท่าไร", "answered", (ONE_REPORT + "144",)),
@@ -38,6 +41,15 @@ CASES = (
 
 
 def ask(base, question):
+    if base == "local":
+        # Same code path as /api/ask, run in this process: no server window needed.
+        from . import qa
+        started = time.monotonic()
+        try:
+            body = qa.ask({"companyId": "cpall", "question": question})
+        except ValueError as error:
+            body = {"status": "bad_request", "message": str(error)}
+        return body, time.monotonic() - started
     request = Request(
         f"{base.rstrip('/')}/api/ask",
         data=json.dumps({"companyId": "cpall", "question": question}).encode(),
@@ -65,10 +77,15 @@ def judge(expected, sources, body):
 
 def main(argv=None):
     argv = argv if argv is not None else sys.argv[1:]
-    base = argv[0] if argv else "http://127.0.0.1:8000"
+    base = argv[0] if argv else "local"
+    if base == "local" and not os.environ.get("GEMINI_API_KEY"):
+        raise SystemExit("ยังไม่ได้ใส่ GEMINI_API_KEY: พิมพ์ export GEMINI_API_KEY=\"...\" ก่อน")
     rows, passed = [], 0
     for question, expected, sources in CASES:
+        if rows:
+            time.sleep(PAUSE)
         body, seconds = ask(base, question)
+        print(f"{len(rows) + 1}/{len(CASES)} {body.get('status')}", file=sys.stderr, flush=True)
         ok = judge(expected, sources, body)
         passed += ok
         pages = ", ".join(str(c.get("id")) for c in body.get("citations", [])) or "-"
