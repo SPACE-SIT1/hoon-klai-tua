@@ -80,3 +80,13 @@ class ExerciseSetTest(unittest.TestCase):
         for ex in json.loads(EXERCISES.read_text(encoding="utf-8")):
             self.assertTrue(any(a["missed"] for a in ex["analyst"]), ex["id"])
             self.assertEqual(len(ex["rubric"]), 4)
+
+    def test_missed_point_links_to_an_existing_short_lesson(self):
+        from poc import learning
+        lesson_ids = {l["id"] for l in learning.lessons()}
+        for ex in json.loads(EXERCISES.read_text(encoding="utf-8")):
+            missed = [a for a in ex["analyst"] if a.get("missed")]
+            for a in missed:
+                self.assertIn(a.get("lesson"), lesson_ids, ex["id"])
+            learn = [n["url"] for n in ex["next"] if n["url"].startswith("#/learn/")]
+            self.assertEqual(learn, [f"#/learn/{missed[0]['lesson']}"], ex["id"])
