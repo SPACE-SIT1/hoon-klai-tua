@@ -187,7 +187,9 @@ function askPage() {
           .filter(n => typeof n.url === "string" && n.url.startsWith("#/"))
           .map(n => el("a", { class: "button secondary", href: n.url }, n.title)))
         : null,
-      el("p", { class: "note" }, "คำตอบสร้างโดย AI จากเอกสารที่อ้างอิง โปรดเปิดดูต้นฉบับ ไม่ใช่คำแนะนำการลงทุน")));
+      body.status === "answered"
+        ? el("p", { class: "note" }, "คำตอบสร้างโดย AI จากเอกสารที่อ้างอิง โปรดเปิดดูต้นฉบับ ไม่ใช่คำแนะนำการลงทุน")
+        : null));
   }
   page("ถาม AI จากรายงาน CPALL",
     "AI ค้นจากรายงานประจำปีของบริษัท บทวิเคราะห์ Trinity และบทเรียน แล้วตอบพร้อมเลขหน้า ถ้าข้อมูลไม่พอจะบอกตรง ๆ",
