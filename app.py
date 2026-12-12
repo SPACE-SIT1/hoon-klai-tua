@@ -5,7 +5,7 @@ import os
 from pathlib import Path
 from urllib.parse import parse_qs
 
-from poc import card, companies, events, exercise, gemini, learning, model, qa, ratelimit
+from poc import card, companies, events, exercise, gemini, learning, line, model, qa, ratelimit
 
 WEB_ROOT = Path(__file__).resolve().parent / "poc" / "web"
 ASSETS = {
@@ -101,6 +101,43 @@ def event(environ):
     return 204, None
 
 
+def line_webhook(environ):
+    secret, token = os.environ.get("LINE_CHANNEL_SECRET"), os.environ.get("LINE_CHANNEL_ACCESS_TOKEN")
+    if not secret or not token:
+        return 503, {"status": "unavailable", "message": "ยังไม่ได้ตั้งค่า LINE"}
+    try:
+        length = int(environ.get("CONTENT_LENGTH") or 0)
+    except ValueError:
+        length = 0
+    if not 1 <= length <= 65536:
+        return 400, {"status": "invalid_request", "message": "ขนาดคำขอไม่ถูกต้อง"}
+    raw = environ["wsgi.input"].read(length)
+    if not line.verify(raw, environ.get("HTTP_X_LINE_SIGNATURE", ""), secret):
+        return 401, {"status": "unauthorized", "message": "ลายเซ็นไม่ถูกต้อง"}
+    try:
+        body = json.loads(raw.decode("utf-8"))
+    except (ValueError, UnicodeDecodeError):
+        return 400, {"status": "invalid_request", "message": "อ่านข้อมูล JSON ไม่ได้"}
+    for item in (body.get("events") or [])[:5] if isinstance(body, dict) else ():
+        if not isinstance(item, dict) or not item.get("replyToken"):
+            continue
+        user = str((item.get("source") or {}).get("userId") or "line")
+        message = item.get("message") or {}
+        if item.get("type") != "message" or message.get("type") != "text":
+            line.send_reply(item["replyToken"], line.HELP, token)
+            continue
+        if not ratelimit.allow("line", environ, who=f"line:{user}"):
+            line.send_reply(item["replyToken"], SLOW_DOWN, token)
+            continue
+        try:
+            result = qa.ask({"companyId": "cpall", "question": str(message.get("text", ""))[:500]}, provider=_provider())
+        except (ValueError, RecursionError) as error:
+            result = qa.result("invalid_request", str(error))
+        events.record("ai_question", None, {"status": result["status"], "channel": "line"})
+        line.send_reply(item["replyToken"], line.reply_text(result), token)
+    return 200, {}
+
+
 def get_exercise(environ):
     found = exercise.get(_query(environ, "id"))
     if found is None:
@@ -120,12 +157,18 @@ ROUTES = {
     ("GET", "/api/card"): get_card,
     ("POST", "/api/ask"): ask,
     ("GET", "/api/lessons"): lambda environ: (200, learning.lessons()),
+    ("GET", "/api/updates"): lambda environ: (200, learning.updates()),
+    ("GET", "/api/fees"): lambda environ: (200, learning.fees()),
+    ("GET", "/api/flashcards"): lambda environ: (200, learning.flashcards()),
     ("GET", "/api/quiz"): lambda environ: (200, learning.quiz_public()),
     ("POST", "/api/assessment"): assessment,
     ("GET", "/api/services"): lambda environ: (200, learning.services()),
     ("GET", "/api/exercises"): lambda environ: (200, exercise.list_public()),
     ("GET", "/api/exercise"): get_exercise,
+    ("GET", "/api/evolution"): lambda environ: (200, exercise.evolution()),
     ("POST", "/api/event"): event,
+    ("POST", "/api/line"): line_webhook,
+    ("GET", "/api/line"): lambda environ: (200, line.public_info()),
     ("GET", "/api/stats"): stats,
 }
 

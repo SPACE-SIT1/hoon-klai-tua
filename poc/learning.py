@@ -13,6 +13,19 @@ def lessons():
     return _load("lessons.json")
 
 
+def updates():
+    """What changed on the site, newest first, for the 'new since your last visit' box."""
+    return sorted(_load("updates.json"), key=lambda u: u["date"], reverse=True)
+
+
+def fees():
+    return _load("fees.json")
+
+
+def flashcards():
+    return _load("flashcards.json")
+
+
 def quiz_public():
     return [{k: q[k] for k in ("id", "lesson", "question", "options")} for q in _load("quiz.json")]
 

@@ -1,0 +1,18 @@
+{
+  "source": "https://www.trinitythai.com/th/Service/Equity/23",
+  "sourceTitle": "Trinity: ค่าธรรมเนียมการซื้อขายหลักทรัพย์",
+  "checked": "2026-12-12",
+  "tier": "มูลค่าซื้อขายไม่เกิน 5 ล้านบาทต่อวัน",
+  "minFeePerDay": 50,
+  "vat": 0.07,
+  "boardLot": 100,
+  "channels": [
+    {"id": "internet-cash", "label": "ซื้อขายเองผ่านอินเทอร์เน็ต · บัญชี Cash Account", "ratePct": 0.207},
+    {"id": "internet-balance", "label": "ซื้อขายเองผ่านอินเทอร์เน็ต · บัญชี Cash Balance / Credit Balance", "ratePct": 0.157},
+    {"id": "officer", "label": "ซื้อขายผ่านเจ้าหน้าที่การตลาด", "ratePct": 0.257}
+  ],
+  "notes": [
+    "อัตรารวม Brokerage, Trading, Clearing และ Regulatory Fee แล้ว แต่ยังไม่รวม VAT 7% และภาษีหัก ณ ที่จ่าย",
+    "ค่าธรรมเนียมขั้นต่ำ 50 บาทต่อวัน คิดแยกตามเลขที่บัญชีและประเภทบัญชี"
+  ]
+}
