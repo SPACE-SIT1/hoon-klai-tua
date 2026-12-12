@@ -628,6 +628,60 @@ async function quizPage() {
   page("แบบทดสอบความเข้าใจ", "6 ข้อ ตรวจคำตอบทันทีพร้อมคำอธิบาย", form, result);
 }
 
+// ---------- Budget Explorer: คำนวณจากตัวเลขที่ผู้ใช้กรอกเอง ไม่แนะนำว่าควรซื้ออะไร ----------
+function budgetCalc(budget, price, ratePct, fees) {
+  if (!(budget > 0) || !(price > 0)) return null;
+  const rate = ratePct / 100, vat = 1 + fees.vat, min = fees.minFeePerDay;
+  // cost(n) = n*price + vat*max(n*price*rate, min); both bounds must hold, so take the smaller
+  const byRate = Math.floor(budget / (price * (1 + rate * vat)));
+  const byMin = Math.floor((budget - min * vat) / price);
+  const shares = Math.max(0, Math.min(byRate, byMin));
+  const value = shares * price;
+  const fee = shares ? Math.max(value * rate, min) : 0;
+  const tax = fee * fees.vat;
+  return { shares, lots: Math.floor(shares / fees.boardLot), odd: shares % fees.boardLot, value, fee, tax,
+    total: value + fee + tax, feeShare: value ? (fee + tax) / value : 0, minApplies: shares > 0 && value * rate < min };
+}
+
+async function budgetPage() {
+  const fees = (await getJSON("/api/fees")).body;
+  if (!fees) { page("Budget Explorer", null, el("p", { class: "panel" }, "ยังโหลดอัตราค่าธรรมเนียมไม่ได้")); return; }
+  const baht = n => n.toLocaleString("th-TH", { maximumFractionDigits: 2 });
+  const budget = el("input", { id: "b-budget", type: "number", min: "1", step: "1", inputmode: "decimal", value: "5000" });
+  const price = el("input", { id: "b-price", type: "number", min: "0.01", step: "0.01", inputmode: "decimal", placeholder: "เช่น 50" });
+  const channel = el("select", { id: "b-channel" }, fees.channels.map(c => el("option", { value: c.id }, `${c.label} (${c.ratePct}%)`)));
+  const out = el("div", { "aria-live": "polite" });
+  const update = () => {
+    const ch = fees.channels.find(c => c.id === channel.value) || fees.channels[0];
+    const r = budgetCalc(Number(budget.value), Number(price.value), ch.ratePct, fees);
+    if (!r) { out.replaceChildren(el("p", { class: "note" }, "กรอกงบและราคาหุ้นต่อหุ้นที่อยากลองคิด (ดูราคาล่าสุดได้จากแอปซื้อขายหรือเว็บตลาดหลักทรัพย์)")); return; }
+    out.replaceChildren(el("div", { class: "panel" },
+      r.shares === 0
+        ? el("p", {}, "งบนี้ยังไม่พอซื้อ 1 หุ้นเมื่อรวมค่าธรรมเนียมขั้นต่ำ")
+        : el("dl", { class: "mock-grid" },
+            el("dt", {}, "ซื้อได้"), el("dd", {}, `${baht(r.shares)} หุ้น`,
+              r.lots ? ` (${r.lots} หน่วยซื้อขาย × ${fees.boardLot} หุ้น${r.odd ? ` + เศษ ${r.odd} หุ้น` : ""})` : " (ต่ำกว่า 100 หุ้น ต้องซื้อในกระดานเศษหุ้น Odd Lot)"),
+            el("dt", {}, "มูลค่าหุ้น"), el("dd", {}, `${baht(r.value)} บาท`),
+            el("dt", {}, "ค่าธรรมเนียม"), el("dd", {}, `${baht(r.fee)} บาท${r.minApplies ? " (ขั้นต่ำต่อวัน)" : ""}`),
+            el("dt", {}, "VAT 7%"), el("dd", {}, `${baht(r.tax)} บาท`),
+            el("dt", {}, "รวมจ่าย"), el("dd", {}, el("strong", {}, `${baht(r.total)} บาท`)),
+            el("dt", {}, "ค่าใช้จ่ายเทียบมูลค่า"), el("dd", {}, `${(r.feeShare * 100).toFixed(2)}%`)),
+      r.minApplies ? el("p", { class: "note" }, `ยอดซื้อน้อย ค่าธรรมเนียมจึงเป็นขั้นต่ำ ${fees.minFeePerDay} บาท ทำให้ค่าใช้จ่ายคิดเป็นสัดส่วนสูง`) : null));
+  };
+  [budget, price, channel].forEach(x => x.addEventListener("input", update));
+  page("Budget Explorer", "ลองดูว่างบเท่านี้ซื้อหุ้นได้กี่หุ้นและเสียค่าธรรมเนียมเท่าไร ระบบไม่ได้บอกว่าควรซื้อหุ้นตัวไหนหรือเมื่อไร",
+    el("div", { class: "panel" },
+      el("label", { for: "b-budget" }, "งบที่อยากลองตั้ง (บาท)"), budget,
+      el("label", { for: "b-price" }, "ราคาหุ้นต่อหุ้นที่อยากลองคิด (บาท) — กรอกเอง"), price,
+      el("label", { for: "b-channel" }, "ช่องทางซื้อขาย"), channel),
+    out,
+    el("p", { class: "note" }, `อัตราค่าธรรมเนียม Trinity ช่วง${fees.tier} ตรวจเมื่อ ${fees.checked} จาก `,
+      el("a", { href: fees.source, target: "_blank", rel: "noopener noreferrer" }, fees.sourceTitle), ". ", fees.notes.join(" · "),
+      " ผลคำนวณเป็นการประมาณ ยอดจริงอาจต่างได้ ไม่ใช่คำแนะนำการลงทุน"),
+    el("div", { class: "actions" }, el("a", { class: "button", href: "#/start" }, "ขั้นตอนเปิดบัญชี →")));
+  update();
+}
+
 // ---------- แนะนำการเปิดบัญชี + Expert Connect (พาไปช่องทางทางการ ไม่เปิดบัญชีแทน) ----------
 const START_STEPS = [
   ["ready", "ถามตัวเองก่อน", "เงินที่จะใช้เป็นเงินที่ไม่ต้องใช้ในเร็ว ๆ นี้ และเข้าใจว่าราคาหุ้นขึ้นลงได้ ขาดทุนได้"],
@@ -670,7 +724,8 @@ async function servicesPage() {
         onclick: () => s.eopening ? track("eopening_click", {}) : track("service_request", { service: s.id }),
       }, s.eopening ? "ไปหน้าเปิดบัญชีของ Trinity ↗" : "สนใจบริการนี้ ↗")))),
     el("p", { class: "note" }, "หุ้นใกล้ตัวไม่เก็บชื่อ เบอร์โทร หรือข้อมูลส่วนตัวของคุณ"),
-    el("p", {}, "ยังไม่เคยเปิดบัญชี? ", el("a", { href: "#/start" }, "ดูขั้นตอนทีละข้อก่อน →")),
+    el("p", {}, "ยังไม่เคยเปิดบัญชี? ", el("a", { href: "#/start" }, "ดูขั้นตอนทีละข้อก่อน →"),
+      " · ", el("a", { href: "#/budget" }, "ลองคำนวณงบและค่าธรรมเนียม →")),
     el("p", {}, "อยากเห็นว่าหุ้นใกล้ตัวจะช่วยเริ่มลงทุนอย่างไรในอนาคต? ", el("a", { href: "#/vision" }, "ดูภาพตัวอย่างฟีเจอร์ถัดไป →")));
 }
 
@@ -728,13 +783,7 @@ function visionPage() {
     el("h2", {}, "Understand · เข้าใจหุ้นก่อนลงทุน"),
     real("Flashcard ทบทวนศัพท์", "ทบทวนคำที่เจอในการ์ดและโจทย์ฝึกคิด จำความคืบหน้าไว้ในเบราว์เซอร์นี้", "#/flashcards", "เปิด Flashcard →"),
     el("h2", {}, "Start Small · เริ่มตามความพร้อม"),
-    mock("Budget Explorer", "P2", "ลองดูว่างบเท่านี้ซื้อได้กี่หุ้นและค่าใช้จ่ายคิดเป็นเท่าไร โดยไม่บอกว่าควรซื้ออะไร",
-      el("dl", { class: "mock-grid" },
-        el("dt", {}, "งบที่ลองตั้ง"), el("dd", {}, "1,000 บาท"),
-        el("dt", {}, "ราคาหุ้นสมมติ"), el("dd", {}, "50 บาท"),
-        el("dt", {}, "ซื้อได้"), el("dd", {}, "20 หุ้น (ต่ำกว่า 1 หน่วยซื้อขาย = Odd Lot)"),
-        el("dt", {}, "ค่าคอมมิชชันขั้นต่ำ"), el("dd", {}, "50 บาท/วัน = 5% ของเงินที่ใช้")),
-      el("p", { class: "note" }, "ระบบจริงจะใช้ราคาและค่าธรรมเนียมจริงพร้อมวันที่และแหล่งที่มา")),
+    real("Budget Explorer", "กรอกงบและราคาหุ้นเอง ดูว่าซื้อได้กี่หุ้นและเสียค่าธรรมเนียมเท่าไร ตามอัตราที่ Trinity ประกาศ", "#/budget", "ลองคำนวณ →"),
     real("แนะนำการเปิดบัญชี + Expert Connect", "ขั้นตอนทีละข้อก่อนพาไปหน้าเปิดบัญชีและช่องทางติดต่อทางการของ Trinity", "#/start", "ดูขั้นตอน →"),
     el("h2", {}, "Grow Together · เรียนรู้ต่อเนื่อง"),
     real("My Workspace + Investment Journal", "ติดตามหุ้นที่ศึกษาและเก็บคำตอบฝึกคิดไว้ทบทวนข้ามวัน ไม่ต้องสมัครสมาชิก ข้อมูลอยู่ในเบราว์เซอร์นี้", "#/workspace", "เปิดพื้นที่ของฉัน →"),
@@ -783,7 +832,7 @@ function linePage() {
 function renderSteps(hash) {
   // pages that belong to a step without sharing its hash
   const at = /^#\/(quiz|flashcards)/.test(hash) ? "#/learn" : /^#\/evolution/.test(hash) ? "#/card"
-    : /^#\/start/.test(hash) ? "#/services" : hash;
+    : /^#\/(start|budget)/.test(hash) ? "#/services" : hash;
   const index = STEPS.findIndex(([h]) => at === h || (h !== "#/" && at.startsWith(h.replace("/cpall", ""))));
   document.getElementById("steps").replaceChildren(...STEPS.map(([h, label], i) => el("li", {},
     el("a", { href: h, "aria-current": i === index ? "step" : null, class: index > i ? "done" : null },
@@ -796,7 +845,7 @@ function route() {
   const parts = hash.slice(2).split("/");
   const pages = {
     "": home, card: () => cardPage(parts[1] || "cpall"), ask: askPage,
-    learn: () => parts[1] ? lessonPage(parts[1]) : learnList(), quiz: quizPage, flashcards: flashcardPage, workspace: workspacePage, evolution: evolutionPage, start: startPage,
+    learn: () => parts[1] ? lessonPage(parts[1]) : learnList(), quiz: quizPage, flashcards: flashcardPage, workspace: workspacePage, evolution: evolutionPage, start: startPage, budget: budgetPage,
     services: servicesPage, stats: statsPage, line: linePage,
     practice: () => parts[1] ? practicePage(parts[1]) : practiceList(),
     status: statusPage,
