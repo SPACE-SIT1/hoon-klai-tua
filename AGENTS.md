@@ -33,4 +33,6 @@
 
 ## ขอบเขตงานปัจจุบัน
 
-Phase 00 จัดเอกสารพื้นฐานแล้ว Phase 01 ตกลงขอบเขต PoC ตั้งต้นแล้ว ดูข้อตกลงใน [docs/HANDOFF.md](docs/HANDOFF.md) ก่อนออกแบบภาพรวมระบบใน Phase 02 ยังไม่เริ่ม Source Code หรือเลือก Tech Stack ขั้นสุดท้าย ให้ตรวจขอบเขตและคำสั่งล่าสุดของผู้ใช้ก่อนเริ่มขั้นพัฒนาหรือ Commit/Push
+ณ 12 ธันวาคม 2569 ระบบ PoC พัฒนาและขึ้นเว็บแล้วที่ https://hoon-klai-tua.vercel.app (CPALL บริษัทเดียว) ทีมเลือก Tech Stack สำหรับ PoC แล้ว: Vercel + HTML/JS + Python, ฐานความรู้ JSON, Gemini API, Supabase เก็บ events ดูสถานะ ผลทดสอบ และข้อจำกัดใน [docs/HANDOFF.md](docs/HANDOFF.md) และ [docs/RAG_EVAL.md](docs/RAG_EVAL.md) สถาปัตยกรรมสำหรับ Production ยังไม่ได้เลือก
+
+ก่อนแก้โค้ด ให้ตรวจคำสั่งล่าสุดของผู้ใช้ ทำงานบน branch แล้วตรวจบน Vercel Preview ก่อน และ merge เข้า `main` (เว็บที่กรรมการใช้) เมื่อทีมยืนยันแล้วเท่านั้น ห้ามยกราคาเป้าหมายหรือคำแนะนำซื้อ/ขาย/ถือจากบทวิเคราะห์
