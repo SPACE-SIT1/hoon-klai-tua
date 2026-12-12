@@ -1,0 +1,14 @@
+[
+  {"id": "research", "title": "บทวิเคราะห์ Trinity", "description": "อ่านบทวิเคราะห์รายบริษัท รายอุตสาหกรรม และภาพรวมตลาดจากนักวิเคราะห์ของ Trinity",
+   "url": "https://www.trinitythai.com/th/Research", "sourceUrl": "https://www.trinitythai.com/th/Service"},
+  {"id": "academy", "title": "Trinity Academy", "description": "บทความและคลิปความรู้การลงทุน สำหรับเรียนรู้ต่อจากบทเรียนในหุ้นใกล้ตัว",
+   "url": "https://www.trinitythai.com/th/Academy", "sourceUrl": "https://www.trinitythai.com/th/Service"},
+  {"id": "equity", "title": "บัญชีซื้อขายหลักทรัพย์และอนุพันธ์", "description": "เมื่อพร้อมลงทุนด้วยตัวเอง สามารถเปิดบัญชีซื้อขายหุ้นและอนุพันธ์กับ Trinity ได้",
+   "url": "https://www.trinitythai.com/th/Service/Equity", "sourceUrl": "https://www.trinitythai.com/th/Service"},
+  {"id": "wealth", "title": "กองทุนส่วนบุคคล", "description": "บริการบริหารเงินลงทุนโดยผู้เชี่ยวชาญ สำหรับผู้ที่ต้องการให้มืออาชีพดูแล",
+   "url": "https://www.trinitythai.com/th/Service/WealthManagement", "sourceUrl": "https://www.trinitythai.com/th/Service"},
+  {"id": "contact", "title": "ติดต่อเจ้าหน้าที่", "description": "สอบถามข้อมูลการซื้อขายหลักทรัพย์ โทร 0-2343-9555 หรือข้อมูลทั่วไป โทร 0-2088-9100",
+   "url": "https://www.trinitythai.com/th/Contact", "sourceUrl": "https://www.trinitythai.com/th/OpenAccount"},
+  {"id": "open-account", "title": "เปิดบัญชีออนไลน์", "description": "เริ่มเปิดบัญชีกับ Trinity ผ่านระบบออนไลน์ ใช้เวลาตรวจสอบตามขั้นตอนของบริษัท",
+   "url": "https://www.trinitythai.com/th/OpenAccount/SelectService", "sourceUrl": "https://www.trinitythai.com/th/OpenAccount", "eopening": true}
+]
