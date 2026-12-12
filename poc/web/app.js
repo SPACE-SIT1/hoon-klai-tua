@@ -108,7 +108,29 @@ function home() {
       input, el("button", { type: "submit" }, "ค้นหา")),
     el("div", { class: "chips" }, ["7-Eleven", "Makro", "CPALL"].map(q =>
       el("button", { type: "button", class: "chip", onclick: () => run(q) }, q))),
-    status);
+    status, whatsNew());
+}
+
+// ---------- มีอะไรใหม่ตั้งแต่ครั้งก่อน: เทียบกับวันที่เข้ามาครั้งก่อนที่จำไว้ในเบราว์เซอร์นี้ ----------
+function whatsNew() {
+  const box = el("div", {});
+  (async () => {
+    const ups = (await getJSON("/api/updates")).body;
+    if (!Array.isArray(ups) || !ups.length) return;
+    const last = readStore("hkt-last-visit", null, v => typeof v === "string" && /^\d{4}-\d{2}-\d{2}$/.test(v));
+    const watch = readWatch();
+    const fresh = last ? ups.filter(u => u.date > last) : ups.slice(0, 3);
+    localStorage.setItem("hkt-last-visit", JSON.stringify(new Date().toISOString().slice(0, 10)));
+    if (!fresh.length) return;
+    box.replaceChildren(el("div", { class: "panel" },
+      el("h2", { style: "margin-top:0" }, last ? `มีอะไรใหม่ตั้งแต่ครั้งก่อนที่คุณเข้ามา (${fresh.length})` : "อัปเดตล่าสุด"),
+      el("ul", { class: "items" }, fresh.map(u => el("li", {},
+        u.companyId && watch.includes(u.companyId) ? el("span", { class: "badge" }, `★ ${u.companyId.toUpperCase()} ที่คุณติดตาม`) : null, " ",
+        el("a", { href: u.url }, u.title), " ",
+        el("span", { class: "note" }, new Date(u.date).toLocaleDateString("th-TH", { dateStyle: "medium" }))))),
+      el("p", { class: "note" }, "จำวันที่เข้ามาครั้งก่อนไว้ในเบราว์เซอร์นี้เท่านั้น ไม่ส่งการแจ้งเตือนและไม่เก็บอีเมลหรือเบอร์โทร")));
+  })();
+  return box;
 }
 
 function items(field, citations) {
@@ -788,9 +810,7 @@ function visionPage() {
     el("h2", {}, "Grow Together · เรียนรู้ต่อเนื่อง"),
     real("My Workspace + Investment Journal", "ติดตามหุ้นที่ศึกษาและเก็บคำตอบฝึกคิดไว้ทบทวนข้ามวัน ไม่ต้องสมัครสมาชิก ข้อมูลอยู่ในเบราว์เซอร์นี้", "#/workspace", "เปิดพื้นที่ของฉัน →"),
     real("Research Evolution", "เทียบบทวิเคราะห์ Trinity ฉบับ พ.ค. กับ พ.ย. 2569 ว่าอะไรเปลี่ยน พร้อมเลขหน้าทั้งสองฉบับ", "#/evolution", "ดูว่าอะไรเปลี่ยน →"),
-    mock("แจ้งเตือนเมื่อมีบทวิเคราะห์ใหม่", "P2", "ส่งเฉพาะคนที่เลือกรับ เลือกประเภทและความถี่ได้ ไม่ชี้นำซื้อขาย",
-      el("p", { class: "bubble" }, "📄 มีบทวิเคราะห์ใหม่ของ CPALL ที่คุณติดตาม ดูว่าอะไรเปลี่ยนไปจากฉบับก่อน"),
-      el("div", { class: "actions" }, fakeButton("ตั้งค่าการแจ้งเตือน"), fakeButton("ยกเลิกการติดตาม"))),
+    real("มีอะไรใหม่ตั้งแต่ครั้งก่อน", "หน้าแรกบอกว่ามีบทวิเคราะห์ โจทย์ หรือบทเรียนอะไรใหม่ตั้งแต่ครั้งก่อนที่คุณเข้ามา ไม่ต้องให้อีเมลหรือเบอร์โทร", "#/", "ดูที่หน้าแรก →"),
     el("p", {}, "ช่องทาง LINE OA ดู ", el("a", { href: "#/line" }, "ภาพจำลองบน LINE"), " · ดูว่า ", el("a", { href: "#/status" }, "อะไรใช้ได้จริงตอนนี้")),
     nextButton("#/practice", "กลับไปลองของจริง: ฝึกคิด →"));
 }

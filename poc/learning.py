@@ -13,6 +13,11 @@ def lessons():
     return _load("lessons.json")
 
 
+def updates():
+    """What changed on the site, newest first, for the 'new since your last visit' box."""
+    return sorted(_load("updates.json"), key=lambda u: u["date"], reverse=True)
+
+
 def fees():
     return _load("fees.json")
 
