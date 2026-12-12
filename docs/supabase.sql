@@ -73,3 +73,10 @@ end
 $$;
 revoke all on function public.rate_hit(text, text, int[], int[]) from public, anon, authenticated;
 grant execute on function public.rate_hit(text, text, int[], int[]) to service_role;
+
+-- 2569-12-12: Think & Compare events (run once more in SQL Editor)
+alter table public.events drop constraint if exists events_name_check;
+alter table public.events add constraint events_name_check check (name in (
+  'trial_start','stock_search','card_open','citation_open','ai_question',
+  'lesson_complete','assessment_submit','offer_view','service_request','eopening_click',
+  'exercise_seen','exercise_start','exercise_compare','exercise_revise','exercise_complete','answer_report'));

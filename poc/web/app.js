@@ -289,14 +289,21 @@ async function statsPage() {
     trial_start: "เริ่มใช้งาน (คน)", stock_search: "ค้นหาหุ้น", card_open: "เปิดการ์ด", citation_open: "เปิดแหล่งอ้างอิง",
     ai_question: "ถาม AI", lesson_complete: "เรียนจบบท", assessment_submit: "ส่งแบบทดสอบ", offer_view: "ดูบริการ",
     service_request: "สนใจบริการ", eopening_click: "กดไปหน้าเปิดบัญชี",
+    exercise_seen: "เห็นทางเลือกฝึกคิด", exercise_start: "เริ่มฝึกคิด", exercise_compare: "เปิดเทียบกับนักวิเคราะห์",
+    exercise_revise: "แก้คำตอบ", exercise_complete: "ฝึกคิดจบ", answer_report: "แจ้งคำตอบ AI ผิด",
   };
+  const rate = (by, top, bottom) => by[bottom] ? `${Math.round(100 * (by[top] || 0) / by[bottom])}%` : "–";
   async function load() {
     const q = since.value ? `?since=${since.value}` : "";
     const result = await getJSON(`/api/stats${q}`);
     if (!result.ok) { out.replaceChildren(el("p", { class: "panel" }, errorText(result, "ยังดึงสถิติไม่ได้"))); return; }
     out.replaceChildren(el("table", {}, el("thead", {}, el("tr", {}, el("th", {}, "เหตุการณ์"), el("th", {}, "จำนวน"))),
       el("tbody", {}, Object.keys(labels).map(k => el("tr", {}, el("td", {}, labels[k]),
-        el("td", { class: "num" }, (result.body.counts[k] || 0).toLocaleString("th-TH")))))));
+        el("td", { class: "num" }, (result.body.counts[k] || 0).toLocaleString("th-TH")))),
+        el("tr", {}, el("td", {}, "อัตราเริ่มฝึกคิด (คนเริ่ม ÷ คนที่เห็นทางเลือก)"),
+          el("td", { class: "num" }, rate(result.body.sessionsBy || {}, "exercise_start", "exercise_seen"))),
+        el("tr", {}, el("td", {}, "อัตราฝึกคิดจบ (คนจบ ÷ คนเริ่ม)"),
+          el("td", { class: "num" }, rate(result.body.sessionsBy || {}, "exercise_complete", "exercise_start"))))));
   }
   page("สถิติการใช้งาน", "นับเฉพาะเว็บจริง (production) ไม่เก็บข้อมูลส่วนตัว",
     el("div", { class: "panel" }, el("label", { for: "since" }, "นับตั้งแต่ "), since,

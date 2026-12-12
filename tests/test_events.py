@@ -18,9 +18,27 @@ class _Ctx(BytesIO):
 
 
 class EventsTest(unittest.TestCase):
-    def test_ten_events(self):
-        self.assertEqual(len(events.EVENTS), 10)
+    def test_sixteen_events(self):
+        self.assertEqual(len(events.EVENTS), 16)
         self.assertIn("eopening_click", events.EVENTS)
+
+    def test_new_events_allowed(self):
+        names = ("exercise_seen", "exercise_start", "exercise_compare", "exercise_revise",
+                 "exercise_complete", "answer_report")
+        for name in names:
+            with self.subTest(name=name), patch.dict("os.environ", ENV), \
+                    patch("poc.events.urlopen", return_value=_Ctx(b"")) as urlopen:
+                events.record(name, SID, {"id": "cpall-1q26-profit", "conclusion": "x"})
+                row = json.loads(urlopen.call_args.args[0].data)
+                self.assertEqual(row["name"], name)
+                self.assertNotIn("conclusion", row["props"])
+
+    def test_stats_returns_sessions_per_event(self):
+        rows = [{"name": "exercise_start", "events": 5, "sessions": 4}, {"name": "exercise_seen", "events": 9, "sessions": 8}]
+        with patch.dict("os.environ", ENV), patch("poc.events.urlopen", return_value=_Ctx(json.dumps(rows).encode())):
+            result = events.stats(None)
+        self.assertEqual(result["sessionsBy"]["exercise_start"], 4)
+        self.assertEqual(result["sessionsBy"]["exercise_complete"], 0)
 
     def test_record_posts_clean_row(self):
         with patch.dict("os.environ", ENV), patch("poc.events.urlopen", return_value=_Ctx(b"")) as urlopen:
