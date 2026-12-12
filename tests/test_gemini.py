@@ -52,6 +52,10 @@ class GeminiTest(unittest.TestCase):
         body = json.loads(request.data)
         self.assertEqual(body["generationConfig"]["responseMimeType"], "application/json")
         self.assertIn("systemInstruction", body)
+        # Website answers must finish inside Vercel's 30 s limit: think little, and leave
+        # room for the answer because thinking tokens count against maxOutputTokens.
+        self.assertEqual(body["generationConfig"]["thinkingConfig"], {"thinkingLevel": "low"})
+        self.assertGreaterEqual(body["generationConfig"]["maxOutputTokens"], 2048)
 
     def test_embed_returns_vectors_in_order(self):
         fake = fake_urlopen({"embeddings": [{"values": [1.0, 0.0]}, {"values": [0.0, 1.0]}]})
