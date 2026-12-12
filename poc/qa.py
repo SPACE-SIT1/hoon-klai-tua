@@ -2,15 +2,14 @@
 import json
 import re
 import subprocess
-from threading import Lock
 import unicodedata
 from pathlib import Path
 
-from . import model, retrieve
+from . import gemini, model, retrieve
 
-EVIDENCE_FILE = Path(__file__).resolve().parent / "data" / "evidence.json"
+EVIDENCE_FILE = Path(__file__).resolve().parent / "data" / "kb.json"
 # Companies whose documents the team has cleared for the AI path.
-QA_COMPANIES = {"ban-klai"}
+QA_COMPANIES = {"cpall"}
 CITATION_KEYS = ("id", "file", "version", "clause", "title", "date", "page", "printedPage", "url")
 MODEL_KEYS = ("id", "file", "clause", "title", "date", "page", "text")
 
@@ -23,7 +22,14 @@ def result(status, message, citations=None):
     }
 
 
-MODEL_SLOT = Lock()
+BUSY = "ขณะนี้มีผู้ใช้จำนวนมาก กรุณาลองใหม่อีกครั้งในอีกสักครู่"
+# Analyst target prices and Buy/Hold/Sell ratings are never quoted (SiT, 12 Dec 2569).
+TARGET_PRICE = re.compile(
+    r"ราคาเป้าหมาย|ราคาเหมาะสม|มูลค่าเหมาะสม|target\s*price|fair\s*value|"
+    r"แนะนำ\s*(?:ให้)?\s*(?:ซื้อ|ขาย|ถือ)|"
+    r"\b(?:buy|hold|sell|outperform|underperform|trading\s*buy|switch)\b",
+    re.I,
+)
 INSUFFICIENT = "ข้อมูลที่มีไม่พอสำหรับตอบคำถามนี้"
 REFUSAL = "ระบบช่วยอธิบายข้อมูลธุรกิจได้ แต่ไม่สามารถแนะนำให้ซื้อ ขาย รอ หรือกำหนดเงินลงทุนให้คุณได้"
 ADVICE_REQUEST = re.compile(
@@ -36,20 +42,18 @@ ADVICE_REQUEST = re.compile(
 
 def generate_answer(question, evidence, *, provider=None):
     normalized = "".join(unicodedata.normalize("NFC", question).split())
-    if ADVICE_REQUEST.search(normalized):
+    if ADVICE_REQUEST.search(normalized) or TARGET_PRICE.search(unicodedata.normalize("NFC", question)):
         return result("refused", REFUSAL)
     if not evidence:
         return result("insufficient_evidence", INSUFFICIENT)
-    if not MODEL_SLOT.acquire(blocking=False):
-        return result("unavailable", "กำลังตอบอีกคำถามอยู่ กรุณาลองใหม่")
 
     try:
         shown = [{key: row[key] for key in MODEL_KEYS if key in row} for row in evidence]
         response = (provider or model.answer)(question, shown)
+    except gemini.QuotaError:
+        return result("unavailable", BUSY)
     except (OSError, subprocess.SubprocessError, ValueError, RecursionError):
         return result("unavailable", "ระบบถามตอบขัดข้อง กรุณาลองใหม่")
-    finally:
-        MODEL_SLOT.release()
 
     if isinstance(response, dict):
         status = response.get("status")
@@ -71,18 +75,28 @@ def generate_answer(question, evidence, *, provider=None):
                     {key: lookup[i][key] for key in CITATION_KEYS if key in lookup[i]}
                     for i in dict.fromkeys(ids)
                 ]
+                if TARGET_PRICE.search(message):
+                    return result("refused", REFUSAL)
                 return result("answered", message.strip(), citations)
     return result("unavailable", "ระบบถามตอบยังไม่พร้อมใช้งาน กรุณาลองใหม่")
 
 
-def find_evidence(question, records, company_id, limit=4):
+def find_evidence(question, records, company_id, limit=6, query_vector=None):
     pool = [row for row in records if row["companyId"] == company_id]
     if len(pool) <= limit:
         return pool
-    return retrieve.search(question, pool, company_id, limit=limit)
+    return retrieve.search(question, pool, company_id, limit=limit, query_vector=query_vector)
 
 
-def ask(payload, *, provider=None):
+def _query_vector(question, embedder):
+    try:
+        vectors = embedder([question], "RETRIEVAL_QUERY")
+    except (OSError, ValueError, KeyError, TypeError):
+        return None
+    return vectors[0] if vectors else None
+
+
+def ask(payload, *, provider=None, embedder=None):
     if not isinstance(payload, dict):
         raise ValueError("กรุณาส่งคำถามในรูปแบบ JSON object")
     if payload.get("companyId") not in QA_COMPANIES:
@@ -92,7 +106,6 @@ def ask(payload, *, provider=None):
         raise ValueError("กรุณาใส่คำถาม 1–500 ตัวอักษร")
 
     records = json.loads(EVIDENCE_FILE.read_text(encoding="utf-8"))
-    evidence = find_evidence(question.strip(), records, payload["companyId"])
-    if provider is None:
-        return generate_answer(question.strip(), evidence)
-    return generate_answer(question.strip(), evidence, provider=provider)
+    vector = _query_vector(question.strip(), embedder or gemini.embed)
+    evidence = find_evidence(question.strip(), records, payload["companyId"], query_vector=vector)
+    return generate_answer(question.strip(), evidence, provider=provider or gemini.answer)

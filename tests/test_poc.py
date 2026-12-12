@@ -46,12 +46,12 @@ class AskAPITest(unittest.TestCase):
         requests = (
             b"{",
             [],
-            {"companyId": "ban-klai", "question": " "},
-            {"companyId": "CPALL", "question": "บริษัททำอะไร"},
+            {"companyId": "cpall", "question": " "},
+            {"companyId": "ban-klai", "question": "บริษัททำอะไร"},
             {"companyId": "ban-khang", "question": "บริษัททำอะไร"},
             {"companyId": "unknown", "question": "บริษัททำอะไร"},
-            {"companyId": "ban-klai", "question": None},
-            {"companyId": "ban-klai", "question": "ก" * 501},
+            {"companyId": "cpall", "question": None},
+            {"companyId": "cpall", "question": "ก" * 501},
         )
         with patch("poc.qa.generate_answer", create=True) as answer:
             for body in requests:
@@ -65,16 +65,16 @@ class AskAPITest(unittest.TestCase):
     def test_valid_question_passes_only_banklai_evidence(self):
         with patch("poc.qa.generate_answer", create=True) as answer:
             answer.return_value = {"status": "unavailable", "message": "รอโมเดล", "citations": []}
-            code, result = post({"companyId": "ban-klai", "question": "  บริษัททำอะไร  "})
+            code, result = post({"companyId": "cpall", "question": "  บริษัททำอะไร  "})
         self.assertEqual(code, 503)
         self.assertEqual(result["status"], "unavailable")
         question, evidence = answer.call_args.args
         self.assertEqual(question, "บริษัททำอะไร")
         self.assertEqual([item["id"] for item in evidence], ["A-1", "A-2", "B-3"])
-        self.assertTrue(all(item["companyId"] == "ban-klai" for item in evidence))
+        self.assertTrue(all(item["companyId"] == "cpall" for item in evidence))
 
     def test_valid_request_reports_unavailable_without_model_adapter(self):
-        code, result = post({"companyId": "ban-klai", "question": "บริษัททำอะไร"})
+        code, result = post({"companyId": "cpall", "question": "บริษัททำอะไร"})
         self.assertEqual(code, 503)
         self.assertEqual(result["status"], "unavailable")
         self.assertEqual(result["citations"], [])
@@ -92,7 +92,7 @@ class AskAPITest(unittest.TestCase):
         )
         for output, expected_code, expected_status, refs in cases:
             with self.subTest(output=output), patch.object(model, "answer", return_value=output):
-                code, response = post({"companyId": "ban-klai", "question": "ถ้าสัญญาสิ้นสุดกระทบอะไร"})
+                code, response = post({"companyId": "cpall", "question": "ถ้าสัญญาสิ้นสุดกระทบอะไร"})
                 self.assertEqual((code, response["status"]), (expected_code, expected_status))
                 self.assertEqual([c["id"] for c in response["citations"]], refs)
                 if refs:
@@ -112,21 +112,17 @@ class AskAPITest(unittest.TestCase):
         with patch.object(model, "answer") as answer:
             for question in questions:
                 with self.subTest(question=question):
-                    code, response = post({"companyId": "ban-klai", "question": question})
+                    code, response = post({"companyId": "cpall", "question": question})
                     self.assertEqual((code, response["status"]), (200, "refused"))
                     self.assertEqual(response["citations"], [])
             answer.assert_not_called()
 
-    def test_concurrent_question_and_model_timeout_report_unavailable(self):
+    def test_model_timeout_reports_unavailable(self):
         import subprocess
         from poc import model, qa
-        request = {"companyId": "ban-klai", "question": "ทำธุรกิจอะไร"}
-        with qa.MODEL_SLOT, patch.object(model, "answer") as answer:
-            self.assertEqual(post(request)[0], 503)
-            answer.assert_not_called()
+        request = {"companyId": "cpall", "question": "ทำธุรกิจอะไร"}
         with patch.object(model, "answer", side_effect=subprocess.TimeoutExpired("llama-completion", 120)):
             self.assertEqual(post(request)[0], 503)
-        self.assertFalse(qa.MODEL_SLOT.locked())
 
     def test_model_json_fence_preserves_http_response_validation(self):
         import subprocess
@@ -140,7 +136,7 @@ class AskAPITest(unittest.TestCase):
         with patch.dict("os.environ", {"HOON_MODEL_PATH": path}), patch.object(
             model.subprocess, "run", return_value=subprocess.CompletedProcess([], 0, stdout=observed)
         ) as run:
-            code, response = post({"companyId": "ban-klai", "question": "ผลต่อธุรกิจคืออะไร"})
+            code, response = post({"companyId": "cpall", "question": "ผลต่อธุรกิจคืออะไร"})
             self.assertEqual((code, response["status"]), (200, "answered"))
             self.assertEqual(response["citations"][0]["id"], "A-2")
             self.assertEqual(run.call_args.kwargs["timeout"], 120)

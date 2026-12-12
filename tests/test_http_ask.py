@@ -38,10 +38,10 @@ class HostedDemoTest(unittest.TestCase):
 
     def test_hosted_api_keeps_company_boundary_and_falls_back_without_gateway(self):
         with patch.dict("os.environ", {"GEMINI_API_KEY": ""}):
-            status, body = request("/api/ask", {"companyId": "ban-klai", "question": "บริษัททำอะไร"})
+            status, body = request("/api/ask", {"companyId": "cpall", "question": "บริษัททำอะไร"})
         self.assertEqual((status, json.loads(body)["status"]), ("503 Service Unavailable", "unavailable"))
         with patch("poc.gemini.answer") as answer:
-            status, _ = request("/api/ask", {"companyId": "CPALL", "question": "บริษัททำอะไร"})
+            status, _ = request("/api/ask", {"companyId": "ban-klai", "question": "บริษัททำอะไร"})
             self.assertEqual(status, "400 Bad Request")
             answer.assert_not_called()
 
@@ -52,7 +52,7 @@ class HostedDemoTest(unittest.TestCase):
         with patch.dict("os.environ", {"GEMINI_API_KEY": "test", "HOON_GEMINI_MODEL": "test-model"}):
             with patch("poc.gemini.urlopen") as urlopen:
                 urlopen.return_value.__enter__.return_value.read.return_value = json.dumps(output).encode()
-                status, body = request("/api/ask", {"companyId": "ban-klai", "question": "ผลต่อธุรกิจคืออะไร"})
+                status, body = request("/api/ask", {"companyId": "cpall", "question": "ผลต่อธุรกิจคืออะไร"})
         self.assertEqual(status, "200 OK")
         self.assertEqual(json.loads(body)["citations"][0]["id"], "A-2")
         sent = json.loads(urlopen.call_args.args[0].data)
