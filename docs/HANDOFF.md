@@ -17,7 +17,7 @@
 | ตอบคำถาม | `gemini-3.5-flash-lite` (thinking minimal) ตอบเป็น JSON พร้อมรหัสอ้างอิง ระบบตรวจว่ารหัสมีอยู่จริงก่อนแสดง | `poc/gemini.py`, `poc/qa.py` |
 | กันคำแนะนำซื้อขาย | 3 ชั้น: ตัวกรองคำถามก่อนเรียก AI → คำสั่งให้ AI ปฏิเสธ → ตรวจคำตอบซ้ำ ปฏิเสธแล้วชี้ไปบทเรียน P/E และการ์ด | `poc/qa.py`, `tests/test_qa_safety.py` |
 | Research Card | AI ร่าง (`gemini-3.8-flash`) → ทีม PerfectFamily ตรวจและอนุมัติ 12 ธ.ค. 2569 → จึงขึ้นเว็บ | `poc/card.py`, `poc/data/cards/cpall.json` |
-| ฝึกคิด / Think & Compare | โจทย์ CPALL 1 ข้อ ผู้ใช้ตอบ 3 ช่อง → เทียบเหตุผลจากบทวิเคราะห์ Trinity พร้อมเลขหน้า → เช็ก Rubric 4 ข้อเอง → แก้คำตอบ ไม่ใช้ AI ไม่ส่งคำตอบขึ้น server (เก็บใน sessionStorage) เฉลยเป็นสรุปของทีม ยังไม่ผ่านนักวิเคราะห์ | `poc/exercise.py`, `poc/data/exercises.json`, `#/practice/...` |
+| ฝึกคิด / Think & Compare | โจทย์ CPALL 3 ข้อ (หน้า `#/practice` ให้เลือก) มีเช็กความเข้าใจ 2 ข้อก่อนและหลังทำโจทย์ (เก็บแค่คะแนนใน event `assessment_submit` props `phase`=pre/post) · ผู้ใช้ตอบ 3 ช่อง → เทียบเหตุผลจากบทวิเคราะห์ Trinity พร้อมเลขหน้า → เช็ก Rubric 4 ข้อเอง → แก้คำตอบ ไม่ใช้ AI ไม่ส่งคำตอบขึ้น server (เก็บใน sessionStorage) เฉลยเป็นสรุปของทีม ยังไม่ผ่านนักวิเคราะห์ | `poc/exercise.py`, `poc/data/exercises.json`, `#/practice/...` |
 | บันทึกการใช้งาน | Supabase ตาราง `events` ไม่เก็บข้อความคำถามหรือคำตอบฝึกคิด ไม่เก็บ IP หน้า `#/stats` มีอัตราเริ่มฝึกคิดและอัตราทำจบ | `poc/events.py`, `docs/supabase.sql` |
 | จำกัดจำนวนครั้ง | ถาม AI 8 ครั้ง/นาที 120 ครั้ง/วัน ต่อเครือข่าย, events 120 ครั้ง/นาที นับใน Supabase (`rate_hit`) เก็บรหัสที่แปลงจาก IP ไม่เก็บ IP ตรง | `poc/ratelimit.py` |
 

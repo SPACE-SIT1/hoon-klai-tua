@@ -114,3 +114,8 @@ button.link { background: none; border: 0; padding: 0; margin-left: .3rem; color
 .flash { text-align: center; padding: .8rem; border-radius: .6rem; background: #fff; border: 1px solid var(--line); }
 .flash-q { font-weight: 800; font-size: 1.1rem; margin: 0; } .flash-a { color: var(--muted); margin: .3rem 0 0; }
 .mock .bubble { background: #fff; border: 1px solid var(--line); border-radius: .8rem; padding: .6rem .8rem; }
+.pick { display: block; text-decoration: none; color: var(--ink); }
+.pick:hover { border-color: var(--brand); }
+.pick .n { display: block; font-size: .8rem; color: var(--brand); font-weight: 700; }
+.pick strong { display: block; font-size: 1.05rem; }
+.pick .note { display: block; margin-top: .3rem; }
