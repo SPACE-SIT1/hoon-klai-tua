@@ -26,6 +26,13 @@ class LearningTest(unittest.TestCase):
         self.assertEqual(fees["boardLot"], 100)
         self.assertEqual({c["ratePct"] for c in fees["channels"]}, {0.207, 0.157, 0.257})
 
+    def test_updates_are_newest_first_and_link_inside_the_site(self):
+        ups = learning.updates()
+        self.assertEqual([u["date"] for u in ups], sorted((u["date"] for u in ups), reverse=True))
+        for u in ups:
+            self.assertRegex(u["date"], r"^\d{4}-\d{2}-\d{2}$")
+            self.assertTrue(u["url"].startswith("#/"))
+
     def test_public_quiz_hides_answers(self):
         quiz = learning.quiz_public()
         self.assertEqual(len(quiz), 6)

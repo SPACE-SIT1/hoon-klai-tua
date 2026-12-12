@@ -1,0 +1,6 @@
+[
+  {"id": "research-2026-11-26", "date": "2026-11-26", "companyId": "cpall", "kind": "research", "title": "ความเห็นนักวิเคราะห์ Trinity ล่าสุดของ CPALL (26 พ.ย. 2569)", "url": "#/evolution"},
+  {"id": "exercises-2026-12-12", "date": "2026-12-12", "companyId": "cpall", "kind": "practice", "title": "โจทย์ฝึกคิดใหม่ 3 ข้อ: กำไร 1Q26, ประมาณการทั้งปี และ SSSG", "url": "#/practice"},
+  {"id": "lessons-2026-12-12", "date": "2026-12-12", "companyId": null, "kind": "lesson", "title": "บทเรียนใหม่: กำไรโตเร็วกว่ายอดขาย และ SSSG กับยอดขายรวม", "url": "#/learn"},
+  {"id": "tools-2026-12-13", "date": "2026-12-13", "companyId": null, "kind": "tool", "title": "ใหม่: Flashcard, พื้นที่ของฉัน, Budget Explorer และ Research Evolution", "url": "#/workspace"}
+]

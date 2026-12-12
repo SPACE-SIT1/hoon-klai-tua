@@ -120,6 +120,7 @@ ROUTES = {
     ("GET", "/api/card"): get_card,
     ("POST", "/api/ask"): ask,
     ("GET", "/api/lessons"): lambda environ: (200, learning.lessons()),
+    ("GET", "/api/updates"): lambda environ: (200, learning.updates()),
     ("GET", "/api/fees"): lambda environ: (200, learning.fees()),
     ("GET", "/api/flashcards"): lambda environ: (200, learning.flashcards()),
     ("GET", "/api/quiz"): lambda environ: (200, learning.quiz_public()),
