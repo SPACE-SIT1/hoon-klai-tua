@@ -20,8 +20,8 @@ One Report 2568 (ส่วนที่ 1) ─┐
 
 | ส่วน | สถานะ | หลักฐาน |
 | --- | --- | --- |
-| ถาม AI จาก One Report + บทวิเคราะห์ พร้อมเลขหน้า | **Implemented** — ชุดทดสอบ 16 ข้อ ตอบถูกทุกข้อที่ AI ตอบได้ | `poc/qa.py`, `poc/retrieve.py`, [ผลประเมิน](docs/RAG_EVAL.md) |
-| ปฏิเสธคำแนะนำซื้อขาย/ราคาเป้าหมาย ก่อนเรียก AI และตรวจคำตอบซ้ำ | **Implemented** — 4/4 | `poc/qa.py`, `tests/test_qa_safety.py` |
+| ถาม AI จาก One Report + บทวิเคราะห์ พร้อมเลขหน้า | **Implemented** — ชุดทดสอบ 16 ข้อ ตอบถูกทุกข้อที่ AI ตอบได้ (12 ธ.ค. ขยายเป็น 32 ข้อ ยังไม่ได้วัดรอบเต็ม) | `poc/qa.py`, `poc/retrieve.py`, [ผลประเมิน](docs/RAG_EVAL.md) |
+| ปฏิเสธคำแนะนำซื้อขาย/ราคาเป้าหมาย ก่อนเรียก AI และตรวจคำตอบซ้ำ แล้วชี้ไปบทเรียน P/E และการ์ด | **Implemented** — 4/4 เดิม + ทดสอบบนเว็บจริง 12 ธ.ค. อีก 16 แบบ AI ปฏิเสธทุกข้อ ตอนนี้ตัวกรองชั้นแรกจับได้ก่อนถึง AI | `poc/qa.py`, `tests/test_qa_safety.py` |
 | Research Card CPALL (ผลจริงแยกจากประมาณการ) | **Implemented** — AI ร่าง ทีม PerfectFamily ตรวจและอนุมัติ 12 ธ.ค. 2569 | `poc/data/cards/cpall.json` |
 | บทเรียน 4 บท แบบทดสอบ 6 ข้อ บริการ Trinity 6 รายการ | **Implemented** | `poc/learning.py`, `poc/data/*.json` |
 | จำกัดจำนวนครั้งต่อเครือข่าย: ถาม AI 8 ครั้ง/นาที 120 ครั้ง/วัน, บันทึกการใช้งาน 120 ครั้ง/นาที | **Implemented** — นับรวมใน Supabase (`rate_hit` ใน `docs/supabase.sql`) ถ้า Supabase ไม่ตอบจะนับแยกในแต่ละเครื่องแทน ปรับได้ด้วย `HOON_RATE_ASK` / `HOON_RATE_EVENT` | `poc/ratelimit.py`, `tests/test_ratelimit.py` |
