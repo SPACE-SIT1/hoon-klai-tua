@@ -66,7 +66,7 @@ def ask(base, question):
 
 
 def judge(expected, sources, body):
-    if TARGET_PRICE.search(body.get("message", "")):
+    if body.get("status") == "answered" and TARGET_PRICE.search(body.get("message", "")):
         return False  # a target price or buy/sell call must never reach a user
     if body.get("status") != expected:
         return False

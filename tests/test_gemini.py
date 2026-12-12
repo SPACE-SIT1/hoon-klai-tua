@@ -6,7 +6,7 @@ from urllib.error import HTTPError
 
 from poc import gemini
 
-ENV = {"GEMINI_API_KEY": "test-key", "HOON_GEMINI_MODEL": "gemini-test"}
+ENV = {"GEMINI_API_KEY": "test-key", "HOON_GEMINI_MODEL": "gemini-test", "HOON_GEMINI_ANSWER_MODEL": "gemini-answer-test"}
 
 
 class _Ctx(BytesIO):
@@ -47,14 +47,14 @@ class GeminiTest(unittest.TestCase):
             self.assertEqual(gemini.answer("q", [{"id": "x", "text": "t"}]), out)
         request, timeout = fake.calls[0]
         self.assertEqual(timeout, 20)
-        self.assertIn("/models/gemini-test:generateContent", request.full_url)
+        self.assertIn("/models/gemini-answer-test:generateContent", request.full_url)
         self.assertEqual(request.get_header("X-goog-api-key"), "test-key")
         body = json.loads(request.data)
         self.assertEqual(body["generationConfig"]["responseMimeType"], "application/json")
         self.assertIn("systemInstruction", body)
         # Website answers must finish inside Vercel's 30 s limit: think little, and leave
         # room for the answer because thinking tokens count against maxOutputTokens.
-        self.assertEqual(body["generationConfig"]["thinkingConfig"], {"thinkingLevel": "low"})
+        self.assertEqual(body["generationConfig"]["thinkingConfig"], {"thinkingLevel": "minimal"})
         self.assertGreaterEqual(body["generationConfig"]["maxOutputTokens"], 2048)
 
     def test_embed_returns_vectors_in_order(self):
@@ -73,3 +73,12 @@ class GeminiTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class AnswerModelDefaultTest(unittest.TestCase):
+    def test_answers_default_to_fast_lite_model(self):
+        fake = fake_urlopen({"candidates": [{"content": {"parts": [{"text": "{}"}]}}]})
+        with patch.dict("os.environ", {"GEMINI_API_KEY": "k", "HOON_GEMINI_ANSWER_MODEL": ""}), \
+                patch("poc.gemini.urlopen", fake):
+            gemini.answer("q", [])
+        self.assertIn("/models/gemini-3.5-flash-lite:generateContent", fake.calls[0][0].full_url)

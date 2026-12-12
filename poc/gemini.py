@@ -11,7 +11,10 @@ from .model import INSTRUCTIONS, parse_response
 
 LOGGER = logging.getLogger(__name__)
 BASE = "https://generativelanguage.googleapis.com/v1beta/models"
-DEFAULT_MODEL = "gemini-3.8-flash"
+DEFAULT_MODEL = "gemini-3.8-flash"  # card drafting on the team machine: quality over speed
+# Website answers must finish inside Vercel's 30 s limit; the lite model with minimal
+# thinking answered grounded questions fastest. Override with HOON_GEMINI_ANSWER_MODEL.
+ANSWER_MODEL = "gemini-3.5-flash-lite"
 EMBED_MODEL = "gemini-embedding-001"
 EMBED_DIMENSIONS = 768
 TIMEOUT = 20
@@ -58,10 +61,10 @@ def _post(url, payload, timeout=TIMEOUT):
         raise
 
 
-def generate_json(system, user, max_tokens=1024, timeout=TIMEOUT, thinking=None):
+def generate_json(system, user, max_tokens=1024, timeout=TIMEOUT, thinking=None, model=None):
     if not _key():
         return None
-    model = os.environ.get("HOON_GEMINI_MODEL") or DEFAULT_MODEL
+    model = model or os.environ.get("HOON_GEMINI_MODEL") or DEFAULT_MODEL
     output = _post(f"{BASE}/{model}:generateContent", {
         "systemInstruction": {"parts": [{"text": system}]},
         "contents": [{"role": "user", "parts": [{"text": user}]}],
@@ -87,7 +90,8 @@ def answer(question, evidence):
         INSTRUCTIONS,
         json.dumps({"question": question, "evidence": evidence}, ensure_ascii=False),
         max_tokens=2048,
-        thinking="low",
+        thinking="minimal",
+        model=os.environ.get("HOON_GEMINI_ANSWER_MODEL") or ANSWER_MODEL,
     )
 
 
