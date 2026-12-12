@@ -56,6 +56,9 @@ class TickerNoiseTest(unittest.TestCase):
 
 
 class RevenueWordTest(unittest.TestCase):
+    def test_company_name_with_space_is_noise(self):
+        self.assertEqual(retrieve._clean("แล้ว CP ALL เป็นบริษัทของใคร"), retrieve._clean("แล้ว เป็นบริษัทของใคร"))
+
     def test_revenue_word_is_kept_whole(self):
         # "ได้" inside "รายได้" (revenue) must not be stripped as a question word.
         rows = [
