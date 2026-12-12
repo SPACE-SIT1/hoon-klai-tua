@@ -125,3 +125,19 @@ class AnswerRetryTest(unittest.TestCase):
             return good(request, timeout)
         with patch.dict("os.environ", ENV), patch("poc.gemini.urlopen", busy):
             self.assertEqual(gemini.answer("q", [{"id": "x", "text": "t"}]), out)
+
+
+class AnswerDeadlineTest(unittest.TestCase):
+    def test_no_retry_when_budget_used_up(self):
+        import socket
+        clock = iter([0.0, 12.0, 12.0])
+        calls = []
+
+        def stall(request, timeout):
+            calls.append(timeout)
+            raise socket.timeout("timed out")
+        with patch.dict("os.environ", ENV), patch("poc.gemini.urlopen", stall), \
+                patch("poc.gemini.time.monotonic", lambda: next(clock)):
+            with self.assertRaises(socket.timeout):
+                gemini.answer("q", [])
+        self.assertEqual(len(calls), 1)  # 12 s gone: a second 10 s try would pass Vercel's limit

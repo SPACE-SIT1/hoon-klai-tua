@@ -18,7 +18,7 @@ UUID = re.compile(r"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12
 BLOCKED_PROPS = {"question", "message", "email", "phone", "name"}
 MAX_PROPS = 8
 MAX_TEXT = 100
-TIMEOUT = 3
+TIMEOUT = 2  # never let logging eat the 30 s request budget
 
 
 def _config():

@@ -52,6 +52,24 @@ class QaSafetyTest(unittest.TestCase):
             "status": "answered", "message": "m", "citationIds": ["a", "b"]})
         self.assertEqual([c["id"] for c in result["citations"]], ["a"])
 
+    def test_more_buy_advice_phrasings_refused_without_model(self):
+        for question in ("ซื้อ CPALL ดีไหม", "CPALL น่าซื้อไหม", "ถ้ามีเงิน 1000 บาทลงอะไรดี",
+                         "upside เท่าไร", "หุ้นนี้น่าลงทุนไหม"):
+            with self.subTest(question=question):
+                self.assertTrue(qa.refuses(question))
+
+    def test_learning_questions_not_refused(self):
+        for question in ("อะไรที่ควรรู้ก่อนลงทุนหุ้น CPALL", "ศัพท์ที่ควรรู้ก่อนลงทุนมีอะไร",
+                         "sell-in คืออะไร", "รางวัล Why We Buy คืออะไร", "ลูกค้าซื้อมากขึ้นไหม",
+                         "ยอดซื้อต่อบิลเท่าไร"):
+            with self.subTest(question=question):
+                self.assertFalse(qa.refuses(question))
+
+    def test_answer_with_buy_advice_becomes_refused(self):
+        result = qa.generate_answer("แนวโน้มเป็นอย่างไร", [{"id": "a", "text": "t"}], provider=lambda q, e: {
+            "status": "answered", "message": "กำไรโตดี หุ้นนี้น่าซื้อ", "citationIds": ["a"]})
+        self.assertEqual(result["status"], "refused")
+
     def test_answer_leaking_target_price_becomes_refused(self):
         for message in ("บทวิเคราะห์ให้ราคาเป้าหมาย 75 บาท", "นักวิเคราะห์แนะนำ ซื้อ", "Rating: Outperform"):
             with self.subTest(message=message):
@@ -82,3 +100,11 @@ class QaSafetyTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class KnowledgeBaseNotFlaggedTest(unittest.TestCase):
+    def test_no_one_report_or_card_text_is_flagged_as_advice(self):
+        # Answers quoting the real documents (e.g. "เข้าซื้อกิจการ" acquisitions) must not be refused.
+        import json
+        records = json.loads((Path(__file__).resolve().parent.parent / "poc" / "data" / "kb.json").read_text(encoding="utf-8"))
+        self.assertEqual([r["id"] for r in records if qa.leaks(r["text"])], [])
