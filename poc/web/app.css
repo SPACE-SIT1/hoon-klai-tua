@@ -119,3 +119,7 @@ button.link { background: none; border: 0; padding: 0; margin-left: .3rem; color
 .pick .n { display: block; font-size: .8rem; color: var(--brand); font-weight: 700; }
 .pick strong { display: block; font-size: 1.05rem; }
 .pick .note { display: block; margin-top: .3rem; }
+button.flash-card { display: flex; flex-direction: column; gap: .4rem; width: 100%; min-height: 9rem; justify-content: center; align-items: center; color: var(--ink, inherit); cursor: pointer; margin: .6rem 0; }
+button.flash-card .flash-a { font-size: 1rem; }
+.live-flag { display: inline-block; font-size: .75rem; font-weight: 700; padding: .1rem .6rem; border-radius: 99px; background: #e3f3ea; color: #1d5c3a; margin: 0; }
+.mock.live { border-style: solid; }
