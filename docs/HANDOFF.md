@@ -56,6 +56,8 @@ SiT เปลี่ยนจาก "ทำจริงเฉพาะ Hero" เ�
 - `#/budget` Budget Explorer ผู้ใช้กรอกราคาเอง ค่าธรรมเนียมจาก trinitythai.com/th/Service/Equity/23 (ตรวจ 12 ธ.ค. 2569, `poc/data/fees.json`)
 - หน้าแรก: กล่อง "มีอะไรใหม่ตั้งแต่ครั้งก่อน" จาก `poc/data/updates.json` (เพิ่มรายการเมื่อมีของใหม่)
 - LINE OA: webhook `POST /api/line` ตรวจลายเซ็น ตอบผ่าน `qa.ask` ตัวเดียวกับเว็บ จำกัด 8 ครั้ง/นาที ต่อผู้ใช้ LINE ต้องตั้ง env `LINE_CHANNEL_SECRET`, `LINE_CHANNEL_ACCESS_TOKEN`, `LINE_ADD_URL` (ลิงก์เพิ่มเพื่อน) แล้วตั้ง Webhook URL เป็น `https://hoon-klai-tua.vercel.app/api/line`
+  - ลำดับใน LINE OA Manager: ตั้งค่า → ตั้งค่าการตอบกลับ ปิด "ข้อความตอบกลับอัตโนมัติ"; ปุ่มเปิด Webhook จะกดได้หลังใส่ Webhook URL ในหน้า Messaging API แล้วเท่านั้น; Preview ถูก Vercel login บังไว้ LINE จึงทดสอบแชตได้เฉพาะบนเว็บจริง
+  - ตั้ง env แล้วต้อง deploy ใหม่ค่าถึงมีผล; ตรวจได้ที่ `GET /api/line` ต้องได้ `{"ready": true, ...}`
 
 ## (ประวัติ) สถานะ ณ 9 ธันวาคม 2569
 
