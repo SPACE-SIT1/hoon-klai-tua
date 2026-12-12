@@ -13,9 +13,11 @@ LOGGER = logging.getLogger(__name__)
 EVENTS = (
     "trial_start", "stock_search", "card_open", "citation_open", "ai_question",
     "lesson_complete", "assessment_submit", "offer_view", "service_request", "eopening_click",
+    "exercise_seen", "exercise_start", "exercise_compare", "exercise_revise", "exercise_complete",
+    "answer_report",
 )
 UUID = re.compile(r"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$")
-BLOCKED_PROPS = {"question", "message", "email", "phone", "name"}
+BLOCKED_PROPS = {"question", "message", "email", "phone", "name", "answer", "conclusion", "evidence", "risk", "text"}
 MAX_PROPS = 8
 MAX_TEXT = 100
 TIMEOUT = 2  # never let logging eat the 30 s request budget
@@ -74,10 +76,12 @@ def stats(since=None, env="production"):
         LOGGER.warning("stats unavailable: %s", type(error).__name__)
         return None
     counts = {name: 0 for name in EVENTS}
+    sessions_by = {name: 0 for name in EVENTS}
     sessions = 0
     for row in rows if isinstance(rows, list) else []:
         if row.get("name") in counts:
             counts[row["name"]] = int(row.get("events") or 0)
+            sessions_by[row["name"]] = int(row.get("sessions") or 0)
             if row["name"] == "trial_start":
                 sessions = int(row.get("sessions") or 0)
-    return {"counts": counts, "sessions": sessions}
+    return {"counts": counts, "sessions": sessions, "sessionsBy": sessions_by}

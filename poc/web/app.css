@@ -82,3 +82,23 @@ td.num { text-align: right; font-variant-numeric: tabular-nums; }
   .steps a { font-size: .68rem; }
   form.search { flex-direction: column; }
 }
+
+/* ฝึกคิด / Think & Compare */
+.mode { display: flex; flex-wrap: wrap; gap: .4rem; margin-top: .75rem; font-size: .9rem; }
+.mode > * { padding: .35rem .8rem; border-radius: 99px; border: 1px solid var(--line); background: #fff; text-decoration: none; }
+.mode .mode-on { background: var(--brand); color: #fff; border-color: var(--brand); }
+.compare { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+.compare .panel { margin-top: 1rem; }
+.compare h2 { margin-top: 0; font-size: 1.05rem; }
+@media (max-width: 640px) { .compare { grid-template-columns: 1fr; gap: 0; } }
+.answer-list dt { font-weight: 700; margin-top: .5rem; }
+.answer-list dd { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.badge.missed { background: var(--forecast); color: #7a4b00; }
+.badge.warn { background: #f1f1ec; color: var(--muted); }
+.check { margin: .4rem 0; }
+form.panel label { display: block; font-weight: 700; margin-top: .75rem; }
+form.panel textarea { width: 100%; }
+.check { display: flex; gap: .5rem; align-items: flex-start; }
+.check input { margin-top: .35rem; flex: none; }
+fieldset .check label { margin-top: 0; }
+button.link { background: none; border: 0; padding: 0; margin-left: .3rem; color: var(--brand); text-decoration: underline; cursor: pointer; font: inherit; font-weight: 400; }

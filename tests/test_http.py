@@ -28,6 +28,31 @@ class RouterTest(unittest.TestCase):
             Path(tmp, "cpall.json").write_text(json.dumps({"approval_status": "approved", "ticker": "CPALL"}))
             self.assertEqual(call("GET", "/api/card", query="company=cpall"), (200, {"approval_status": "approved", "ticker": "CPALL"}))
 
+    def test_exercise_api(self):
+        code, body = call("GET", "/api/exercise", query="id=cpall-1q26-profit")
+        self.assertEqual(code, 200)
+        self.assertTrue(body["analyst"])
+        code, listing = call("GET", "/api/exercises")
+        self.assertEqual((code, listing[0]["id"]), (200, "cpall-1q26-profit"))
+
+    def test_unknown_id_is_404(self):
+        code, body = call("GET", "/api/exercise", query="id=nope")
+        self.assertEqual((code, body["status"]), (404, "not_found"))
+
+    def test_app_js_has_practice_route(self):
+        code, js = call("GET", "/app.js")
+        text = js.decode("utf-8")
+        self.assertEqual(code, 200)
+        self.assertIn("practice:", text)
+        self.assertIn("ทีมสรุปจากบทวิเคราะห์ Trinity · ยังไม่ผ่านการตรวจของนักวิเคราะห์", text)
+        self.assertIn("คุณเช็กเอง ระบบไม่ได้ให้คะแนน และไม่ได้วัดว่าคุณเห็นด้วยกับนักวิเคราะห์หรือไม่", text)
+
+    def test_index_has_privacy_note(self):
+        code, html = call("GET", "/")
+        text = html.decode("utf-8")
+        self.assertIn("ไม่เก็บข้อความคำถาม", text)
+        self.assertIn('href="#/status"', text)
+
     def test_ask_without_ai_is_503_but_other_steps_work(self):
         from poc import qa
         fixture = Path(__file__).resolve().parent / "fixtures" / "kb_sample.json"
