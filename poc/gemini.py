@@ -58,7 +58,7 @@ def _post(url, payload, timeout=TIMEOUT):
         raise
 
 
-def generate_json(system, user, max_tokens=1024, timeout=TIMEOUT):
+def generate_json(system, user, max_tokens=1024, timeout=TIMEOUT, thinking=None):
     if not _key():
         return None
     model = os.environ.get("HOON_GEMINI_MODEL") or DEFAULT_MODEL
@@ -69,6 +69,7 @@ def generate_json(system, user, max_tokens=1024, timeout=TIMEOUT):
             "responseMimeType": "application/json",
             "temperature": 0,
             "maxOutputTokens": max_tokens,
+            **({"thinkingConfig": {"thinkingLevel": thinking}} if thinking else {}),
         },
     }, timeout=timeout)
     try:
@@ -85,7 +86,8 @@ def answer(question, evidence):
     return generate_json(
         INSTRUCTIONS,
         json.dumps({"question": question, "evidence": evidence}, ensure_ascii=False),
-        max_tokens=600,
+        max_tokens=2048,
+        thinking="low",
     )
 
 

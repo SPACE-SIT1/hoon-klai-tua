@@ -1,5 +1,6 @@
 """Validate a demo question and select its company evidence."""
 import json
+import logging
 import re
 import subprocess
 import unicodedata
@@ -52,7 +53,8 @@ def generate_answer(question, evidence, *, provider=None):
         response = (provider or model.answer)(question, shown)
     except gemini.QuotaError:
         return result("unavailable", BUSY)
-    except (OSError, subprocess.SubprocessError, ValueError, RecursionError):
+    except (OSError, subprocess.SubprocessError, ValueError, RecursionError) as error:
+        logging.getLogger(__name__).warning("answer failed: %s", type(error).__name__)
         return result("unavailable", "ระบบถามตอบขัดข้อง กรุณาลองใหม่")
 
     if isinstance(response, dict):
