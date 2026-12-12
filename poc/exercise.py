@@ -30,5 +30,6 @@ def get(exercise_id):
         return None
     urls = _doc_urls()
     for item in found["facts"] + found["analyst"]:
-        item["url"] = f"{urls[item['docId']].split('#', 1)[0]}#page={item['page']}"
+        if item.get("docId") in urls:
+            item["url"] = f"{urls[item['docId']].split('#', 1)[0]}#page={item['page']}"
     return found

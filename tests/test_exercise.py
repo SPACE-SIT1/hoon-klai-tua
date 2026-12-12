@@ -50,3 +50,15 @@ class ExerciseTest(unittest.TestCase):
         ex = exercise.get("cpall-1q26-profit")
         for item in ex["facts"] + ex["analyst"]:
             self.assertRegex(item["url"], r"^https://www\.trinitythai\.com/.+\.pdf#page=\d+$")
+
+
+class ExerciseRobustnessTest(unittest.TestCase):
+    def test_unknown_doc_id_does_not_crash(self):
+        from unittest.mock import patch
+        broken = [{"id": "x1", "companyId": "cpall", "title": "t", "question": "q",
+                   "facts": [{"label": "a", "value": "1", "docId": "missing-doc", "page": 1}],
+                   "analyst": [], "rubric": [], "next": [], "review": {"status": "team_summary"}}]
+        real = exercise._load
+        with patch.object(exercise, "_load", side_effect=lambda n: broken if n == "exercises.json" else real(n)):
+            found = exercise.get("x1")
+        self.assertNotIn("url", found["facts"][0])
