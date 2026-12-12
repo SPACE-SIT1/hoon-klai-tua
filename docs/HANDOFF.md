@@ -38,6 +38,7 @@
 - แก้โค้ดบน branch → push → Vercel สร้าง Preview → ตรวจบน Preview → merge เข้า `main` เมื่อทีมยืนยัน (main = เว็บที่กรรมการใช้)
 - เพิ่มข้อมูลในฐานความรู้: แก้ `poc/data/*.json` → `python3 -m poc.build_kb` → `GEMINI_API_KEY=... python3 -m poc.embed` (ต้องมีคีย์ ห้าม commit คีย์)
 - คีย์ทั้งหมดอยู่ใน Vercel Environment Variables เท่านั้น ถ้าคีย์หลุดให้สร้างใหม่แล้วแก้ใน Vercel
+- งานที่จะทำต่อ แบ่งเป็นก่อนกรรมการตรวจ ถ้าเข้ารอบ และช่วง Pilot: [แผนงาน Tech](superpowers/plans/2026-12-12-tech-roadmap.md)
 
 ---
 
