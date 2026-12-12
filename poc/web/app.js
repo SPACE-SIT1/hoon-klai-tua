@@ -397,7 +397,7 @@ function askPage() {
       body.status === "answered"
         ? el("p", { class: "note" }, "คำตอบสร้างโดย AI จากเอกสารที่อ้างอิง โปรดเปิดดูต้นฉบับ ไม่ใช่คำแนะนำการลงทุน ",
           el("button", { type: "button", class: "link", onclick: e => {
-            track("answer_report", { status: body.status });
+            track("answer_report", { status: body.status, sources: (body.citations || []).map(c => c.id).join(",") });
             e.target.replaceWith("ขอบคุณ ทีมจะตรวจ");
           } }, "คำตอบนี้ผิด?"))
         : null));
@@ -607,7 +607,8 @@ function linePage() {
 
 // ---------- router ----------
 function renderSteps(hash) {
-  const index = STEPS.findIndex(([h]) => hash === h || (h !== "#/" && hash.startsWith(h.replace("/cpall", ""))));
+  const at = hash.startsWith("#/quiz") ? "#/learn" : hash;  // the quiz ends the lessons step
+  const index = STEPS.findIndex(([h]) => at === h || (h !== "#/" && at.startsWith(h.replace("/cpall", ""))));
   document.getElementById("steps").replaceChildren(...STEPS.map(([h, label], i) => el("li", {},
     el("a", { href: h, "aria-current": i === index ? "step" : null, class: index > i ? "done" : null },
       el("span", { class: "n" }, i + 1), label))));

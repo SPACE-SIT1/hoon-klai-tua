@@ -93,3 +93,14 @@ class EventsTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class SqlMatchesEventsTest(unittest.TestCase):
+    def test_every_name_check_in_supabase_sql_lists_exactly_the_known_events(self):
+        import re
+        from pathlib import Path
+        sql = (Path(__file__).resolve().parent.parent / "docs" / "supabase.sql").read_text(encoding="utf-8")
+        checks = re.findall(r"check \(name in \(([^)]*)\)\)", sql)
+        self.assertGreaterEqual(len(checks), 2)
+        for body in checks:
+            self.assertEqual(set(re.findall(r"'([a-z_]+)'", body)), set(events.EVENTS))
