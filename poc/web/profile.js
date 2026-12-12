@@ -56,6 +56,7 @@ function onboardingPage() {
         draft[q.key] = [...set];
       } else draft[q.key] = value;
       render();
+      const again = view.querySelector(`.choice[data-value="${value}"]`); if (again) again.focus();
     };
     const next = () => { if (step < ONBOARD_QUESTIONS.length - 1) { step += 1; render(); } else finish(); };
     page("ปรับหุ้นใกล้ตัวให้เหมาะกับคุณ", `ข้อ ${step + 1} จาก ${ONBOARD_QUESTIONS.length} · ไม่ต้องตอบก็ได้ กดข้ามได้ทุกข้อ`,
@@ -63,7 +64,7 @@ function onboardingPage() {
         el("fieldset", { class: "onboard" }, el("legend", {}, q.title),
           q.options.map(([value, label]) => {
             const on = q.multi ? chosen().includes(value) : chosen() === value;
-            return el("button", { type: "button", class: on ? "choice on" : "choice", "aria-pressed": on ? "true" : "false",
+            return el("button", { type: "button", class: on ? "choice on" : "choice", "aria-pressed": on ? "true" : "false", "data-value": value,
               onclick: () => pick(value) }, on ? `✓ ${label}` : label);
           })),
         el("div", { class: "actions" },
@@ -142,13 +143,34 @@ function profileHome() {
 }
 
 // ---------- ปุ่มสลับระดับคำอธิบาย ----------
-function levelSwitch(onChange) {
-  const current = explainLevel();
-  return el("div", { class: "mode level", role: "group", "aria-label": "ระดับคำอธิบาย" },
-    el("span", { class: "note" }, "อธิบายแบบ:"),
-    Object.entries(LEVELS).map(([value, label]) => el("button", {
-      type: "button", class: value === current ? "mode-on" : null, "aria-pressed": value === current ? "true" : "false",
-      onclick: () => { if (value !== current) { setLevel(value); onChange(); } } }, label)));
+// เปลี่ยนคำอธิบายในหน้าเดิมทันที ไม่โหลดหน้าใหม่ ตำแหน่งที่อ่านอยู่ไม่เลื่อน และไม่นับสถิติเปิดหน้าซ้ำ
+function levelSwitch() {
+  const box = el("div", { class: "mode level", role: "group", "aria-label": "ระดับคำอธิบาย" });
+  const paint = () => {
+    const current = explainLevel();
+    box.replaceChildren(el("span", { class: "note" }, "อธิบายแบบ:"),
+      ...Object.entries(LEVELS).map(([value, label]) => el("button", {
+        type: "button", "data-level": value, class: value === current ? "mode-on" : null, "aria-pressed": value === current ? "true" : "false",
+        onclick: () => {
+          if (value === explainLevel()) return;
+          setLevel(value); paint();
+          document.querySelectorAll("[data-guide]").forEach(node => node.replaceChildren(...guideContent(node.dataset.guide, node.dataset.term)));
+          const again = box.querySelector(`[data-level="${value}"]`); if (again) again.focus({ preventScroll: true });
+        } }, label)));
+  };
+  paint();
+  return box;
+}
+
+function guideContent(key, term) {
+  const level = explainLevel();
+  if (key === "lesson") {
+    return level === "beginner"
+      ? [el("span", { class: "guide-tag" }, "มือใหม่"), ` อ่านช้า ๆ ทีละย่อหน้า คำสำคัญอยู่ท้ายบท ถ้าไม่เข้าใจคำไหน ลองถาม AI ว่า "${term || "คำนี้"} คืออะไร"`]
+      : [el("span", { class: "guide-tag" }, "มีพื้นฐาน"), " ลองนำแนวคิดในบทนี้ไปใช้กับโจทย์ฝึกคิดของ CPALL แล้วเทียบกับเหตุผลของนักวิเคราะห์"];
+  }
+  const g = CARD_GUIDE[key];
+  return g ? [el("span", { class: "guide-tag" }, LEVELS[level]), " ", g[level]] : [];
 }
 
 // คำอธิบายประกอบแต่ละหัวข้อของการ์ด: ข้อเท็จจริงในการ์ดเหมือนเดิม เปลี่ยนแค่คำแนะนำวิธีอ่าน
@@ -174,13 +196,11 @@ const CARD_GUIDE = {
 };
 
 function cardGuide(field) {
-  const g = CARD_GUIDE[field];
-  return g ? el("p", { class: "guide" }, el("span", { class: "guide-tag" }, LEVELS[explainLevel()]), " ", g[explainLevel()]) : null;
+  return CARD_GUIDE[field] ? el("p", { class: "guide", "data-guide": field }, ...guideContent(field)) : null;
 }
 
 // คำนำบทเรียนตามระดับ
 function lessonGuide(lesson) {
-  return explainLevel() === "beginner"
-    ? el("p", { class: "guide" }, el("span", { class: "guide-tag" }, "มือใหม่"), " อ่านช้า ๆ ทีละย่อหน้า คำสำคัญอยู่ท้ายบท ถ้าไม่เข้าใจคำไหน ลองถาม AI ว่า \"", lesson.terms[0] || "", " คืออะไร\"")
-    : el("p", { class: "guide" }, el("span", { class: "guide-tag" }, "มีพื้นฐาน"), " ลองนำแนวคิดในบทนี้ไปใช้กับโจทย์ฝึกคิดของ CPALL แล้วเทียบกับเหตุผลของนักวิเคราะห์");
+  const term = (lesson.terms || [])[0] || "";
+  return el("p", { class: "guide", "data-guide": "lesson", "data-term": term }, ...guideContent("lesson", term));
 }

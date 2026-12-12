@@ -157,7 +157,7 @@ async function cardPage(companyId) {
     el("div", { class: "mode", role: "group", "aria-label": "เลือกวิธีใช้" },
       el("span", { class: "mode-on", "aria-current": "true" }, "ดูเร็ว · อ่านการ์ดและถาม AI"),
       el("a", { href: "#/practice" }, "ฝึกคิด · ลองวิเคราะห์เองแล้วเทียบกับนักวิเคราะห์ →")),
-    typeof levelSwitch !== "undefined" ? levelSwitch(() => cardPage(companyId)) : null,
+    typeof levelSwitch !== "undefined" ? levelSwitch() : null,
     el("span", { class: "badge" }, `ตรวจโดย ${c.reviewed_by} · ${reviewed}`), " ", watchButton(companyId, c.ticker),
     el("div", { class: "panel" },
       el("h2", { style: "margin-top:0" }, "บริษัททำธุรกิจอะไร"), guide("business_model"), items(c.business_model, cites),
@@ -624,7 +624,7 @@ async function lessonPage(id) {
     location.hash = next ? `#/learn/${next.id}` : "#/quiz";
   };
   page(lesson.title, `บทที่ ${index + 1} จาก ${all.length}`,
-    typeof levelSwitch !== "undefined" ? [levelSwitch(() => lessonPage(id)), lessonGuide(lesson)] : null,
+    typeof levelSwitch !== "undefined" ? [levelSwitch(), lessonGuide(lesson)] : null,
     el("div", { class: "panel" }, lesson.body.map(p => el("p", { style: "margin-top:.6rem" }, p))),
     el("p", { class: "note" }, "คำสำคัญ: ", lesson.terms.join(" · ")),
     el("div", { class: "actions" },
