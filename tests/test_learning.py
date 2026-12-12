@@ -10,6 +10,15 @@ class LearningTest(unittest.TestCase):
         for lesson in lessons:
             self.assertTrue({"id", "title", "body", "terms", "cardField"} <= lesson.keys())
 
+    def test_flashcards_point_to_existing_lessons(self):
+        cards = learning.flashcards()
+        self.assertGreaterEqual(len(cards), 10)
+        lesson_ids = {l["id"] for l in learning.lessons()}
+        self.assertEqual(len({c["id"] for c in cards}), len(cards))
+        for card in cards:
+            self.assertTrue({"id", "term", "meaning", "lesson"} <= card.keys())
+            self.assertIn(card["lesson"], lesson_ids)
+
     def test_public_quiz_hides_answers(self):
         quiz = learning.quiz_public()
         self.assertEqual(len(quiz), 6)

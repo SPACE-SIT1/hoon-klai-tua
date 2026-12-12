@@ -13,6 +13,10 @@ def lessons():
     return _load("lessons.json")
 
 
+def flashcards():
+    return _load("flashcards.json")
+
+
 def quiz_public():
     return [{k: q[k] for k in ("id", "lesson", "question", "options")} for q in _load("quiz.json")]
 

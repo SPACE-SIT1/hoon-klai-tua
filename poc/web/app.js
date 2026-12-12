@@ -424,7 +424,56 @@ async function learnList() {
   page("บทเรียนสั้นจากบทวิเคราะห์จริง", "อ่านบทละไม่ถึง 2 นาที แล้วลองทำแบบทดสอบ",
     el("ol", { class: "panel items" }, all.map(l => el("li", {},
       el("a", { href: `#/learn/${l.id}` }, l.title), done.includes(l.id) ? " ✓" : ""))),
+    el("p", {}, "อยากทบทวนศัพท์แบบเร็ว ๆ? ", el("a", { href: "#/flashcards" }, "ลอง Flashcard →")),
     nextButton("#/quiz", "ทำแบบทดสอบ →"));
+}
+
+// ---------- Flashcard ทบทวนศัพท์ (จำความคืบหน้าไว้ในเบราว์เซอร์นี้เท่านั้น) ----------
+function readKnown() {
+  try {
+    const v = JSON.parse(localStorage.getItem("hkt-flash") || "[]");
+    return new Set(Array.isArray(v) ? v.filter(x => typeof x === "string") : []);
+  } catch { return new Set(); }
+}
+
+async function flashcardPage() {
+  const cards = (await getJSON("/api/flashcards")).body || [];
+  const area = el("div", { "aria-live": "polite" });
+  let showAll = false, flipped = false, at = 0;
+  const render = () => {
+    const known = readKnown();
+    const queue = showAll ? cards : cards.filter(c => !known.has(c.id));
+    const progress = el("p", { class: "note" }, `จำได้แล้ว ${cards.filter(c => known.has(c.id)).length} จาก ${cards.length} คำ`);
+    if (!queue.length) {
+      area.replaceChildren(progress, el("div", { class: "panel" }, el("p", {}, "ทบทวนครบทุกคำแล้ว 🎉"),
+        el("div", { class: "actions" },
+          el("button", { type: "button", onclick: () => { localStorage.removeItem("hkt-flash"); at = 0; render(); } }, "เริ่มใหม่ทั้งหมด"),
+          el("a", { class: "button secondary", href: "#/practice" }, "ไปฝึกคิด →"))));
+      return;
+    }
+    const card = queue[at % queue.length];
+    const mark = isKnown => {
+      const set = readKnown();
+      if (isKnown) set.add(card.id); else set.delete(card.id);
+      localStorage.setItem("hkt-flash", JSON.stringify([...set]));
+      flipped = false;
+      if (!isKnown || showAll) at += 1;
+      render();
+    };
+    area.replaceChildren(progress,
+      el("button", { type: "button", class: "flash flash-card", "aria-label": flipped ? "ดูคำศัพท์" : "พลิกดูความหมาย",
+        onclick: () => { flipped = !flipped; render(); } },
+        el("span", { class: "flash-q" }, card.term),
+        flipped ? el("span", { class: "flash-a" }, card.meaning) : el("span", { class: "note" }, "แตะเพื่อดูความหมาย")),
+      flipped ? el("div", { class: "actions" },
+        el("button", { type: "button", onclick: () => mark(true) }, "จำได้แล้ว"),
+        el("button", { type: "button", class: "secondary", onclick: () => mark(false) }, "ทบทวนอีกครั้ง"),
+        el("a", { href: `#/learn/${encodeURIComponent(card.lesson)}` }, "อ่านบทเรียนเรื่องนี้")) : null,
+      el("label", { class: "note" }, el("input", { type: "checkbox", checked: showAll, onchange: e => { showAll = e.target.checked; at = 0; render(); } }),
+        " แสดงคำที่จำได้แล้วด้วย"));
+  };
+  page("Flashcard ทบทวนศัพท์", "ศัพท์จากบทเรียนและโจทย์ฝึกคิด ความคืบหน้าเก็บไว้ในเบราว์เซอร์นี้เท่านั้น", area);
+  render();
 }
 
 async function lessonPage(id) {
@@ -532,6 +581,13 @@ function mock(title, phase, why, ...screen) {
     el("div", { class: "mock-screen", "aria-label": `ภาพจำลองหน้าจอ ${title}` }, ...screen));
 }
 
+function real(title, why, href, label) {
+  return el("article", { class: "mock live" },
+    el("p", { class: "live-flag" }, "ใช้ได้จริงแล้ว"),
+    el("h3", {}, title), el("p", { class: "note" }, why),
+    el("div", { class: "actions" }, el("a", { class: "button", href }, label)));
+}
+
 function fakeButton(label) {
   return el("span", { class: "button secondary fake", "aria-disabled": "true", title: "ภาพตัวอย่าง กดไม่ได้" }, label);
 }
@@ -539,10 +595,7 @@ function fakeButton(label) {
 function visionPage() {
   page("หุ้นใกล้ตัวในอนาคต", "ภาพตัวอย่างของฟีเจอร์ในแผนพัฒนา ยังไม่ทำงานจริงและปุ่มในภาพกดไม่ได้ ตัวเลขในภาพเป็นตัวอย่างเท่านั้น ไม่ใช่คำแนะนำการลงทุน",
     el("h2", {}, "Understand · เข้าใจหุ้นก่อนลงทุน"),
-    mock("Flashcard ทบทวนศัพท์", "P1", "ทบทวนคำที่เจอในการ์ดและโจทย์ฝึกคิด",
-      el("div", { class: "flash" }, el("p", { class: "flash-q" }, "SSSG คืออะไร"),
-        el("p", { class: "flash-a" }, "การเติบโตของยอดขายในสาขาเดิม ไม่นับสาขาที่เปิดใหม่")),
-      el("div", { class: "actions" }, fakeButton("จำได้แล้ว"), fakeButton("ทบทวนอีกครั้ง"))),
+    real("Flashcard ทบทวนศัพท์", "ทบทวนคำที่เจอในการ์ดและโจทย์ฝึกคิด จำความคืบหน้าไว้ในเบราว์เซอร์นี้", "#/flashcards", "เปิด Flashcard →"),
     el("h2", {}, "Start Small · เริ่มตามความพร้อม"),
     mock("Budget Explorer", "P2", "ลองดูว่างบเท่านี้ซื้อได้กี่หุ้นและค่าใช้จ่ายคิดเป็นเท่าไร โดยไม่บอกว่าควรซื้ออะไร",
       el("dl", { class: "mock-grid" },
@@ -607,7 +660,7 @@ function linePage() {
 
 // ---------- router ----------
 function renderSteps(hash) {
-  const at = hash.startsWith("#/quiz") ? "#/learn" : hash;  // the quiz ends the lessons step
+  const at = /^#\/(quiz|flashcards)/.test(hash) ? "#/learn" : hash;  // quiz and flashcards belong to the lessons step
   const index = STEPS.findIndex(([h]) => at === h || (h !== "#/" && at.startsWith(h.replace("/cpall", ""))));
   document.getElementById("steps").replaceChildren(...STEPS.map(([h, label], i) => el("li", {},
     el("a", { href: h, "aria-current": i === index ? "step" : null, class: index > i ? "done" : null },
@@ -620,7 +673,7 @@ function route() {
   const parts = hash.slice(2).split("/");
   const pages = {
     "": home, card: () => cardPage(parts[1] || "cpall"), ask: askPage,
-    learn: () => parts[1] ? lessonPage(parts[1]) : learnList(), quiz: quizPage,
+    learn: () => parts[1] ? lessonPage(parts[1]) : learnList(), quiz: quizPage, flashcards: flashcardPage,
     services: servicesPage, stats: statsPage, line: linePage,
     practice: () => parts[1] ? practicePage(parts[1]) : practiceList(),
     status: statusPage,
