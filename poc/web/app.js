@@ -152,6 +152,13 @@ function askPage() {
   const output = el("div", { "aria-live": "polite" });
   const box = el("textarea", { id: "question", rows: "3", maxlength: "500", required: true });
   const send = el("button", { type: "submit" }, "ส่งคำถาม");
+  // Enter sends, Shift+Enter makes a new line (skip while a Thai input method is composing).
+  box.addEventListener("keydown", e => {
+    if (e.key === "Enter" && !e.shiftKey && !e.isComposing && !send.disabled) {
+      e.preventDefault();
+      box.form.requestSubmit();
+    }
+  });
   async function ask(question) {
     box.value = question;
     send.disabled = true;
@@ -297,7 +304,7 @@ function linePage() {
       el("p", { class: "oa" }, "หุ้นใกล้ตัว × Trinity"),
       el("p", { class: "bubble me" }, "7-Eleven เป็นของบริษัทอะไร"),
       el("p", { class: "bubble" }, "7-Eleven ในไทยดำเนินงานโดย ซีพี ออลล์ (CPALL) ดูการ์ดสรุปธุรกิจ ผลจริง ประมาณการ และความเสี่ยงได้ที่นี่ ↓"),
-      el("p", { class: "bubble" }, "📄 Research Card CPALL · ที่มา: รายงานประจำปี หน้า …"),
+      el("p", { class: "bubble" }, "📄 Research Card CPALL · ที่มา: One Report 2568 หน้า 140 และบทวิเคราะห์ Trinity"),
       el("p", { class: "bubble me" }, "SSSG คืออะไร"),
       el("p", { class: "bubble" }, "การเติบโตของยอดขายในสาขาเดิม (บทเรียน: อ่านความเสี่ยงในรายงาน)")),
     nextButton("#/", "กลับไปลองบนเว็บ →"));
