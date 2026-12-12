@@ -59,6 +59,7 @@ label { font-weight: 650; }
 .answer { margin-top: 1rem; }
 .answer.refused { border-left: 4px solid #b86a1d; }
 .answer.insufficient_evidence { border-left: 4px solid #8a9a91; }
+.answer.rate_limited { border-left: 4px solid #8a9a91; }
 fieldset { border: 1px solid var(--line); border-radius: .6rem; padding: .8rem 1rem; margin-top: 1rem; background: #fff; }
 legend { font-weight: 700; padding: 0 .3rem; }
 fieldset label { display: block; font-weight: 400; margin-top: .3rem; }
