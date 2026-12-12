@@ -59,6 +59,17 @@ class RouterTest(unittest.TestCase):
         self.assertIn("ใช้ได้จริงแล้ว", text)
         self.assertIn('href="#/vision"', call("GET", "/")[1].decode("utf-8"))
 
+    def test_demo_pages_are_served_and_labelled(self):
+        code, js = call("GET", "/demo.js")
+        text = js.decode("utf-8")
+        self.assertEqual(code, 200)
+        self.assertIn("ตัวอย่าง · ข้อมูลสมมติ", text)
+        for route in ("account", "alerts", "expert", "analyst", "portfolio", "dashboard", "program", "stocks"):
+            self.assertIn(f"#/demo/{route}", text)
+        self.assertNotIn("ราคาเป้าหมาย:", text)
+        html = call("GET", "/")[1].decode("utf-8")
+        self.assertLess(html.index("/demo.js"), html.index("/app.js"))
+
     def test_ask_without_ai_is_503_but_other_steps_work(self):
         from poc import qa
         fixture = Path(__file__).resolve().parent / "fixtures" / "kb_sample.json"

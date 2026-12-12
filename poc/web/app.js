@@ -292,7 +292,7 @@ async function workspacePage() {
           : el("p", { class: "note" }, "ยังไม่มี ทำโจทย์ฝึกคิดจนจบแล้วกด \"บันทึกคำตอบไว้ทบทวน\"")),
       el("p", { class: "note" }, "ข้อมูลในหน้านี้เก็บไว้ในเบราว์เซอร์นี้เท่านั้น ไม่ส่งขึ้นเซิร์ฟเวอร์ ถ้าล้างข้อมูลเบราว์เซอร์หรือเปลี่ยนเครื่องจะหายไป ",
         el("button", { type: "button", class: "link", onclick: () => {
-          ["hkt-watch", "hkt-journal", "hkt-flash", "hkt-lessons"].forEach(k => localStorage.removeItem(k)); render();
+          ["hkt-watch", "hkt-journal", "hkt-flash", "hkt-lessons", ...(typeof DEMO_KEYS !== "undefined" ? DEMO_KEYS : [])].forEach(k => localStorage.removeItem(k)); render();
         } }, "ลบข้อมูลทั้งหมดในเครื่องนี้")),
       el("div", { class: "actions" }, el("a", { class: "button", href: "#/practice" }, "ไปฝึกคิด →"),
         el("a", { class: "button secondary", href: "#/flashcards" }, "ทบทวนศัพท์")));
@@ -790,7 +790,7 @@ function real(title, why, href, label) {
 }
 
 function visionPage() {
-  page("ฟีเจอร์ทั้งหมดของหุ้นใกล้ตัว", "ทุกฟีเจอร์ในหน้านี้กดใช้ได้จริง ไม่ต้องสมัครสมาชิก ข้อมูลส่วนตัวเก็บไว้ในเบราว์เซอร์ของคุณเท่านั้น ไม่ใช่คำแนะนำการลงทุน",
+  page("ฟีเจอร์ทั้งหมดของหุ้นใกล้ตัว", "ส่วนแรกใช้ได้จริงด้วยข้อมูลจริง ส่วนท้ายเป็นตัวอย่างที่กดได้ของแผน P2–P3 ใช้ข้อมูลสมมติ ไม่ใช่คำแนะนำการลงทุน",
     el("h2", {}, "Understand · เข้าใจหุ้นก่อนลงทุน"),
     real("Flashcard ทบทวนศัพท์", "ทบทวนคำที่เจอในการ์ดและโจทย์ฝึกคิด จำความคืบหน้าไว้ในเบราว์เซอร์นี้", "#/flashcards", "เปิด Flashcard →"),
     el("h2", {}, "Start Small · เริ่มตามความพร้อม"),
@@ -801,6 +801,10 @@ function visionPage() {
     real("Research Evolution", "เทียบบทวิเคราะห์ Trinity ฉบับ พ.ค. กับ พ.ย. 2569 ว่าอะไรเปลี่ยน พร้อมเลขหน้าทั้งสองฉบับ", "#/evolution", "ดูว่าอะไรเปลี่ยน →"),
     real("มีอะไรใหม่ตั้งแต่ครั้งก่อน", "หน้าแรกบอกว่ามีบทวิเคราะห์ โจทย์ หรือบทเรียนอะไรใหม่ตั้งแต่ครั้งก่อนที่คุณเข้ามา ไม่ต้องให้อีเมลหรือเบอร์โทร", "#/", "ดูที่หน้าแรก →"),
     real("หุ้นใกล้ตัวบน LINE", "ถามเรื่อง CPALL ใน LINE ได้เหมือนบนเว็บ ใช้ Research Engine ตัวเดียวกัน", "#/line", "ดู LINE →"),
+    typeof DEMO_LIST !== "undefined" ? [
+      el("h2", {}, "ตัวอย่างแผน P2–P3 · ข้อมูลสมมติ"),
+      el("p", { class: "note" }, "ส่วนนี้ยังไม่ทำงานจริง ต้องรอ Trinity อนุมัติหรือให้ข้อมูล กดลองได้ทุกปุ่มเพื่อให้เห็นภาพ ไม่ส่งข้อมูลขึ้นเซิร์ฟเวอร์"),
+      ...DEMO_LIST.map(([plan, title, why, href, label]) => demoCard(`${title} (${plan})`, why, href, label))] : null,
     el("p", {}, "ดูสรุปว่า ", el("a", { href: "#/status" }, "อะไรใช้ได้จริง และอะไรยังไม่มี")),
     nextButton("#/practice", "ลองฝึกคิด →"));
 }
@@ -824,9 +828,11 @@ async function statusPage() {
       ...(lineInfo.ready ? [["LINE OA", "ถามได้ใน LINE ใช้ Research Engine เดียวกับเว็บ"]] : []),
       ["สถิติการใช้งาน", "ไม่ระบุตัวตน"]]),
     ...(lineInfo.ready ? [] : [group("พร้อมแล้ว รอเชื่อมบัญชี", "forecast", [["LINE OA", "ระบบตอบแชตพร้อม รอบัญชี LINE ของทีม"]])]),
+    group("ตัวอย่างกดได้ ใช้ข้อมูลสมมติ (ยังไม่ทำงานจริง)", "forecast",
+      (typeof DEMO_LIST !== "undefined" ? DEMO_LIST : []).map(([plan, title, , href]) => [el("a", { href }, title), `แผน ${plan}`])),
     group("ยังไม่มีในต้นแบบนี้", "risk", [
-      ["Login / สมาชิก และเก็บข้อมูลข้ามเครื่อง"], ["เชื่อมบัญชีหรือพอร์ตจริง"], ["ราคาหุ้นสด"],
-      ["แจ้งเตือนทางอีเมลหรือ LINE", "ต้องขอความยินยอมตาม PDPA ก่อน"],
+      ["Login / สมาชิกจริง และเก็บข้อมูลข้ามเครื่อง", "มีแค่ตัวอย่าง"], ["เชื่อมบัญชีหรือพอร์ตจริง", "มีแค่ตัวอย่างพอร์ตสมมติ"], ["ราคาหุ้นสด"],
+      ["แจ้งเตือนทางอีเมลหรือ LINE จริง", "มีแค่ตัวอย่างหน้าตั้งค่า ต้องขอความยินยอมตาม PDPA ก่อน"],
       ["ราคาเป้าหมายและคำแนะนำซื้อขายของนักวิเคราะห์", "รอสิทธิ์จาก Trinity"]]),
     nextButton("#/", "กลับไปลองใช้ →"));
 }
@@ -874,6 +880,7 @@ function route() {
     practice: () => parts[1] ? practicePage(parts[1]) : practiceList(),
     status: statusPage,
     vision: visionPage,
+    demo: () => (typeof DEMO_PAGES !== "undefined" && DEMO_PAGES[parts[1]] ? DEMO_PAGES[parts[1]]() : visionPage()),
   };
   (pages[parts[0]] || home)();
 }
