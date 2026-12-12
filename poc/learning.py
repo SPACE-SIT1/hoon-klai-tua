@@ -13,6 +13,10 @@ def lessons():
     return _load("lessons.json")
 
 
+def fees():
+    return _load("fees.json")
+
+
 def flashcards():
     return _load("flashcards.json")
 

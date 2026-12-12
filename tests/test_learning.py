@@ -19,6 +19,13 @@ class LearningTest(unittest.TestCase):
             self.assertTrue({"id", "term", "meaning", "lesson"} <= card.keys())
             self.assertIn(card["lesson"], lesson_ids)
 
+    def test_fees_have_official_source_and_sane_rates(self):
+        fees = learning.fees()
+        self.assertTrue(fees["source"].startswith("https://www.trinitythai.com/"))
+        self.assertEqual(fees["minFeePerDay"], 50)
+        self.assertEqual(fees["boardLot"], 100)
+        self.assertEqual({c["ratePct"] for c in fees["channels"]}, {0.207, 0.157, 0.257})
+
     def test_public_quiz_hides_answers(self):
         quiz = learning.quiz_public()
         self.assertEqual(len(quiz), 6)
