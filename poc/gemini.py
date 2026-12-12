@@ -2,6 +2,7 @@
 import json
 import logging
 import os
+import time
 from urllib.error import HTTPError
 from urllib.request import Request, urlopen
 
@@ -13,10 +14,23 @@ DEFAULT_MODEL = "gemini-3.8-flash"
 EMBED_MODEL = "gemini-embedding-001"
 EMBED_DIMENSIONS = 768
 TIMEOUT = 20
+# Free-tier limits are per minute, so waiting about a minute is usually enough.
+QUOTA_WAITS = (30, 60, 60, 90, 120)
 
 
 class QuotaError(OSError):
     """Gemini answered HTTP 429: the free-tier quota is used up for now."""
+
+
+def with_retry(call, *args, waits=QUOTA_WAITS, sleep=time.sleep):
+    """Run call(*args); on QuotaError wait and try again, then give up with QuotaError."""
+    for wait in waits:
+        try:
+            return call(*args)
+        except QuotaError:
+            print(f"Gemini quota เต็มชั่วคราว รอ {wait} วินาทีแล้วลองใหม่...", flush=True)
+            sleep(wait)
+    return call(*args)
 
 
 def _key():
