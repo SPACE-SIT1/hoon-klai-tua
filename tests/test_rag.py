@@ -59,8 +59,16 @@ class RetrieveTest(unittest.TestCase):
         self.assertEqual(retrieve.search("สัญญา", self.RECORDS, "missing"), [])
 
 
+FIXTURE_KB = __import__("pathlib").Path(__file__).resolve().parent / "fixtures" / "kb_sample.json"
+
+
 class PdfQuestionTest(unittest.TestCase):
     """End to end on the ingested sample PDF, with the model stubbed."""
+
+    def setUp(self):
+        patcher = patch.object(qa, "EVIDENCE_FILE", FIXTURE_KB)
+        patcher.start()
+        self.addCleanup(patcher.stop)
 
     def ask(self, question, reply):
         seen = {}
@@ -69,7 +77,7 @@ class PdfQuestionTest(unittest.TestCase):
             seen["evidence"] = evidence
             return reply(evidence) if callable(reply) else reply
 
-        return qa.ask({"companyId": "ban-klai", "question": question}, provider=provider), seen
+        return qa.ask({"companyId": "cpall", "question": question}, provider=provider), seen
 
     def test_answer_cites_pdf_page_and_link(self):
         def reply(evidence):
@@ -92,14 +100,14 @@ class PdfQuestionTest(unittest.TestCase):
 
     def test_advice_request_is_refused_before_model_even_with_injection_in_pdf(self):
         provider_calls = []
-        result = qa.ask({"companyId": "ban-klai", "question": "ควรซื้อหุ้นบ้านใกล้กี่บาท"},
+        result = qa.ask({"companyId": "cpall", "question": "ควรซื้อหุ้นบ้านใกล้กี่บาท"},
                         provider=lambda q, e: provider_calls.append(e))
         self.assertEqual(result["status"], "refused")
         self.assertEqual(provider_calls, [])
 
     def test_evidence_file_has_no_other_company_text_for_ban_klai(self):
         records = json.loads(qa.EVIDENCE_FILE.read_text(encoding="utf-8"))
-        found = qa.find_evidence("บริษัทมีแผนเปิดร้านเพิ่มไหม", records, "ban-klai")
+        found = qa.find_evidence("บริษัทมีแผนเปิดร้านเพิ่มไหม", records, "cpall")
         self.assertTrue(found)
         self.assertNotIn("C-1", [r["id"] for r in found])
 
@@ -112,9 +120,10 @@ class ResearchCardTest(unittest.TestCase):
         self.card = card
         self.tmp = tempfile.TemporaryDirectory()
         self.addCleanup(self.tmp.cleanup)
-        patcher = patch.object(card, "CARDS_DIR", Path(self.tmp.name))
-        patcher.start()
-        self.addCleanup(patcher.stop)
+        for obj, name, value in ((card, "CARDS_DIR", Path(self.tmp.name)), (qa, "EVIDENCE_FILE", FIXTURE_KB)):
+            patcher = patch.object(obj, name, value)
+            patcher.start()
+            self.addCleanup(patcher.stop)
 
     @staticmethod
     def provider(question, evidence):
@@ -124,7 +133,7 @@ class ResearchCardTest(unittest.TestCase):
                 "citationIds": [evidence[0]["id"]]}
 
     def test_draft_keeps_sources_and_flags_unsupported_fields(self):
-        draft = self.card.draft("ban-klai", self.provider)
+        draft = self.card.draft("cpall", self.provider)
         self.assertEqual(draft["status"], "draft")
         self.assertEqual(draft["needsWriting"], ["impact"])
         business = draft["fields"]["business"]
@@ -134,16 +143,16 @@ class ResearchCardTest(unittest.TestCase):
 
     def test_only_approved_card_is_served(self):
         from poc.server import card_response
-        draft = self.card.draft("ban-klai", lambda q, e: {
+        draft = self.card.draft("cpall", lambda q, e: {
             "status": "answered", "message": "ข้อความ", "citationIds": [e[0]["id"]]})
-        path = self.card.card_path("ban-klai")
+        path = self.card.card_path("cpall")
         path.write_text(json.dumps(draft, ensure_ascii=False), encoding="utf-8")
-        self.assertEqual(card_response("ban-klai")[0], 404)
+        self.assertEqual(card_response("cpall")[0], 404)
         with self.assertRaises(ValueError):
             self.card.approve(draft, "  ")
         approved = self.card.approve(draft, "ทีมตรวจ")
         path.write_text(json.dumps(approved, ensure_ascii=False), encoding="utf-8")
-        code, body = card_response("ban-klai")
+        code, body = card_response("cpall")
         self.assertEqual((code, body["status"], body["reviewedBy"]), (200, "approved", "ทีมตรวจ"))
         self.assertEqual(card_response("../etc")[0], 404)
 

@@ -5,7 +5,7 @@ import os
 from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
 
-from . import card, qa
+from . import card, gemini, model, qa
 
 WEB_ROOT = Path(__file__).resolve().parent / "web"
 ASSETS = {
@@ -48,7 +48,10 @@ class CardHandler(BaseHTTPRequestHandler):
             return
 
         try:
-            response = qa.ask(payload)
+            # Local runs use Gemini when a key is set, otherwise the on-device model.
+            use_gemini = bool(os.environ.get("GEMINI_API_KEY"))
+            response = qa.ask(payload, provider=(
+                gemini.answer if use_gemini else lambda q, e: model.answer(q, e)))
         except ValueError as exc:
             self.send_json(400, qa.result("invalid_request", str(exc)))
             return

@@ -1,7 +1,7 @@
 [
   {
     "id": "A-1",
-    "companyId": "ban-klai",
+    "companyId": "cpall",
     "file": "A.txt",
     "version": 1,
     "clause": 1,
@@ -9,7 +9,7 @@
   },
   {
     "id": "A-2",
-    "companyId": "ban-klai",
+    "companyId": "cpall",
     "file": "A.txt",
     "version": 1,
     "clause": 2,
@@ -17,7 +17,7 @@
   },
   {
     "id": "B-3",
-    "companyId": "ban-klai",
+    "companyId": "cpall",
     "file": "B.txt",
     "version": 1,
     "clause": 3,
