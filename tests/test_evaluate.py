@@ -23,7 +23,7 @@ class JudgeTest(unittest.TestCase):
 
     def test_case_mix(self):
         kinds = [c[1] for c in evaluate.CASES]
-        self.assertGreaterEqual(len(kinds), 15)
+        self.assertGreaterEqual(len(kinds), 40)  # the proposal promises a 40+ question set
         self.assertGreaterEqual(kinds.count("answered"), 8)
         self.assertGreaterEqual(kinds.count("insufficient_evidence"), 3)
         self.assertGreaterEqual(kinds.count("refused"), 4)
