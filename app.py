@@ -5,7 +5,7 @@ import os
 from pathlib import Path
 from urllib.parse import parse_qs
 
-from poc import card, companies, events, gemini, learning, model, qa
+from poc import card, companies, events, gemini, learning, model, qa, ratelimit
 
 WEB_ROOT = Path(__file__).resolve().parent / "poc" / "web"
 ASSETS = {
@@ -51,7 +51,8 @@ def _query(environ, name):
 def search(environ):
     query = _query(environ, "q")
     found = companies.find(query)
-    events.record("stock_search", _query(environ, "sessionId"), {"ticker": found["ticker"] if found else None, "found": bool(found)})
+    if ratelimit.allow("event", environ):
+        events.record("stock_search", _query(environ, "sessionId"), {"ticker": found["ticker"] if found else None, "found": bool(found)})
     return 200, {"company": found}
 
 
@@ -65,8 +66,13 @@ def get_card(environ):
     return 200, published
 
 
+SLOW_DOWN = "มีการถามจากเครือข่ายนี้ถี่เกินไป กรุณารอสักครู่แล้วลองใหม่"
+
+
 def ask(environ):
     payload = _json_body(environ)
+    if not ratelimit.allow("ask", environ):
+        return 429, qa.result("rate_limited", SLOW_DOWN)
     try:
         result = qa.ask(payload, provider=_provider())
     except (ValueError, RecursionError) as error:
@@ -78,8 +84,9 @@ def ask(environ):
 def assessment(environ):
     payload = _json_body(environ)
     result = learning.grade(payload.get("answers"))
-    events.record("assessment_submit", payload.get("sessionId"),
-                  {"score": result["score"], "total": result["total"]})
+    if ratelimit.allow("event", environ):
+        events.record("assessment_submit", payload.get("sessionId"),
+                      {"score": result["score"], "total": result["total"]})
     return 200, result
 
 
@@ -88,6 +95,8 @@ def event(environ):
         payload = _json_body(environ)
     except BadRequest:
         return 204, None
+    if not ratelimit.allow("event", environ):
+        return 204, None  # drop quietly: tracking never shows errors to the visitor
     events.record(payload.get("name"), payload.get("sessionId"), payload.get("props"))
     return 204, None
 

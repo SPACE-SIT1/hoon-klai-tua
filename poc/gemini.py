@@ -102,7 +102,7 @@ ANSWER_INSTRUCTIONS = (
 )
 
 
-# Query embed (5 s) + answer budget (20 s) + event log (2 s) stays under Vercel's 30 s.
+# Rate check (1.5 s) + query embed (5 s) + answer budget (20 s) + event log (2 s) stays under Vercel's 30 s.
 ANSWER_BUDGET = 20
 ANSWER_TIMEOUT = 10  # free-tier calls sometimes stall; a fresh try usually returns in seconds
 
