@@ -46,7 +46,7 @@ class GeminiTest(unittest.TestCase):
         with patch.dict("os.environ", ENV), patch("poc.gemini.urlopen", fake):
             self.assertEqual(gemini.answer("q", [{"id": "x", "text": "t"}]), out)
         request, timeout = fake.calls[0]
-        self.assertEqual(timeout, 20)
+        self.assertLessEqual(timeout, 10)
         self.assertIn("/models/gemini-answer-test:generateContent", request.full_url)
         self.assertEqual(request.get_header("X-goog-api-key"), "test-key")
         body = json.loads(request.data)
@@ -93,3 +93,35 @@ class AnswerPromptTest(unittest.TestCase):
         self.assertNotIn("No guesses about revenue", system)  # old mock-company rule blocked real revenue questions
         self.assertIn("บริษัทฯ", system)  # documents call CPALL "บริษัทฯ"
         self.assertIn("analyst", system)
+
+
+class AnswerRetryTest(unittest.TestCase):
+    def test_stalled_answer_is_retried_once_within_budget(self):
+        import socket
+        out = {"status": "answered", "message": "m", "citationIds": ["x"]}
+        good = fake_urlopen({"candidates": [{"content": {"parts": [{"text": json.dumps(out)}]}}]})
+        timeouts = []
+
+        def flaky(request, timeout):
+            timeouts.append(timeout)
+            if len(timeouts) == 1:
+                raise socket.timeout("timed out")
+            return good(request, timeout)
+        with patch.dict("os.environ", ENV), patch("poc.gemini.urlopen", flaky):
+            self.assertEqual(gemini.answer("q", [{"id": "x", "text": "t"}]), out)
+        self.assertEqual(len(timeouts), 2)
+        # query embedding (5 s) + two answer tries must stay under Vercel's 30 s
+        self.assertLessEqual(gemini.QUERY_EMBED_TIMEOUT + sum(timeouts), 26)
+
+    def test_overloaded_503_is_retried_once(self):
+        calls = []
+        out = {"status": "answered", "message": "m", "citationIds": ["x"]}
+        good = fake_urlopen({"candidates": [{"content": {"parts": [{"text": json.dumps(out)}]}}]})
+
+        def busy(request, timeout):
+            calls.append(1)
+            if len(calls) == 1:
+                raise HTTPError(request.full_url, 503, "Unavailable", {}, None)
+            return good(request, timeout)
+        with patch.dict("os.environ", ENV), patch("poc.gemini.urlopen", busy):
+            self.assertEqual(gemini.answer("q", [{"id": "x", "text": "t"}]), out)

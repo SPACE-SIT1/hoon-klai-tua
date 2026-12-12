@@ -101,14 +101,23 @@ ANSWER_INSTRUCTIONS = (
 )
 
 
+ANSWER_TIMEOUT = 10  # free-tier calls sometimes stall; a fresh try usually returns in seconds
+
+
 def answer(question, evidence):
-    return generate_json(
-        ANSWER_INSTRUCTIONS,
-        json.dumps({"question": question, "evidence": evidence}, ensure_ascii=False),
-        max_tokens=2048,
-        thinking="minimal",
-        model=os.environ.get("HOON_GEMINI_ANSWER_MODEL") or ANSWER_MODEL,
-    )
+    payload = json.dumps({"question": question, "evidence": evidence}, ensure_ascii=False)
+    model = os.environ.get("HOON_GEMINI_ANSWER_MODEL") or ANSWER_MODEL
+    for attempt in (1, 2):
+        try:
+            return generate_json(ANSWER_INSTRUCTIONS, payload, max_tokens=2048, timeout=ANSWER_TIMEOUT,
+                                 thinking="minimal", model=model)
+        except (socket.timeout, TimeoutError):
+            if attempt == 2:
+                raise
+        except HTTPError as error:
+            if error.code != 503 or attempt == 2:
+                raise
+        LOGGER.warning("Gemini answer attempt %s failed, trying once more", attempt)
 
 
 def embed(texts, task):
