@@ -56,7 +56,7 @@ class RouterTest(unittest.TestCase):
     def test_app_js_has_vision_mockups(self):
         text = call("GET", "/app.js")[1].decode("utf-8")
         self.assertIn("vision:", text)
-        self.assertIn("ภาพตัวอย่าง · ยังไม่ทำงานจริง", text)
+        self.assertIn("ใช้ได้จริงแล้ว", text)
         self.assertIn('href="#/vision"', call("GET", "/")[1].decode("utf-8"))
 
     def test_ask_without_ai_is_503_but_other_steps_work(self):

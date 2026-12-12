@@ -232,7 +232,7 @@ function watchButton(companyId, ticker) {
   const btn = el("button", { type: "button", class: "secondary" });
   const paint = () => {
     const on = readWatch().includes(companyId);
-    btn.textContent = on ? `★ กำลังติดตาม ${ticker}` : `☆ ติดตาม ${ticker} ไว้ในพื้นที่ของฉัน`;
+    btn.textContent = on ? `★ ติดตาม ${ticker} อยู่` : `☆ ติดตาม ${ticker}`;
     btn.setAttribute("aria-pressed", on ? "true" : "false");
   };
   btn.addEventListener("click", () => {
@@ -748,7 +748,7 @@ async function servicesPage() {
     el("p", { class: "note" }, "หุ้นใกล้ตัวไม่เก็บชื่อ เบอร์โทร หรือข้อมูลส่วนตัวของคุณ"),
     el("p", {}, "ยังไม่เคยเปิดบัญชี? ", el("a", { href: "#/start" }, "ดูขั้นตอนทีละข้อก่อน →"),
       " · ", el("a", { href: "#/budget" }, "ลองคำนวณงบและค่าธรรมเนียม →")),
-    el("p", {}, "อยากเห็นว่าหุ้นใกล้ตัวจะช่วยเริ่มลงทุนอย่างไรในอนาคต? ", el("a", { href: "#/vision" }, "ดูภาพตัวอย่างฟีเจอร์ถัดไป →")));
+    el("p", {}, "ดูเครื่องมืออื่นที่ช่วยเริ่มต้น เช่น Flashcard และพื้นที่ของฉัน ", el("a", { href: "#/vision" }, "ฟีเจอร์ทั้งหมด →")));
 }
 
 async function statsPage() {
@@ -781,14 +781,7 @@ async function statsPage() {
   load();
 }
 
-// ---------- ภาพตัวอย่างฟีเจอร์ในอนาคต (ไม่มี backend, ปุ่มกดไม่ได้) ----------
-function mock(title, phase, why, ...screen) {
-  return el("article", { class: "mock" },
-    el("p", { class: "mock-flag" }, `ภาพตัวอย่าง · ยังไม่ทำงานจริง · แผน ${phase}`),
-    el("h3", {}, title), el("p", { class: "note" }, why),
-    el("div", { class: "mock-screen", "aria-label": `ภาพจำลองหน้าจอ ${title}` }, ...screen));
-}
-
+// ---------- ฟีเจอร์ทั้งหมด (#/vision) ----------
 function real(title, why, href, label) {
   return el("article", { class: "mock live" },
     el("p", { class: "live-flag" }, "ใช้ได้จริงแล้ว"),
@@ -796,12 +789,8 @@ function real(title, why, href, label) {
     el("div", { class: "actions" }, el("a", { class: "button", href }, label)));
 }
 
-function fakeButton(label) {
-  return el("span", { class: "button secondary fake", "aria-disabled": "true", title: "ภาพตัวอย่าง กดไม่ได้" }, label);
-}
-
 function visionPage() {
-  page("หุ้นใกล้ตัวในอนาคต", "ภาพตัวอย่างของฟีเจอร์ในแผนพัฒนา ยังไม่ทำงานจริงและปุ่มในภาพกดไม่ได้ ตัวเลขในภาพเป็นตัวอย่างเท่านั้น ไม่ใช่คำแนะนำการลงทุน",
+  page("ฟีเจอร์ทั้งหมดของหุ้นใกล้ตัว", "ทุกฟีเจอร์ในหน้านี้กดใช้ได้จริง ไม่ต้องสมัครสมาชิก ข้อมูลส่วนตัวเก็บไว้ในเบราว์เซอร์ของคุณเท่านั้น ไม่ใช่คำแนะนำการลงทุน",
     el("h2", {}, "Understand · เข้าใจหุ้นก่อนลงทุน"),
     real("Flashcard ทบทวนศัพท์", "ทบทวนคำที่เจอในการ์ดและโจทย์ฝึกคิด จำความคืบหน้าไว้ในเบราว์เซอร์นี้", "#/flashcards", "เปิด Flashcard →"),
     el("h2", {}, "Start Small · เริ่มตามความพร้อม"),
@@ -811,33 +800,48 @@ function visionPage() {
     real("My Workspace + Investment Journal", "ติดตามหุ้นที่ศึกษาและเก็บคำตอบฝึกคิดไว้ทบทวนข้ามวัน ไม่ต้องสมัครสมาชิก ข้อมูลอยู่ในเบราว์เซอร์นี้", "#/workspace", "เปิดพื้นที่ของฉัน →"),
     real("Research Evolution", "เทียบบทวิเคราะห์ Trinity ฉบับ พ.ค. กับ พ.ย. 2569 ว่าอะไรเปลี่ยน พร้อมเลขหน้าทั้งสองฉบับ", "#/evolution", "ดูว่าอะไรเปลี่ยน →"),
     real("มีอะไรใหม่ตั้งแต่ครั้งก่อน", "หน้าแรกบอกว่ามีบทวิเคราะห์ โจทย์ หรือบทเรียนอะไรใหม่ตั้งแต่ครั้งก่อนที่คุณเข้ามา ไม่ต้องให้อีเมลหรือเบอร์โทร", "#/", "ดูที่หน้าแรก →"),
-    el("p", {}, "ช่องทาง LINE OA ดู ", el("a", { href: "#/line" }, "ภาพจำลองบน LINE"), " · ดูว่า ", el("a", { href: "#/status" }, "อะไรใช้ได้จริงตอนนี้")),
-    nextButton("#/practice", "กลับไปลองของจริง: ฝึกคิด →"));
+    real("หุ้นใกล้ตัวบน LINE", "ถามเรื่อง CPALL ใน LINE ได้เหมือนบนเว็บ ใช้ Research Engine ตัวเดียวกัน", "#/line", "ดู LINE →"),
+    el("p", {}, "ดูสรุปว่า ", el("a", { href: "#/status" }, "อะไรใช้ได้จริง และอะไรยังไม่มี")),
+    nextButton("#/practice", "ลองฝึกคิด →"));
 }
 
-function statusPage() {
+async function statusPage() {
   const group = (title, cls, rows) => el("div", { class: `box ${cls}` }, el("h3", {}, title),
     el("ul", {}, rows.map(([name, note]) => el("li", {}, el("strong", {}, name), note ? ` — ${note}` : ""))));
-  page("อะไรใช้ได้จริง อะไรเป็นภาพตัวอย่าง", "ต้นแบบนี้ทดสอบแกนหลักของหุ้นใกล้ตัวกับหุ้นตัวอย่าง CPALL บริษัทเดียว",
+  const lineInfo = (await getJSON("/api/line")).body || {};
+  page("อะไรใช้ได้จริง อะไรยังไม่มี", "ต้นแบบนี้ทดสอบหุ้นใกล้ตัวกับหุ้นตัวอย่าง CPALL บริษัทเดียว",
     group("ใช้ได้จริงบนเว็บนี้", "actual", [
       ["ค้นหุ้นจากแบรนด์", "เช่น 7-Eleven → CPALL"],
       ["Research Card CPALL", "จาก One Report และบทวิเคราะห์ Trinity พร้อมเลขหน้า"],
       ["ถาม AI", "ตอบจากเอกสารพร้อมที่มา ไม่แนะนำซื้อขาย"],
-      ["ฝึกคิด / Think & Compare", "โจทย์ 1 ข้อ เฉลยเป็นสรุปของทีม ยังไม่ผ่านนักวิเคราะห์"],
-      ["บทเรียน แบบทดสอบ และหน้าบริการ Trinity", "ลิงก์ไปช่องทางทางการ ไม่สร้างธุรกรรมจริง"],
+      ["ฝึกคิด / Think & Compare", "โจทย์ 3 ข้อ เฉลยเป็นสรุปของทีม ยังไม่ผ่านนักวิเคราะห์"],
+      ["บทเรียน แบบทดสอบ Flashcard", "ความคืบหน้าเก็บในเบราว์เซอร์นี้"],
+      ["พื้นที่ของฉัน (ติดตามหุ้น + บันทึกฝึกคิด)", "เก็บในเบราว์เซอร์นี้ ไม่ต้องสมัครสมาชิก"],
+      ["Research Evolution", "เทียบบทวิเคราะห์ Trinity พ.ค. กับ พ.ย. 2569"],
+      ["Budget Explorer", "ผู้ใช้กรอกราคาเอง ค่าธรรมเนียมตามที่ Trinity ประกาศ"],
+      ["ขั้นตอนเปิดบัญชี + ติดต่อเจ้าหน้าที่", "พาไปเว็บทางการของ Trinity ไม่ได้เปิดบัญชีแทน"],
+      ["มีอะไรใหม่ตั้งแต่ครั้งก่อน", "แสดงที่หน้าแรก ไม่ส่งแจ้งเตือน"],
+      ...(lineInfo.ready ? [["LINE OA", "ถามได้ใน LINE ใช้ Research Engine เดียวกับเว็บ"]] : []),
       ["สถิติการใช้งาน", "ไม่ระบุตัวตน"]]),
-    group("ภาพตัวอย่าง (ยังไม่ทำงานจริง)", "forecast", [
-      ["LINE OA", "ภาพจำลองแชต ยังไม่เชื่อม LINE"],
-      ["Flashcard, Budget Explorer, แนะนำการเปิดบัญชี, Workspace/Journal, Research Evolution, แจ้งเตือน",
-        "ดูที่หน้า หุ้นใกล้ตัวในอนาคต (#/vision)"]]),
+    ...(lineInfo.ready ? [] : [group("พร้อมแล้ว รอเชื่อมบัญชี", "forecast", [["LINE OA", "ระบบตอบแชตพร้อม รอบัญชี LINE ของทีม"]])]),
     group("ยังไม่มีในต้นแบบนี้", "risk", [
-      ["Login / สมาชิก, เก็บคำตอบข้ามวัน"], ["เชื่อมบัญชีหรือพอร์ตจริง"], ["แจ้งเตือน"],
+      ["Login / สมาชิก และเก็บข้อมูลข้ามเครื่อง"], ["เชื่อมบัญชีหรือพอร์ตจริง"], ["ราคาหุ้นสด"],
+      ["แจ้งเตือนทางอีเมลหรือ LINE", "ต้องขอความยินยอมตาม PDPA ก่อน"],
       ["ราคาเป้าหมายและคำแนะนำซื้อขายของนักวิเคราะห์", "รอสิทธิ์จาก Trinity"]]),
     nextButton("#/", "กลับไปลองใช้ →"));
 }
 
-function linePage() {
-  page("ภาพจำลองบน LINE OA", "ภาพตัวอย่าง (mockup) ยังไม่เชื่อม LINE จริง แสดงว่า LINE ใช้ Research Engine ตัวเดียวกับเว็บ",
+async function linePage() {
+  const info = (await getJSON("/api/line")).body || {};
+  const status = info.ready
+    ? el("div", { class: "panel" }, el("p", { class: "live-flag" }, "ใช้ได้จริงแล้ว"),
+        el("p", {}, "ถามเรื่อง CPALL ใน LINE ได้เลย ใช้ Research Engine ตัวเดียวกับเว็บ ตอบพร้อมเลขหน้า และไม่แนะนำซื้อขาย"),
+        info.addUrl ? el("div", { class: "actions" }, el("a", { class: "button", href: info.addUrl, target: "_blank", rel: "noopener noreferrer" }, "เพิ่มเพื่อน LINE หุ้นใกล้ตัว ↗")) : null)
+    : el("div", { class: "panel" }, el("p", { class: "mock-flag" }, "กำลังเปิดใช้"),
+        el("p", {}, "ระบบตอบแชต LINE พร้อมแล้ว รอเชื่อมบัญชี LINE Official Account ของทีม"));
+  page("หุ้นใกล้ตัวบน LINE", "ถามใน LINE ได้เหมือนบนเว็บ คำถามส่งไปให้ AI ตอบจากรายงาน ระบบไม่เก็บข้อความแชต",
+    status,
+    el("p", { class: "note" }, "ตัวอย่างหน้าตาแชต:"),
     el("div", { class: "phone", role: "img", "aria-label": "ภาพจำลองแชต LINE ระหว่างผู้ใช้กับหุ้นใกล้ตัว" },
       el("p", { class: "oa" }, "หุ้นใกล้ตัว × Trinity"),
       el("p", { class: "bubble me" }, "7-Eleven เป็นของบริษัทอะไร"),
