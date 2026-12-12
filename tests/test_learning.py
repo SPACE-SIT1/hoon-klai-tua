@@ -6,7 +6,7 @@ from poc import learning
 class LearningTest(unittest.TestCase):
     def test_lessons_have_fields(self):
         lessons = learning.lessons()
-        self.assertEqual(len(lessons), 4)
+        self.assertEqual(len(lessons), 6)
         for lesson in lessons:
             self.assertTrue({"id", "title", "body", "terms", "cardField"} <= lesson.keys())
 

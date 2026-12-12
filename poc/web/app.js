@@ -307,7 +307,9 @@ async function practicePage(id) {
         el("div", { class: "panel" }, el("h2", {}, "เหตุผลจากบทวิเคราะห์ Trinity"), reviewNote,
           el("ul", { class: "items" }, ex.analyst.map(a => el("li", {},
             a.missed ? el("span", { class: "badge missed" }, "จุดที่คนมักมองข้าม") : null, " ", a.point, " ",
-            citeLink({ url: a.url, page: a.page, title: "บทวิเคราะห์ Trinity" })))))),
+            citeLink({ url: a.url, page: a.page, title: "บทวิเคราะห์ Trinity" }),
+            a.missed && typeof a.lesson === "string" && /^[a-z0-9-]+$/.test(a.lesson)
+              ? [" ", el("a", { href: `#/learn/${a.lesson}` }, "บทเรียนสั้นเรื่องนี้ →")] : null))))),
       rubric, edit,
       done && Array.isArray(ex.check) && ex.check.length && !state.post
         ? checkPanel(ex, "post", r => { state.post = r; savePractice(id, state); render(); })
