@@ -182,6 +182,11 @@ function askPage() {
       body.citations && body.citations.length
         ? el("p", { class: "note" }, "ที่มา: ", el("span", { class: "cites" }, body.citations.map(citeLink)))
         : null,
+      body.status === "refused" && Array.isArray(body.next) && body.next.length
+        ? el("div", { class: "actions" }, body.next
+          .filter(n => typeof n.url === "string" && n.url.startsWith("#/"))
+          .map(n => el("a", { class: "button secondary", href: n.url }, n.title)))
+        : null,
       el("p", { class: "note" }, "คำตอบสร้างโดย AI จากเอกสารที่อ้างอิง โปรดเปิดดูต้นฉบับ ไม่ใช่คำแนะนำการลงทุน")));
   }
   page("ถาม AI จากรายงาน CPALL",
