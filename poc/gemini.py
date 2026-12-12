@@ -101,21 +101,24 @@ ANSWER_INSTRUCTIONS = (
 )
 
 
+# Query embed (5 s) + answer budget (20 s) + event log (2 s) stays under Vercel's 30 s.
+ANSWER_BUDGET = 20
 ANSWER_TIMEOUT = 10  # free-tier calls sometimes stall; a fresh try usually returns in seconds
 
 
 def answer(question, evidence):
     payload = json.dumps({"question": question, "evidence": evidence}, ensure_ascii=False)
     model = os.environ.get("HOON_GEMINI_ANSWER_MODEL") or ANSWER_MODEL
+    started = time.monotonic()
     for attempt in (1, 2):
         try:
             return generate_json(ANSWER_INSTRUCTIONS, payload, max_tokens=2048, timeout=ANSWER_TIMEOUT,
                                  thinking="minimal", model=model)
         except (socket.timeout, TimeoutError):
-            if attempt == 2:
+            if attempt == 2 or time.monotonic() - started > ANSWER_BUDGET - ANSWER_TIMEOUT:
                 raise
         except HTTPError as error:
-            if error.code != 503 or attempt == 2:
+            if error.code != 503 or attempt == 2 or time.monotonic() - started > ANSWER_BUDGET - ANSWER_TIMEOUT:
                 raise
         LOGGER.warning("Gemini answer attempt %s failed, trying once more", attempt)
 

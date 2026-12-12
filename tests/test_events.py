@@ -28,7 +28,7 @@ class EventsTest(unittest.TestCase):
         request = urlopen.call_args.args[0]
         self.assertEqual(request.full_url, "https://x.supabase.co/rest/v1/events")
         self.assertEqual(request.get_header("Apikey"), "sb_secret_test")
-        self.assertEqual(urlopen.call_args.kwargs["timeout"], 3)
+        self.assertLessEqual(urlopen.call_args.kwargs["timeout"], 2)
         row = json.loads(request.data)
         self.assertEqual(row, {"name": "ai_question", "session_id": SID,
                                "props": {"status": "answered"}, "env": "production"})

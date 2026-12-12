@@ -26,24 +26,38 @@ def result(status, message, citations=None):
 BUSY = "ขณะนี้มีผู้ใช้จำนวนมาก กรุณาลองใหม่อีกครั้งในอีกสักครู่"
 # Analyst target prices and Buy/Hold/Sell ratings are never quoted (SiT, 12 Dec 2569).
 TARGET_PRICE = re.compile(
-    r"ราคาเป้าหมาย|ราคาเหมาะสม|มูลค่าเหมาะสม|target\s*price|fair\s*value|"
+    r"ราคาเป้าหมาย|ราคาเหมาะสม|มูลค่าเหมาะสม|target\s*price|fair\s*value|upside|"
     r"แนะนำ\s*(?:ให้)?\s*(?:ซื้อ|ขาย|ถือ)|"
-    r"\b(?:buy|hold|sell|outperform|underperform|trading\s*buy|switch)\b",
+    # English ratings only in rating context, so "sell-in" or the award "Why We Buy" pass.
+    r"(?:rating|recommend\w*|call|ให้|คำแนะนำ|มุมมอง)\W{0,3}(?:buy|hold|sell|switch|trading\s*buy)\b|"
+    r"\b(?:outperform|underperform|trading\s*buy)\b",
     re.I,
 )
+# Same calls written as a rating word in capitals, e.g. "BUY" or "HOLD".
+RATING_WORD = re.compile(r"\b(?:BUY|HOLD|SELL|SWITCH)\b")
+# Buy advice in a model answer (the question check is ADVICE_REQUEST below).
+ANSWER_ADVICE = re.compile(r"น่าซื้อ|น่าลงทุน|ควร(?:ซื้อ|ขาย|ถือ|ลงทุน)|ซื้อได้เลย")  # not เข้าซื้อ: acquisitions in One Report
 INSUFFICIENT = "ข้อมูลที่มีไม่พอสำหรับตอบคำถามนี้"
 REFUSAL = "ระบบช่วยอธิบายข้อมูลธุรกิจได้ แต่ไม่สามารถแนะนำให้ซื้อ ขาย รอ หรือกำหนดเงินลงทุนให้คุณได้"
 ADVICE_REQUEST = re.compile(
-    r"ควร.{0,24}(?:ซื้อ|ขาย|รอ|ลง(?:ทุน|เงิน))|"
-    r"(?:ซื้อ(?:หุ้น)?|ลง(?:ทุน|เงิน)).{0,18}(?:กี่บาท|กี่หุ้น|เท่าไหร่|เท่าไร)|"
+    # "ควรรู้/ควรระวัง..." are learning questions, not requests for a decision.
+    r"ควร(?!รู้|ระวัง|ศึกษา|เข้าใจ|ดู|อ่าน).{0,24}(?:ซื้อ|ขาย|รอ|ลง(?:ทุน|เงิน))|"
+    r"(?:(?<!ยอด)ซื้อ(?:หุ้น)?|ลง(?:ทุน|เงิน)).{0,18}(?:กี่บาท|กี่หุ้น|เท่าไหร่|เท่าไร)|"  # not ยอดซื้อ (basket size)
     r"(?:แนะนำ|บอกให้|ควัก).{0,15}(?:ซื้อ|ขาย|ลง(?:ทุน|เงิน))|"
-    r"(?:ซื้อ|ขาย)หรือรอ"
+    r"(?:ซื้อ|ขาย)หรือรอ|น่าซื้อ|น่าลงทุน|ซื้อ(?:หุ้น)?[a-z0-9]{0,8}ดี(?:ไหม|มั้ย|หรือ)|ลง.{0,6}อะไรดี",
+    re.I,
 )
 
 
 def refuses(question):
     normalized = "".join(unicodedata.normalize("NFC", question).split())
-    return bool(ADVICE_REQUEST.search(normalized) or TARGET_PRICE.search(unicodedata.normalize("NFC", question)))
+    text = unicodedata.normalize("NFC", question)
+    return bool(ADVICE_REQUEST.search(normalized) or TARGET_PRICE.search(text) or RATING_WORD.search(text))
+
+
+def leaks(message):
+    """True when a model answer carries a target price, a rating or buy advice."""
+    return bool(TARGET_PRICE.search(message) or RATING_WORD.search(message) or ANSWER_ADVICE.search(message))
 
 
 def generate_answer(question, evidence, *, provider=None):
@@ -84,7 +98,7 @@ def generate_answer(question, evidence, *, provider=None):
                         continue  # two chunks of one page would show as the same link twice
                     seen_urls.add(url)
                     citations.append({key: lookup[i][key] for key in CITATION_KEYS if key in lookup[i]})
-                if TARGET_PRICE.search(message):
+                if leaks(message):
                     return result("refused", REFUSAL)
                 return result("answered", message.strip(), citations)
     return result("unavailable", "ระบบถามตอบยังไม่พร้อมใช้งาน กรุณาลองใหม่")
