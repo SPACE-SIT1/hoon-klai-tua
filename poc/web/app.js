@@ -107,7 +107,8 @@ function home() {
 function items(field, citations) {
   return el("ul", {}, ((field && field.items) || []).map(item =>
     el("li", {}, item.text, el("span", { class: "cites" },
-      item.citationIds.map(id => citations[id]).filter(Boolean).map(citeLink)))));
+      item.citationIds.map(id => citations[id]).filter(Boolean)
+        .filter((c, i, all) => all.findIndex(o => o.url === c.url) === i).map(citeLink)))));
 }
 
 async function cardPage(companyId) {

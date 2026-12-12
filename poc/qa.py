@@ -77,10 +77,13 @@ def generate_answer(question, evidence, *, provider=None):
                 lookup = {item["id"]: item for item in evidence}
                 if not ids or any(i not in lookup for i in ids):
                     return result("insufficient_evidence", INSUFFICIENT)
-                citations = [
-                    {key: lookup[i][key] for key in CITATION_KEYS if key in lookup[i]}
-                    for i in dict.fromkeys(ids)
-                ]
+                citations, seen_urls = [], set()
+                for i in dict.fromkeys(ids):
+                    url = lookup[i].get("url") or i
+                    if url in seen_urls:
+                        continue  # two chunks of one page would show as the same link twice
+                    seen_urls.add(url)
+                    citations.append({key: lookup[i][key] for key in CITATION_KEYS if key in lookup[i]})
                 if TARGET_PRICE.search(message):
                     return result("refused", REFUSAL)
                 return result("answered", message.strip(), citations)
