@@ -76,7 +76,7 @@ def draft(company_id, provider=gemini.generate_json):
         if evidence:
             shown = [{"id": r["id"], "title": r.get("title"), "page": r.get("page"), "text": r["text"]}
                      for r in evidence]
-            reply = provider(SYSTEM, json.dumps({"field": field, "evidence": shown}, ensure_ascii=False))
+            reply = gemini.with_retry(provider, SYSTEM, json.dumps({"field": field, "evidence": shown}, ensure_ascii=False))
             for item in (reply or {}).get("items", []) if isinstance(reply, dict) else []:
                 text, ids = item.get("text"), item.get("citationIds")
                 if (not isinstance(text, str) or not text.strip() or not isinstance(ids, list) or not ids
