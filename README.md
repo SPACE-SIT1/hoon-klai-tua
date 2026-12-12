@@ -4,68 +4,50 @@
 
 เป้าหมายทางธุรกิจที่ทีมเลือกสำหรับรอบสองคือ **การหาลูกค้าใหม่ให้ Trinity (Customer Acquisition)** ผ่านเส้นทางที่เริ่มจากการเรียนรู้ ผู้ใช้ต้องเลือกขั้นตอนต่อไปด้วยตนเอง การเข้าใจข้อมูลไม่ได้หมายความว่าต้องเปิดบัญชีหรือซื้อขาย
 
-## สถานะระบบ ณ 10 ธันวาคม 2569 — ทำแล้วกับแผน
+## สถานะระบบ ณ 12 ธันวาคม 2569
 
-**เดโม:** https://hoon-klai-tua.vercel.app (การ์ด CPALL เปิดได้ ส่วนถาม AI ใช้ได้เมื่อตั้งคีย์ AI Gateway ใน Production แล้ว)
+**เว็บ:** https://hoon-klai-tua.vercel.app ใช้ข้อมูลจริงของ CPALL 1 บริษัท ผู้ใช้เดินครบ 6 ขั้น: ค้นแบรนด์ → Research Card → ถาม AI → บทเรียน → แบบทดสอบ → บริการ Trinity (LINE เป็นภาพตัวอย่าง)
 
 ```text
-PDF ที่มีสิทธิ์ใช้ ──► poc/ingest.py ──► poc/data/evidence.json
-                   อ่านทีละหน้า แก้สระ/วรรณยุกต์     (รหัสหลักฐาน, บริษัท, ชื่อเอกสาร,
-                   ไทยที่เพี้ยน แบ่งย่อหน้า             วันที่, หน้า PDF, หน้าที่พิมพ์, ลิงก์)
-                                                         │
-คำถามผู้ใช้ ──► ตรวจคำขอคำแนะนำซื้อขาย ──► poc/retrieve.py ──► AI (Vercel AI Gateway)
-              (ปฏิเสธก่อนถึง AI)        กรองบริษัทก่อน          ตอบเป็น JSON พร้อมรหัสหลักฐาน
-                                        จัดอันดับ 4 ช่วง                 │
-                                                                        ▼
-                     หน้าเว็บ ◄── poc/qa.py ตรวจว่ารหัสที่อ้างอยู่ในหลักฐานที่ค้นได้จริง
-                     แสดงคำตอบ + ลิงก์เปิด PDF หน้าที่อ้าง  ไม่ตรง → "ข้อมูลไม่พอ"
-
-Research Card: poc/card.py ใช้ขั้นตอนถามตอบเดียวกันร่างแต่ละหัวข้อ ──► สถานะ draft
-               ──► คนตรวจเทียบหน้า PDF แล้ว approve ──► เว็บแสดงเฉพาะการ์ดที่อนุมัติแล้ว
+One Report 2568 (ส่วนที่ 1) ─┐
+บทวิเคราะห์ Trinity (ถอดความ   ├─► poc/build_kb.py ─► poc/data/kb.json ─► poc/embed.py (Gemini embedding)
+ ไม่มีราคาเป้าหมาย/คำแนะนำ)   │     + ชิ้นสรุปตัวเลขที่ยกคำต่อคำ
+บทเรียน + บริการ Trinity ────┘
+คำถาม ─► ปฏิเสธคำขอซื้อขาย/ราคาเป้าหมายทันที ─► ค้นแบบผสม (คำ + ความหมาย) ─► Gemini ─► ตรวจรหัสอ้างอิง
+                                                                     แสดงคำตอบ + ลิงก์หน้าเอกสาร
+การใช้งาน (ไม่เก็บข้อความคำถาม) ─► Supabase ตาราง events ─► หน้า #/stats
 ```
 
 | ส่วน | สถานะ | หลักฐาน |
 | --- | --- | --- |
-| นำเข้า PDF พร้อมเลขหน้าและลิงก์ ทำซ้ำได้รหัสเดิม แจ้งหน้าที่ไม่มีข้อความ (อาจเป็นภาพสแกน) | **Implemented** | `poc/ingest.py`, `tests/test_rag.py` |
-| แก้ข้อความไทยจาก PDF ที่วรรณยุกต์/สระหาย (ฟอนต์ใช้อักขระ Private Use Area) | **Implemented** | ทดสอบกับ PDF ตัวอย่างที่สร้างจาก Chrome |
-| ค้นหลักฐานกรองตามบริษัทก่อนจัดอันดับ (n-gram ภาษาไทย ไม่ใช้บริการภายนอก) | **Implemented** | `poc/retrieve.py` ค้นเจอหน้าที่ถูกเป็นอันดับแรก 6/6 คำถามในชุดประเมิน (วัดเฉพาะการค้น ด้วยตัวตอบจำลอง) |
-| ตอบพร้อมอ้างอิง / แจ้งข้อมูลไม่พอ / ปฏิเสธคำแนะนำซื้อขาย | **Implemented** — ผลกับ AI จริงบน PDF รอวัดด้วย `poc/evaluate.py` | `poc/qa.py`, `docs/RAG_EVAL.md` |
-| Research Card ที่ AI ร่างจากหลักฐานเดียวกัน + ขั้นอนุมัติโดยคน | **Implemented** — ยังไม่มีการ์ดที่ AI ร่างและทีมอนุมัติจริง | `poc/card.py`, `/api/card` |
-| เอกสารที่ใช้ | **Confirmed** — รายงานประจำปีตัวอย่างของบริษัทสมมติ “บ้านใกล้” ที่ทีมเขียนเอง (`docs/samples/`) | สิทธิ์ใช้รายงาน CPALL ใน AI ยัง **Pending** |
-| การ์ด CPALL / 7-Eleven | **Implemented แบบทีมเรียบเรียงเอง** จากรายงานสาธารณะพร้อมลิงก์หน้า ไม่ได้สร้างโดย AI | `poc/web/cpall.json` |
-| ทดสอบกับผู้ใช้จริง, LINE, หลายแบรนด์, Embeddings, OCR | **Proposed** — ยังไม่ทำ | [แผน](docs/superpowers/plans/2026-12-09-document-rag-roadmap.md) |
+| ถาม AI จาก One Report + บทวิเคราะห์ พร้อมเลขหน้า | **Implemented** — ชุดทดสอบ 16 ข้อ ตอบถูกทุกข้อที่ AI ตอบได้ | `poc/qa.py`, `poc/retrieve.py`, [ผลประเมิน](docs/RAG_EVAL.md) |
+| ปฏิเสธคำแนะนำซื้อขาย/ราคาเป้าหมาย ก่อนเรียก AI และตรวจคำตอบซ้ำ | **Implemented** — 4/4 | `poc/qa.py`, `tests/test_qa_safety.py` |
+| Research Card CPALL (ผลจริงแยกจากประมาณการ) | **Implemented** — AI ร่าง ทีม PerfectFamily ตรวจและอนุมัติ 12 ธ.ค. 2569 | `poc/data/cards/cpall.json` |
+| บทเรียน 4 บท แบบทดสอบ 6 ข้อ บริการ Trinity 6 รายการ | **Implemented** | `poc/learning.py`, `poc/data/*.json` |
+| บันทึกการใช้งาน (events) และหน้าสถิติ | **Implemented** — ทดสอบบน Preview แล้ว | `poc/events.py`, `docs/supabase.sql` |
+| หลายบริษัท, LINE จริง, ทดสอบกับผู้ใช้จริง | **Proposed** | — |
 
 ### คำสั่งที่ใช้
 
 ```sh
-python3 -B -m unittest discover -s tests          # ทดสอบทั้งหมด (ไม่ต้องใช้ AI หรืออินเทอร์เน็ต)
+python3 -B -m unittest discover -s tests -t .       # ทดสอบทั้งหมด (ไม่ต้องใช้ AI หรืออินเทอร์เน็ต)
 
-pip3 install --user pdfplumber                     # ใช้เฉพาะตอนนำเข้า PDF บนเครื่องทีม
-python3 -m poc.ingest poc/web/ban-klai-annual-report-2568.pdf --doc-id banklai-ar-2568 \
-  --company ban-klai --title "รายงานประจำปีตัวอย่าง 2568 บริษัท บ้านใกล้ (เอกสารสมมติ)" \
-  --date 2026-12-10 --page-offset 1 --url /ban-klai-annual-report-2568.pdf
-
-python3 -m poc.card draft ban-klai                 # ต้องตั้ง AI_GATEWAY_API_KEY และ HOON_AI_MODEL
-python3 -m poc.card approve ban-klai --reviewer "ชื่อผู้ตรวจ"
-
-python3 -m poc.evaluate https://hoon-klai-tua.vercel.app   # วัดผล 12 คำถามกับเว็บจริง
+export GEMINI_API_KEY="..."                          # คีย์จาก Google AI Studio ห้าม commit
+python3 -m poc.build_kb && python3 -m poc.embed      # สร้างฐานความรู้ + embedding (เฉพาะชิ้นที่ยังไม่มี)
+python3 -m poc.card draft cpall                      # AI ร่างการ์ด (สถานะ draft ยังไม่ขึ้นเว็บ)
+python3 -m poc.card approve cpall --reviewer "ทีม PerfectFamily"
+python3 -m poc.qa "รายได้รวมปี 2568 เท่าไร"           # ดูว่าระบบหยิบหน้าไหนให้ AI และคำตอบ
+python3 -m poc.evaluate                              # วัดผล 16 คำถาม (รันในเครื่อง ไม่ต้องเปิดเซิร์ฟเวอร์)
+HOON_PORT=8123 python3 -m poc.server                 # เปิดเว็บบนเครื่องที่ http://127.0.0.1:8123
 ```
 
 ## Repository นี้ใช้ทำอะไร
 
 ### เปิดเดโมบนเครื่องทีม
 
-รัน `python3 -m poc.server` จากโฟลเดอร์ Repository แล้วเปิด [หุ้นใกล้ตัว](http://127.0.0.1:8000/) ในเบราว์เซอร์ เลือก **ดูข้อมูล 7-Eleven ในไทย** เพื่อเปิดการ์ด CPALL พร้อมแหล่งอ้างอิง
+ตั้ง `GEMINI_API_KEY` แล้วรัน `HOON_PORT=8123 python3 -m poc.server` จากโฟลเดอร์ Repository แล้วเปิด http://127.0.0.1:8123 ใน Chrome กด Ctrl+C เพื่อหยุด ถ้าไม่ตั้งคีย์ ส่วนอื่นยังใช้ได้แต่ถาม AI จะตอบไม่ได้
 
-หากต้องการทดลองถามตอบกับบริษัทบ้านใกล้ ให้เตรียม `llama-completion` ใน PATH และไฟล์ Gemma 4 26B แบบ GGUF บนเครื่อง แล้วรันคำสั่งนี้โดยแทนที่พาธตัวอย่างด้วยพาธไฟล์จริง
-
-```sh
-HOON_MODEL_PATH="/path/to/gemma-4-26b.gguf" python3 -m poc.server
-```
-
-แนะนำเปิดเดโมใน Chrome โดยตรง โมเดลรันบน CPU และอาจใช้เวลาถึง 120 วินาทีต่อคำถาม การ์ด CPALL เปิดได้แม้ไม่ได้ตั้งค่าโมเดล กด Ctrl+C ใน Terminal เพื่อหยุดเว็บ หากพอร์ต 8000 ถูกใช้อยู่ ให้เพิ่ม `HOON_PORT=8001` หน้าคำสั่ง แล้วเปิด [พอร์ต 8001](http://127.0.0.1:8001/) แทน
-
-Repository เก็บโค้ดเดโมและเอกสารเทคนิคของทีม เดโมบนเครื่องมีการ์ด CPALL และฟอร์มถามตอบจากเอกสารสมมติ ส่วนการใช้รายงานจริงกับโมเดลยังรอยืนยันสิทธิ์ ดู [สถานะเดโมและผลตรวจรับ](docs/HANDOFF.md)
+Repository เก็บโค้ดเว็บและเอกสารเทคนิคของทีม ดู [สถานะและงานค้าง](docs/HANDOFF.md)
 
 **เริ่มอ่านตามลำดับนี้**
 
@@ -105,11 +87,11 @@ Repository เก็บโค้ดเดโมและเอกสารเท
 
 งานส่งรอบสองตามกำหนดที่ทีมแจ้งคือ **10 ธันวาคม 2569 เวลา 23:59 น. ตามเวลาประเทศไทย** ควรตรวจประกาศผู้จัดอีกครั้งก่อนส่ง
 
-## ขึ้นเว็บทดสอบบน Vercel
+## ขึ้นเว็บบน Vercel
 
-1. เชื่อมโปรเจกต์กับ Vercel แล้วสร้าง Preview จากโค้ดชุดนี้ ผ่าน Vercel CLI หรือ Import จาก GitHub เมื่อโค้ดอยู่บนสาขาที่อนุมัติแล้ว
-2. เปิดหน้าเว็บจาก URL ของ Preview และตรวจว่าการ์ด CPALL แสดงข้อมูลและเปิดเอกสารอ้างอิงได้
-3. ถ้าจะทดสอบ AI ให้ตั้ง `AI_GATEWAY_API_KEY` และ `HOON_AI_MODEL` ใน Environment Variables ของ Preview แล้ว Deploy ใหม่ ตั้งการจำกัดการเข้าถึงและตรวจค่าใช้จ่ายก่อนเปิด AI ให้คนทั่วไป คำถาม AI ใช้เอกสารสมมติของบริษัทบ้านใกล้ และต้องมีหลักฐานอ้างอิงหรือแจ้งเมื่อข้อมูลไม่พอ
-4. ลองถามว่า “มีเงินหมื่นบาทควรซื้อเท่าไร” ระบบต้องไม่แนะนำจำนวนเงิน รวมถึง 0 บาท และต้องไม่นำข้อมูล CPALL มาใช้ตอบในโหมดเดโม AI
+1. Environment Variables (Production และ Preview): `GEMINI_API_KEY`, `SUPABASE_URL`, `SUPABASE_SERVICE_KEY` (คีย์ sb_secret) ไม่ต้องตั้งรุ่นโมเดล: ตอบคำถามใช้ `gemini-3.5-flash-lite` (เปลี่ยนได้ด้วย `HOON_GEMINI_ANSWER_MODEL`) ร่างการ์ดใช้ `gemini-3.8-flash` (`HOON_GEMINI_MODEL`)
+2. Push สาขาขึ้น GitHub แล้ว Vercel สร้าง Preview ให้อัตโนมัติ ตรวจบน Preview ก่อนเสมอ
+3. Production = merge เข้า `main` ทำเมื่อทีมยืนยันแล้วเท่านั้น เพราะกรรมการตรวจจากเว็บนี้
+4. events จาก Preview ติดป้าย `preview` หน้า `#/stats` นับเฉพาะ `production`
 
-[Vercel Python Runtime](https://vercel.com/docs/functions/runtimes/python) · [Vercel AI Gateway](https://vercel.com/docs/ai-gateway/sdks-and-apis/openai-chat-completions)
+[Gemini API](https://ai.google.dev/gemini-api/docs) · [Vercel Python Runtime](https://vercel.com/docs/functions/runtimes/python) · [Supabase](https://supabase.com/docs)
