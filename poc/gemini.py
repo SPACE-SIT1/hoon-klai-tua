@@ -1,0 +1,86 @@
+"""Call the Gemini API directly (Google AI Studio key in GEMINI_API_KEY)."""
+import json
+import logging
+import os
+from urllib.error import HTTPError
+from urllib.request import Request, urlopen
+
+from .model import INSTRUCTIONS, parse_response
+
+LOGGER = logging.getLogger(__name__)
+BASE = "https://generativelanguage.googleapis.com/v1beta/models"
+DEFAULT_MODEL = "gemini-3.8-flash"
+EMBED_MODEL = "gemini-embedding-001"
+EMBED_DIMENSIONS = 768
+TIMEOUT = 20
+
+
+class QuotaError(OSError):
+    """Gemini answered HTTP 429: the free-tier quota is used up for now."""
+
+
+def _key():
+    return os.environ.get("GEMINI_API_KEY") or None
+
+
+def _post(url, payload):
+    request = Request(
+        url,
+        data=json.dumps(payload, ensure_ascii=False).encode("utf-8"),
+        headers={"Content-Type": "application/json", "x-goog-api-key": _key()},
+        method="POST",
+    )
+    try:
+        with urlopen(request, timeout=TIMEOUT) as response:
+            return json.loads(response.read(4_000_001))
+    except HTTPError as error:
+        LOGGER.warning("Gemini request failed with HTTP %s", error.code)
+        if error.code == 429:
+            raise QuotaError("quota") from error
+        raise
+
+
+def generate_json(system, user, max_tokens=1024):
+    if not _key():
+        return None
+    model = os.environ.get("HOON_GEMINI_MODEL") or DEFAULT_MODEL
+    output = _post(f"{BASE}/{model}:generateContent", {
+        "systemInstruction": {"parts": [{"text": system}]},
+        "contents": [{"role": "user", "parts": [{"text": user}]}],
+        "generationConfig": {
+            "responseMimeType": "application/json",
+            "temperature": 0,
+            "maxOutputTokens": max_tokens,
+        },
+    })
+    try:
+        text = "".join(part.get("text", "") for part in output["candidates"][0]["content"]["parts"])
+    except (KeyError, IndexError, TypeError, AttributeError):
+        return None
+    try:
+        return parse_response(text)
+    except ValueError:
+        return None
+
+
+def answer(question, evidence):
+    return generate_json(
+        INSTRUCTIONS,
+        json.dumps({"question": question, "evidence": evidence}, ensure_ascii=False),
+        max_tokens=600,
+    )
+
+
+def embed(texts, task):
+    if not _key() or not texts:
+        return []
+    output = _post(f"{BASE}/{EMBED_MODEL}:batchEmbedContents", {"requests": [
+        {
+            "model": f"models/{EMBED_MODEL}",
+            "content": {"parts": [{"text": text}]},
+            "taskType": task,
+            "outputDimensionality": EMBED_DIMENSIONS,
+        }
+        for text in texts
+    ]})
+    return [item["values"] for item in output.get("embeddings", [])]

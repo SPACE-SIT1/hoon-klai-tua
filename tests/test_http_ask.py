@@ -37,24 +37,24 @@ class HostedDemoTest(unittest.TestCase):
         self.assertEqual(request("/poc/data/evidence.json")[0], "404 Not Found")
 
     def test_hosted_api_keeps_company_boundary_and_falls_back_without_gateway(self):
-        with patch.dict("os.environ", {"AI_GATEWAY_API_KEY": "", "HOON_AI_MODEL": ""}):
+        with patch.dict("os.environ", {"GEMINI_API_KEY": ""}):
             status, body = request("/api/ask", {"companyId": "ban-klai", "question": "บริษัททำอะไร"})
         self.assertEqual((status, json.loads(body)["status"]), ("503 Service Unavailable", "unavailable"))
-        with patch("poc.hosted.answer") as answer:
+        with patch("poc.gemini.answer") as answer:
             status, _ = request("/api/ask", {"companyId": "CPALL", "question": "บริษัททำอะไร"})
             self.assertEqual(status, "400 Bad Request")
             answer.assert_not_called()
 
     def test_gateway_receives_only_approved_synthetic_evidence(self):
-        output = {"choices": [{"message": {"content": json.dumps({
+        output = {"candidates": [{"content": {"parts": [{"text": json.dumps({
             "status": "answered", "message": "กระทบช่องทางขายหลัก", "citationIds": ["A-2"],
-        })}}]}
-        with patch.dict("os.environ", {"AI_GATEWAY_API_KEY": "test", "HOON_AI_MODEL": "test/model"}):
-            with patch("poc.hosted.urlopen") as urlopen:
+        })}]}}]}
+        with patch.dict("os.environ", {"GEMINI_API_KEY": "test", "HOON_GEMINI_MODEL": "test-model"}):
+            with patch("poc.gemini.urlopen") as urlopen:
                 urlopen.return_value.__enter__.return_value.read.return_value = json.dumps(output).encode()
                 status, body = request("/api/ask", {"companyId": "ban-klai", "question": "ผลต่อธุรกิจคืออะไร"})
         self.assertEqual(status, "200 OK")
         self.assertEqual(json.loads(body)["citations"][0]["id"], "A-2")
         sent = json.loads(urlopen.call_args.args[0].data)
-        evidence = json.loads(sent["messages"][1]["content"])["evidence"]
+        evidence = json.loads(sent["contents"][0]["parts"][0]["text"])["evidence"]
         self.assertEqual([item["id"] for item in evidence], ["A-1", "A-2", "B-3"])

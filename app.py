@@ -3,7 +3,7 @@ from http import HTTPStatus
 import json
 from urllib.parse import parse_qs
 
-from poc import hosted, qa
+from poc import gemini, qa
 from poc.server import ASSETS, WEB_ROOT, card_response
 
 
@@ -38,7 +38,7 @@ def app(environ, start_response):
         if not 1 <= length <= 8192:
             raise ValueError("ขนาดคำขอไม่ถูกต้อง")
         payload = json.loads(environ["wsgi.input"].read(length).decode("utf-8"))
-        result = qa.ask(payload, provider=hosted.answer)
+        result = qa.ask(payload, provider=gemini.answer)
         code = 503 if result["status"] == "unavailable" else 200
     except (ValueError, RecursionError):
         result = qa.result("invalid_request", "คำขอไม่ถูกต้อง หรือไม่ได้เลือกบริษัทสมมติบ้านใกล้")
