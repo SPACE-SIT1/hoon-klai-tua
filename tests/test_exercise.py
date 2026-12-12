@@ -90,3 +90,21 @@ class ExerciseSetTest(unittest.TestCase):
                 self.assertIn(a.get("lesson"), lesson_ids, ex["id"])
             learn = [n["url"] for n in ex["next"] if n["url"].startswith("#/learn/")]
             self.assertEqual(learn, [f"#/learn/{missed[0]['lesson']}"], ex["id"])
+
+
+class EvolutionTest(unittest.TestCase):
+    def test_both_sides_are_known_documents_and_pages(self):
+        notes = {d["docId"]: d for d in json.loads((EXERCISES.parent / "analyst_notes.json").read_text(encoding="utf-8"))["documents"]}
+        data = exercise.evolution()
+        self.assertLess(notes[data["before"]["docId"]]["date"], notes[data["after"]["docId"]]["date"])
+        for row in data["rows"]:
+            for side in ("before", "after"):
+                if row[side] is None:
+                    continue
+                self.assertIn(str(row[side]["page"]), notes[data[side]["docId"]]["pages"])
+                self.assertTrue(row[side]["url"].endswith(f"#page={row[side]['page']}"))
+            self.assertTrue(row["change"])
+
+    def test_no_target_price_or_rating(self):
+        from poc.qa import TARGET_PRICE
+        self.assertIsNone(TARGET_PRICE.search(json.dumps(exercise.evolution(), ensure_ascii=False)))

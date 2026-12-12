@@ -33,3 +33,16 @@ def get(exercise_id):
         if item.get("docId") in urls:
             item["url"] = f"{urls[item['docId']].split('#', 1)[0]}#page={item['page']}"
     return found
+
+
+def evolution():
+    """Old vs new Trinity research on one company, each side linked to its page."""
+    data = _load("evolution.json")
+    urls = _doc_urls()
+    for side in ("before", "after"):
+        doc_id = data[side]["docId"]
+        data[side]["url"] = urls.get(doc_id, "").split("#", 1)[0] or None
+        for row in data["rows"]:
+            if row[side] and data[side]["url"]:
+                row[side]["url"] = f"{data[side]['url']}#page={row[side]['page']}"
+    return data

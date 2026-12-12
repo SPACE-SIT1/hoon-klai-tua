@@ -151,7 +151,8 @@ async function cardPage(companyId) {
     el("p", { class: "note" }, "การ์ดนี้ไม่มีราคาเป้าหมายหรือคำแนะนำซื้อขาย เพราะออกแบบมาเพื่อช่วยให้เข้าใจธุรกิจด้วยตัวเอง"),
     el("div", { class: "actions" },
       el("a", { class: "button", href: "#/practice" }, "ลองฝึกคิดจากการ์ดนี้ →"),
-      el("a", { class: "button secondary", href: "#/ask" }, "มีคำถามต่อ? ถาม AI")));
+      el("a", { class: "button secondary", href: "#/ask" }, "มีคำถามต่อ? ถาม AI"),
+      el("a", { class: "button secondary", href: "#/evolution" }, "บทวิเคราะห์เปลี่ยนไปอย่างไร")));
 }
 
 // ---------- ฝึกคิด / Think & Compare ----------
@@ -220,6 +221,24 @@ function watchButton(companyId, ticker) {
   });
   paint();
   return btn;
+}
+
+async function evolutionPage() {
+  page("กำลังโหลด…", null);
+  const result = await getJSON("/api/evolution");
+  if (!result.ok) { page("Research Evolution", null, el("p", { class: "panel" }, errorText(result, "ยังโหลดไม่ได้"))); return; }
+  const d = result.body;
+  const side = (s, info) => s
+    ? el("div", { class: "box" }, el("p", { class: "src-label" }, info.label), el("p", {}, s.text, " ",
+        citeLink({ url: s.url, page: s.page, title: "บทวิเคราะห์ Trinity" })))
+    : el("div", { class: "box" }, el("p", { class: "src-label" }, info.label), el("p", { class: "note" }, "— ไม่ได้กล่าวถึงในฉบับนี้ —"));
+  page(d.title, "เทียบบทวิเคราะห์ฉบับเก่ากับฉบับใหม่ ให้เห็นว่าอะไรเปลี่ยน พร้อมเลขหน้าของทั้งสองฉบับ ไม่มีราคาเป้าหมายหรือคำแนะนำซื้อขาย",
+    el("p", { class: "badge warn" }, d.review),
+    ...d.rows.map(r => el("div", { class: "panel" }, el("h2", { style: "margin-top:0" }, r.topic),
+      el("div", { class: "compare" }, side(r.before, d.before), side(r.after, d.after)),
+      el("p", {}, el("strong", {}, "อะไรเปลี่ยน: "), r.change))),
+    el("div", { class: "actions" }, el("a", { class: "button", href: "#/practice/cpall-2026-forecast" }, "ฝึกคิด: ผลจริงกับประมาณการ →"),
+      el("a", { class: "button secondary", href: "#/card/cpall" }, "กลับไปการ์ด CPALL")));
 }
 
 async function workspacePage() {
@@ -690,10 +709,7 @@ function visionPage() {
       el("div", { class: "actions" }, fakeButton("ไปหน้าเปิดบัญชี E-Opening"), fakeButton("นัดคุยกับผู้แนะนำการลงทุน"))),
     el("h2", {}, "Grow Together · เรียนรู้ต่อเนื่อง"),
     real("My Workspace + Investment Journal", "ติดตามหุ้นที่ศึกษาและเก็บคำตอบฝึกคิดไว้ทบทวนข้ามวัน ไม่ต้องสมัครสมาชิก ข้อมูลอยู่ในเบราว์เซอร์นี้", "#/workspace", "เปิดพื้นที่ของฉัน →"),
-    mock("Research Evolution", "P2", "เทียบบทวิเคราะห์ฉบับเก่ากับฉบับใหม่ ให้เห็นว่าอะไรเปลี่ยน พร้อมอ้างอิงทั้งสองฉบับ",
-      el("div", { class: "compare" },
-        el("div", { class: "box" }, el("p", { class: "src-label" }, "14 พ.ค. 2569"), el("p", {}, "คาดกำไรปี 2026 ที่ 30,137 ล้านบาท")),
-        el("div", { class: "box" }, el("p", { class: "src-label" }, "26 พ.ย. 2569"), el("p", {}, "4Q26 กำไรปกติมีแนวโน้มโต YoY และทรงตัว QoQ")))),
+    real("Research Evolution", "เทียบบทวิเคราะห์ Trinity ฉบับ พ.ค. กับ พ.ย. 2569 ว่าอะไรเปลี่ยน พร้อมเลขหน้าทั้งสองฉบับ", "#/evolution", "ดูว่าอะไรเปลี่ยน →"),
     mock("แจ้งเตือนเมื่อมีบทวิเคราะห์ใหม่", "P2", "ส่งเฉพาะคนที่เลือกรับ เลือกประเภทและความถี่ได้ ไม่ชี้นำซื้อขาย",
       el("p", { class: "bubble" }, "📄 มีบทวิเคราะห์ใหม่ของ CPALL ที่คุณติดตาม ดูว่าอะไรเปลี่ยนไปจากฉบับก่อน"),
       el("div", { class: "actions" }, fakeButton("ตั้งค่าการแจ้งเตือน"), fakeButton("ยกเลิกการติดตาม"))),
@@ -749,7 +765,7 @@ function route() {
   const parts = hash.slice(2).split("/");
   const pages = {
     "": home, card: () => cardPage(parts[1] || "cpall"), ask: askPage,
-    learn: () => parts[1] ? lessonPage(parts[1]) : learnList(), quiz: quizPage, flashcards: flashcardPage, workspace: workspacePage,
+    learn: () => parts[1] ? lessonPage(parts[1]) : learnList(), quiz: quizPage, flashcards: flashcardPage, workspace: workspacePage, evolution: evolutionPage,
     services: servicesPage, stats: statsPage, line: linePage,
     practice: () => parts[1] ? practicePage(parts[1]) : practiceList(),
     status: statusPage,
