@@ -1,0 +1,361 @@
+{
+  "companyId": "cpall",
+  "ticker": "CPALL",
+  "approval_status": "approved",
+  "generatedAt": "2026-12-12T07:29:05+00:00",
+  "model": "gemini-3.8-flash",
+  "needsWriting": [],
+  "citations": {
+    "cpall-onereport-2568-p145-3": {
+      "id": "cpall-onereport-2568-p145-3",
+      "title": "แบบ 56-1 One Report 2568 ของ CP ALL",
+      "date": "2026-03-01",
+      "page": 145,
+      "printedPage": 141,
+      "url": "https://www.cpall.co.th/wp-content/uploads/2026/03/E-One-Report_TH_Final.pdf#page=145"
+    },
+    "cpall-onereport-2568-p89-2": {
+      "id": "cpall-onereport-2568-p89-2",
+      "title": "แบบ 56-1 One Report 2568 ของ CP ALL",
+      "date": "2026-03-01",
+      "page": 89,
+      "printedPage": 85,
+      "url": "https://www.cpall.co.th/wp-content/uploads/2026/03/E-One-Report_TH_Final.pdf#page=89"
+    },
+    "cpall-onereport-2568-p90-5": {
+      "id": "cpall-onereport-2568-p90-5",
+      "title": "แบบ 56-1 One Report 2568 ของ CP ALL",
+      "date": "2026-03-01",
+      "page": 90,
+      "printedPage": 86,
+      "url": "https://www.cpall.co.th/wp-content/uploads/2026/03/E-One-Report_TH_Final.pdf#page=90"
+    },
+    "cpall-onereport-2568-p19-4": {
+      "id": "cpall-onereport-2568-p19-4",
+      "title": "แบบ 56-1 One Report 2568 ของ CP ALL",
+      "date": "2026-03-01",
+      "page": 19,
+      "printedPage": 15,
+      "url": "https://www.cpall.co.th/wp-content/uploads/2026/03/E-One-Report_TH_Final.pdf#page=19"
+    },
+    "cpall-onereport-2568-p144-4": {
+      "id": "cpall-onereport-2568-p144-4",
+      "title": "แบบ 56-1 One Report 2568 ของ CP ALL",
+      "date": "2026-03-01",
+      "page": 144,
+      "printedPage": 140,
+      "url": "https://www.cpall.co.th/wp-content/uploads/2026/03/E-One-Report_TH_Final.pdf#page=144"
+    },
+    "cpall-onereport-2568-p145-9": {
+      "id": "cpall-onereport-2568-p145-9",
+      "title": "แบบ 56-1 One Report 2568 ของ CP ALL",
+      "date": "2026-03-01",
+      "page": 145,
+      "printedPage": 141,
+      "url": "https://www.cpall.co.th/wp-content/uploads/2026/03/E-One-Report_TH_Final.pdf#page=145"
+    },
+    "cpall-onereport-2568-p146-1": {
+      "id": "cpall-onereport-2568-p146-1",
+      "title": "แบบ 56-1 One Report 2568 ของ CP ALL",
+      "date": "2026-03-01",
+      "page": 146,
+      "printedPage": 142,
+      "url": "https://www.cpall.co.th/wp-content/uploads/2026/03/E-One-Report_TH_Final.pdf#page=146"
+    },
+    "cpall-onereport-2568-p146-5": {
+      "id": "cpall-onereport-2568-p146-5",
+      "title": "แบบ 56-1 One Report 2568 ของ CP ALL",
+      "date": "2026-03-01",
+      "page": 146,
+      "printedPage": 142,
+      "url": "https://www.cpall.co.th/wp-content/uploads/2026/03/E-One-Report_TH_Final.pdf#page=146"
+    },
+    "cpall-onereport-2568-p144-1": {
+      "id": "cpall-onereport-2568-p144-1",
+      "title": "แบบ 56-1 One Report 2568 ของ CP ALL",
+      "date": "2026-03-01",
+      "page": 144,
+      "printedPage": 140,
+      "url": "https://www.cpall.co.th/wp-content/uploads/2026/03/E-One-Report_TH_Final.pdf#page=144"
+    },
+    "cpall-onereport-2568-p144-6": {
+      "id": "cpall-onereport-2568-p144-6",
+      "title": "แบบ 56-1 One Report 2568 ของ CP ALL",
+      "date": "2026-03-01",
+      "page": 144,
+      "printedPage": 140,
+      "url": "https://www.cpall.co.th/wp-content/uploads/2026/03/E-One-Report_TH_Final.pdf#page=144"
+    },
+    "cpall-onereport-2568-p144-7": {
+      "id": "cpall-onereport-2568-p144-7",
+      "title": "แบบ 56-1 One Report 2568 ของ CP ALL",
+      "date": "2026-03-01",
+      "page": 144,
+      "printedPage": 140,
+      "url": "https://www.cpall.co.th/wp-content/uploads/2026/03/E-One-Report_TH_Final.pdf#page=144"
+    },
+    "trinity-cpall-2026-05-14-p2-3": {
+      "id": "trinity-cpall-2026-05-14-p2-3",
+      "title": "บทวิเคราะห์ Trinity: CPALL ประกาศกำไร 1Q26 (14 พ.ค. 2569)",
+      "date": "2026-05-14",
+      "page": 2,
+      "url": "https://www.trinitythai.com/Upload/Research/CPALLT_1778750955_86953.pdf#page=2"
+    },
+    "trinity-cpall-2026-05-14-p1-7": {
+      "id": "trinity-cpall-2026-05-14-p1-7",
+      "title": "บทวิเคราะห์ Trinity: CPALL ประกาศกำไร 1Q26 (14 พ.ค. 2569)",
+      "date": "2026-05-14",
+      "page": 1,
+      "url": "https://www.trinitythai.com/Upload/Research/CPALLT_1778750955_86953.pdf#page=1"
+    },
+    "trinity-cpall-2026-05-14-p1-9": {
+      "id": "trinity-cpall-2026-05-14-p1-9",
+      "title": "บทวิเคราะห์ Trinity: CPALL ประกาศกำไร 1Q26 (14 พ.ค. 2569)",
+      "date": "2026-05-14",
+      "page": 1,
+      "url": "https://www.trinitythai.com/Upload/Research/CPALLT_1778750955_86953.pdf#page=1"
+    },
+    "trinity-comment-2026-11-26-p1-1": {
+      "id": "trinity-comment-2026-11-26-p1-1",
+      "title": "Trinity Stock Comment (26 พ.ย. 2569)",
+      "date": "2026-11-26",
+      "page": 1,
+      "url": "https://www.trinitythai.com/Upload/Research/Trinit_1795658216_14892.pdf#page=1"
+    },
+    "cpall-onereport-2568-p81-1": {
+      "id": "cpall-onereport-2568-p81-1",
+      "title": "แบบ 56-1 One Report 2568 ของ CP ALL",
+      "date": "2026-03-01",
+      "page": 81,
+      "printedPage": 77,
+      "url": "https://www.cpall.co.th/wp-content/uploads/2026/03/E-One-Report_TH_Final.pdf#page=81"
+    },
+    "cpall-onereport-2568-p84-4": {
+      "id": "cpall-onereport-2568-p84-4",
+      "title": "แบบ 56-1 One Report 2568 ของ CP ALL",
+      "date": "2026-03-01",
+      "page": 84,
+      "printedPage": 80,
+      "url": "https://www.cpall.co.th/wp-content/uploads/2026/03/E-One-Report_TH_Final.pdf#page=84"
+    },
+    "cpall-onereport-2568-p82-1": {
+      "id": "cpall-onereport-2568-p82-1",
+      "title": "แบบ 56-1 One Report 2568 ของ CP ALL",
+      "date": "2026-03-01",
+      "page": 82,
+      "printedPage": 78,
+      "url": "https://www.cpall.co.th/wp-content/uploads/2026/03/E-One-Report_TH_Final.pdf#page=82"
+    },
+    "cpall-onereport-2568-p84-3": {
+      "id": "cpall-onereport-2568-p84-3",
+      "title": "แบบ 56-1 One Report 2568 ของ CP ALL",
+      "date": "2026-03-01",
+      "page": 84,
+      "printedPage": 80,
+      "url": "https://www.cpall.co.th/wp-content/uploads/2026/03/E-One-Report_TH_Final.pdf#page=84"
+    },
+    "trinity-cpall-2026-05-14-p1-8": {
+      "id": "trinity-cpall-2026-05-14-p1-8",
+      "title": "บทวิเคราะห์ Trinity: CPALL ประกาศกำไร 1Q26 (14 พ.ค. 2569)",
+      "date": "2026-05-14",
+      "page": 1,
+      "url": "https://www.trinitythai.com/Upload/Research/CPALLT_1778750955_86953.pdf#page=1"
+    },
+    "cpall-onereport-2568-p82-2": {
+      "id": "cpall-onereport-2568-p82-2",
+      "title": "แบบ 56-1 One Report 2568 ของ CP ALL",
+      "date": "2026-03-01",
+      "page": 82,
+      "printedPage": 78,
+      "url": "https://www.cpall.co.th/wp-content/uploads/2026/03/E-One-Report_TH_Final.pdf#page=82"
+    }
+  },
+  "reviewed_by": "ทีม PerfectFamily",
+  "reviewed_at": "2026-12-12T07:39:55+00:00",
+  "research_date": "2026-11-26",
+  "business_model": {
+    "items": [
+      {
+        "text": "บริษัทฯ ประกอบธุรกิจค้าปลีกสินค้าอุปโภคบริโภค กำไรก่อนดอกเบี้ยและภาษี (ก่อนหักรายการระหว่างกัน) มาจาก 3 กลุ่มธุรกิจ ได้แก่ ร้านสะดวกซื้อ ร้อยละ 61 ค้าส่งค้าปลีกและศูนย์การค้า ร้อยละ 28 และธุรกิจอื่น ๆ ในประเทศไทย ร้อยละ 11",
+        "citationIds": [
+          "cpall-onereport-2568-p145-3"
+        ]
+      },
+      {
+        "text": "โครงสร้างรายได้ของบริษัทฯ มาจากการจำหน่ายสินค้าแบบชำระด้วยเงินสดเป็นหลัก",
+        "citationIds": [
+          "cpall-onereport-2568-p89-2",
+          "cpall-onereport-2568-p90-5"
+        ]
+      },
+      {
+        "text": "การดำเนินธุรกิจร้าน 7-Eleven มีรูปแบบการทำสัญญาอนุญาตให้สิทธิช่วงแก่ผู้ประกอบการท้องถิ่นในอาณาเขตที่กำหนด ซึ่งปัจจุบันมี 4 ราย โดยบริษัทฯ ให้การสนับสนุนด้านระบบ การบริหารงาน และแผนการส่งเสริมการขาย",
+        "citationIds": [
+          "cpall-onereport-2568-p19-4"
+        ]
+      }
+    ]
+  },
+  "revenue_drivers": {
+    "items": [
+      {
+        "text": "รายได้รวมปรับตัวดีขึ้นจากปีก่อนหน้า โดยหลักมาจากกลุ่มธุรกิจร้านสะดวกซื้อ",
+        "citationIds": [
+          "cpall-onereport-2568-p144-4"
+        ]
+      },
+      {
+        "text": "การเพิ่มรายได้จากการขายสินค้าผ่านกลยุทธ์ O2O อาทิ 7Delivery และ All Online ซึ่งมีสัดส่วนประมาณร้อยละ 11 ของรายได้จากการขายสินค้ารวมในปีที่ผ่านมา",
+        "citationIds": [
+          "cpall-onereport-2568-p145-9"
+        ]
+      },
+      {
+        "text": "ธุรกิจร้านสะดวกซื้อมีรายได้อื่น 29,597 ล้านบาท เพิ่มขึ้นร้อยละ 11.7 โดยหลักมาจากรายได้จากการใช้ประโยชน์ในพื้นที่ของสาขา เช่น การให้เช่าพื้นที่",
+        "citationIds": [
+          "cpall-onereport-2568-p146-1"
+        ]
+      },
+      {
+        "text": "รายได้อื่นที่เกี่ยวข้องจากการให้สิทธิมีจำนวน 2,761 ล้านบาท เพิ่มขึ้นร้อยละ 6.2 รวมถึงรายได้ค่าเช่าและบริการในร้านสะดวกซื้อและรายได้อื่นจากธุรกิจค้าส่งค้าปลีกและศูนย์การค้า 8,951 ล้านบาท เพิ่มขึ้นร้อยละ 4.9",
+        "citationIds": [
+          "cpall-onereport-2568-p146-5"
+        ]
+      }
+    ]
+  },
+  "actual_results": {
+    "items": [
+      {
+        "text": "ในปี 2568 บริษัทฯ มีรายได้รวมจำนวน 1,022,143 ล้านบาท เพิ่มขึ้นร้อยละ 3.5 และมีกำไรสุทธิ 28,206 ล้านบาท เพิ่มขึ้นร้อยละ 11.3 จากปีที่ผ่านมา (ตัวเลขนี้คือ \"รายได้รวม\" ซึ่งรวมรายได้อื่น เช่น ค่าเช่าพื้นที่ด้วย)",
+        "citationIds": [
+          "cpall-onereport-2568-p144-1"
+        ]
+      },
+      {
+        "text": "อัตรากำไรขั้นต้นในงบการเงินรวมเพิ่มขึ้นเป็นร้อยละ 22.7 จากร้อยละ 22.6 ในปี 2567",
+        "citationIds": [
+          "cpall-onereport-2568-p144-6"
+        ]
+      },
+      {
+        "text": "ในปี 2568 มีต้นทุนในการจัดจำหน่ายและค่าใช้จ่ายในการบริหาร 203,279 ล้านบาท เพิ่มขึ้นร้อยละ 4.5 จากปีก่อน โดยเป็นต้นทุนในการจัดจำหน่าย 171,881 ล้านบาท และค่าใช้จ่ายในการบริหาร 31,397 ล้านบาท",
+        "citationIds": [
+          "cpall-onereport-2568-p144-6",
+          "cpall-onereport-2568-p144-7"
+        ]
+      }
+    ]
+  },
+  "forecast_results": {
+    "items": [
+      {
+        "text": "บทวิเคราะห์ประมาณการว่า ปี 2026F จะมีรายได้จากการขาย 1,028,209 ล้านบาท (+3.8%) และกำไรสุทธิ 30,137 ล้านบาท (+6.8%) พร้อม EPS ที่ 3.35 บาท (หมายเหตุ: บทวิเคราะห์ใช้ \"รายได้จากการขาย\" ปี 2025 ที่ 990,663 ล้านบาทเป็นฐาน จึงต่ำกว่ารายได้รวม 1,022,143 ล้านบาทในผลจริง เพราะไม่นับรายได้อื่น)",
+        "citationIds": [
+          "trinity-cpall-2026-05-14-p2-3"
+        ]
+      },
+      {
+        "text": "บทวิเคราะห์ประมาณการว่า ปี 2027F จะมียอดขาย 1,069,337 ล้านบาท กำไรสุทธิ 32,224 ล้านบาท EPS 3.59 บาท และเงินปันผลต่อหุ้น 1.94 บาท",
+        "citationIds": [
+          "trinity-cpall-2026-05-14-p1-9"
+        ]
+      },
+      {
+        "text": "บทวิเคราะห์ประมาณการว่า ใน 4Q26 กำไรปกติมีแนวโน้มโต YoY และทรงตัว QoQ จากการขยายสาขา และ SSSG ที่ยังเป็นบวก",
+        "citationIds": [
+          "trinity-comment-2026-11-26-p1-1"
+        ]
+      }
+    ]
+  },
+  "assumptions": {
+    "items": [
+      {
+        "text": "บทวิเคราะห์ประมาณการว่า ยอดขายปี 2026 จะเติบโตในอัตราเลขหลักเดียวระดับต่ำ (+4% YoY) ภายใต้สมมติฐานการฟื้นตัวของการบริโภคภายในประเทศ นักท่องเที่ยวต่างชาติที่เพิ่มขึ้น และการขยายช่องทาง Omni Channel เช่น 7Delivery และ All Online",
+        "citationIds": [
+          "trinity-cpall-2026-05-14-p1-7"
+        ]
+      },
+      {
+        "text": "บทวิเคราะห์ประมาณการว่า GPM จะปรับตัวสูงขึ้นราว 12 bps จากการเพิ่มสัดส่วนสินค้าและอาหารพร้อมทาน โดยประมาณการอัตรากำไรขั้นต้นปี 2026F ไว้ที่ 22.8% เพิ่มจาก 22.7% ในปี 2025A",
+        "citationIds": [
+          "trinity-cpall-2026-05-14-p1-7",
+          "trinity-cpall-2026-05-14-p2-3"
+        ]
+      },
+      {
+        "text": "บทวิเคราะห์ประมาณการว่า Same-Store-Sales Growth ปี 2026F จะอยู่ที่ 3.8% (จาก 3.3% ในปี 2025A) และรักษาสัดส่วน SG&A ต่อยอดขายไว้ที่ 20.5% ทั้งสองปี",
+        "citationIds": [
+          "trinity-cpall-2026-05-14-p2-3"
+        ]
+      }
+    ]
+  },
+  "key_risks": {
+    "items": [
+      {
+        "text": "ความเสี่ยงจากการถูกยกเลิกเครื่องหมายการค้า 7-Eleven ซึ่งบริษัทฯ ใช้ภายใต้สัญญากับ 7-Eleven, Inc. (บริษัทฯ ประเมินว่าโอกาสเกิดมีน้อย)",
+        "citationIds": [
+          "cpall-onereport-2568-p81-1",
+          "cpall-onereport-2568-p82-1"
+        ]
+      },
+      {
+        "text": "ความเสี่ยงจากความผิดพลาดหรือขัดข้องของศูนย์กระจายสินค้าและเส้นทางขนส่ง ซึ่งอาจทำให้สินค้าไปถึงร้านสาขาไม่ทัน",
+        "citationIds": [
+          "cpall-onereport-2568-p82-1",
+          "cpall-onereport-2568-p82-2"
+        ]
+      },
+      {
+        "text": "ความเสี่ยงจากภัยคุกคามทางไซเบอร์ เพราะธุรกิจย้ายจากหน้าร้านไปสู่ช่องทางออนไลน์มากขึ้น",
+        "citationIds": [
+          "cpall-onereport-2568-p84-3",
+          "cpall-onereport-2568-p84-4"
+        ]
+      },
+      {
+        "text": "บทวิเคราะห์ระบุความเสี่ยงจากเศรษฐกิจไทยและกำลังซื้อผู้บริโภคที่ชะลอตัว และการแข่งขันที่สูงขึ้น",
+        "citationIds": [
+          "trinity-cpall-2026-05-14-p1-8"
+        ]
+      }
+    ]
+  },
+  "financial_terms": {
+    "items": [
+      {
+        "text": "EPS (กำไรต่อหุ้น): กำไรสุทธิหารด้วยจำนวนหุ้น บอกว่าหุ้น 1 หุ้นได้ส่วนแบ่งกำไรกี่บาท เช่น บทวิเคราะห์ประมาณ EPS ปี 2026F ที่ 3.35 บาท",
+        "citationIds": [
+          "trinity-cpall-2026-05-14-p2-3"
+        ]
+      },
+      {
+        "text": "อัตรากำไรขั้นต้น (GPM): ขายของได้ 100 บาท เหลือกำไรหลังหักต้นทุนสินค้ากี่บาท เช่น 22.7% แปลว่าขาย 100 บาทเหลือราว 22.7 บาท ก่อนหักค่าใช้จ่ายอื่น",
+        "citationIds": [
+          "trinity-cpall-2026-05-14-p2-3"
+        ]
+      },
+      {
+        "text": "SSSG (Same-Store-Sales Growth): ยอดขายของสาขาเดิมที่เปิดอยู่แล้วโตขึ้นกี่เปอร์เซ็นต์ ไม่นับสาขาที่เปิดใหม่ ใช้ดูว่าลูกค้าซื้อมากขึ้นจริงหรือไม่",
+        "citationIds": [
+          "trinity-cpall-2026-05-14-p2-3"
+        ]
+      },
+      {
+        "text": "SG&A ต่อยอดขาย: ค่าใช้จ่ายในการขายและบริหาร เช่น ค่าแรง ค่าเช่า ค่าไฟ คิดเป็นกี่เปอร์เซ็นต์ของยอดขาย ยิ่งต่ำยิ่งแปลว่าคุมต้นทุนได้ดี",
+        "citationIds": [
+          "trinity-cpall-2026-05-14-p2-3"
+        ]
+      },
+      {
+        "text": "O2O (Online to Offline): การขายที่เชื่อมออนไลน์กับร้านจริง เช่น สั่งผ่าน 7Delivery หรือ All Online แล้วรับของหรือส่งจากร้านใกล้บ้าน",
+        "citationIds": [
+          "cpall-onereport-2568-p145-9"
+        ]
+      }
+    ]
+  },
+  "editedBy": "Claude ตามคำขอทีม PerfectFamily 12 ธ.ค. 2569"
+}
