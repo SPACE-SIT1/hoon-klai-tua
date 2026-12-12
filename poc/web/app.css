@@ -127,3 +127,12 @@ input[type=number], select { font: inherit; color: inherit; padding: .65rem .8re
 /* long source titles on phones: let a chip wrap instead of pushing the page sideways */
 .cites { max-width: 100%; }
 .cite { white-space: normal; overflow-wrap: anywhere; max-width: 100%; }
+/* ตัวอย่างแผน P2–P3 (ข้อมูลสมมติ) */
+.demo-banner { margin-top: .8rem; padding: .6rem .9rem; border-radius: .6rem; background: #fbf1dc; border: 2px dashed #d9b46a; color: #5c3b00; font-size: .9rem; }
+.tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr)); gap: .6rem; margin-top: 1rem; }
+.tile { margin-top: 0; } .tile strong { display: block; font-size: 1.4rem; }
+.bar-row { display: grid; grid-template-columns: minmax(7rem, 11rem) 1fr auto; gap: .6rem; align-items: center; margin-top: .4rem; }
+.bar { display: block; height: .8rem; border-radius: 99px; background: var(--brand); }
+#view input:not([type]), #view input[type=password] { font: inherit; padding: .65rem .8rem; border: 1px solid #8a9a91; border-radius: .5rem; width: 100%; display: block; margin: .3rem 0 .8rem; }
+input[readonly] { background: #f1f3ef; color: var(--muted); }
+fieldset { border: 0; padding: 0; margin: .6rem 0; } legend { font-weight: 700; margin-bottom: .2rem; }
