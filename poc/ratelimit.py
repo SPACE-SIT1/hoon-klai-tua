@@ -24,6 +24,7 @@ LOGGER = logging.getLogger(__name__)
 DEFAULT_LIMITS = {
     "ask": ((60, 8), (86400, 120)),
     "event": ((60, 120), (86400, 3000)),
+    "line": ((60, 8), (86400, 120)),
 }
 TIMEOUT = 1.5  # inside the 30 s budget of /api/ask
 REMOTE_RETRY = 300  # after Supabase fails, use memory counts for this many seconds
@@ -97,9 +98,10 @@ def _remote_hit(bucket, key, rules):
         return None
 
 
-def allow(bucket, environ, now=None):
+def allow(bucket, environ, now=None, who=None):
+    """who: an id other than the IP, e.g. a LINE user (every LINE call comes from LINE's servers)."""
     rules = limits(bucket)
-    key = visitor_key(client_ip(environ))
+    key = visitor_key(who if who else client_ip(environ))
     remote = _remote_hit(bucket, key, rules)
     if remote is not None:
         return remote
