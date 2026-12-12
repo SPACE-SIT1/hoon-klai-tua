@@ -53,6 +53,12 @@ class RouterTest(unittest.TestCase):
         self.assertIn("ไม่เก็บข้อความคำถาม", text)
         self.assertIn('href="#/status"', text)
 
+    def test_app_js_has_vision_mockups(self):
+        text = call("GET", "/app.js")[1].decode("utf-8")
+        self.assertIn("vision:", text)
+        self.assertIn("ภาพตัวอย่าง · ยังไม่ทำงานจริง", text)
+        self.assertIn('href="#/vision"', call("GET", "/")[1].decode("utf-8"))
+
     def test_ask_without_ai_is_503_but_other_steps_work(self):
         from poc import qa
         fixture = Path(__file__).resolve().parent / "fixtures" / "kb_sample.json"
