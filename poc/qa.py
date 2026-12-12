@@ -12,7 +12,7 @@ EVIDENCE_FILE = Path(__file__).resolve().parent / "data" / "kb.json"
 # Companies whose documents the team has cleared for the AI path.
 QA_COMPANIES = {"cpall"}
 CITATION_KEYS = ("id", "file", "version", "clause", "title", "date", "page", "printedPage", "url")
-MODEL_KEYS = ("id", "file", "clause", "title", "date", "page", "text")
+MODEL_KEYS = ("id", "file", "clause", "title", "date", "page", "source", "text")
 
 
 def result(status, message, citations=None):

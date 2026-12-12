@@ -82,3 +82,14 @@ class AnswerModelDefaultTest(unittest.TestCase):
                 patch("poc.gemini.urlopen", fake):
             gemini.answer("q", [])
         self.assertIn("/models/gemini-3.5-flash-lite:generateContent", fake.calls[0][0].full_url)
+
+
+class AnswerPromptTest(unittest.TestCase):
+    def test_prompt_lets_model_answer_reported_numbers(self):
+        fake = fake_urlopen({"candidates": [{"content": {"parts": [{"text": "{}"}]}}]})
+        with patch.dict("os.environ", ENV), patch("poc.gemini.urlopen", fake):
+            gemini.answer("q", [])
+        system = json.loads(fake.calls[0][0].data)["systemInstruction"]["parts"][0]["text"]
+        self.assertNotIn("No guesses about revenue", system)  # old mock-company rule blocked real revenue questions
+        self.assertIn("บริษัทฯ", system)  # documents call CPALL "บริษัทฯ"
+        self.assertIn("analyst", system)
