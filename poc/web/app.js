@@ -337,7 +337,11 @@ function askPage() {
           .map(n => el("a", { class: "button secondary", href: n.url }, n.title)))
         : null,
       body.status === "answered"
-        ? el("p", { class: "note" }, "คำตอบสร้างโดย AI จากเอกสารที่อ้างอิง โปรดเปิดดูต้นฉบับ ไม่ใช่คำแนะนำการลงทุน")
+        ? el("p", { class: "note" }, "คำตอบสร้างโดย AI จากเอกสารที่อ้างอิง โปรดเปิดดูต้นฉบับ ไม่ใช่คำแนะนำการลงทุน ",
+          el("button", { type: "button", class: "link", onclick: e => {
+            track("answer_report", { status: body.status });
+            e.target.replaceWith("ขอบคุณ ทีมจะตรวจ");
+          } }, "คำตอบนี้ผิด?"))
         : null));
   }
   page("ถาม AI จากรายงาน CPALL",
@@ -461,6 +465,26 @@ async function statsPage() {
   load();
 }
 
+function statusPage() {
+  const group = (title, cls, rows) => el("div", { class: `box ${cls}` }, el("h3", {}, title),
+    el("ul", {}, rows.map(([name, note]) => el("li", {}, el("strong", {}, name), note ? ` — ${note}` : ""))));
+  page("อะไรใช้ได้จริง อะไรเป็นภาพตัวอย่าง", "ต้นแบบนี้ทดสอบแกนหลักของหุ้นใกล้ตัวกับหุ้นตัวอย่าง CPALL บริษัทเดียว",
+    group("ใช้ได้จริงบนเว็บนี้", "actual", [
+      ["ค้นหุ้นจากแบรนด์", "เช่น 7-Eleven → CPALL"],
+      ["Research Card CPALL", "จาก One Report และบทวิเคราะห์ Trinity พร้อมเลขหน้า"],
+      ["ถาม AI", "ตอบจากเอกสารพร้อมที่มา ไม่แนะนำซื้อขาย"],
+      ["ฝึกคิด / Think & Compare", "โจทย์ 1 ข้อ เฉลยเป็นสรุปของทีม ยังไม่ผ่านนักวิเคราะห์"],
+      ["บทเรียน แบบทดสอบ และหน้าบริการ Trinity", "ลิงก์ไปช่องทางทางการ ไม่สร้างธุรกรรมจริง"],
+      ["สถิติการใช้งาน", "ไม่ระบุตัวตน"]]),
+    group("ภาพตัวอย่าง (ยังไม่ทำงานจริง)", "forecast", [
+      ["LINE OA", "ภาพจำลองแชต ยังไม่เชื่อม LINE"]]),
+    group("ยังไม่มีในต้นแบบนี้", "risk", [
+      ["Login / สมาชิก, เก็บคำตอบข้ามวัน"], ["เชื่อมบัญชีหรือพอร์ตจริง"], ["แจ้งเตือน"],
+      ["Budget Explorer, Journal, Research Evolution", "อยู่ในแผนพัฒนาระยะถัดไป"],
+      ["ราคาเป้าหมายและคำแนะนำซื้อขายของนักวิเคราะห์", "รอสิทธิ์จาก Trinity"]]),
+    nextButton("#/", "กลับไปลองใช้ →"));
+}
+
 function linePage() {
   page("ภาพจำลองบน LINE OA", "ภาพตัวอย่าง (mockup) ยังไม่เชื่อม LINE จริง แสดงว่า LINE ใช้ Research Engine ตัวเดียวกับเว็บ",
     el("div", { class: "phone", role: "img", "aria-label": "ภาพจำลองแชต LINE ระหว่างผู้ใช้กับหุ้นใกล้ตัว" },
@@ -490,6 +514,7 @@ function route() {
     learn: () => parts[1] ? lessonPage(parts[1]) : learnList(), quiz: quizPage,
     services: servicesPage, stats: statsPage, line: linePage,
     practice: () => practicePage(parts[1] || FIRST_EXERCISE),
+    status: statusPage,
   };
   (pages[parts[0]] || home)();
 }
