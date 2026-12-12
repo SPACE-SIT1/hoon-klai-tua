@@ -1,7 +1,7 @@
 """Draft a Research Card from the same evidence as Q&A, then let a person approve it.
 
-    # 1) AI drafts each card field through the Q&A pipeline (needs AI_GATEWAY_API_KEY
-    #    and HOON_AI_MODEL, or HOON_MODEL_PATH for the local model)
+    # 1) AI drafts each card field through the Q&A pipeline (needs GEMINI_API_KEY
+    #    or HOON_MODEL_PATH for the local model)
     python3 -m poc.card draft ban-klai
 
     # 2) A team member checks every sentence against the cited PDF page, edits the
@@ -18,7 +18,7 @@ import json
 import os
 from pathlib import Path
 
-from . import hosted, model, qa
+from . import gemini, model, qa
 
 CARDS_DIR = Path(__file__).resolve().parent / "data" / "cards"
 FIELDS = (
@@ -87,7 +87,7 @@ def main(argv=None):
 
     path = card_path(args.company)
     if args.command == "draft":
-        provider = hosted.answer if os.environ.get("AI_GATEWAY_API_KEY") else model.answer
+        provider = gemini.answer if os.environ.get("GEMINI_API_KEY") else model.answer
         card = draft(args.company, provider)
         CARDS_DIR.mkdir(parents=True, exist_ok=True)
         path.write_text(json.dumps(card, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
