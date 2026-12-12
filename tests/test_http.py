@@ -47,6 +47,12 @@ class RouterTest(unittest.TestCase):
         self.assertIn("ทีมสรุปจากบทวิเคราะห์ Trinity · ยังไม่ผ่านการตรวจของนักวิเคราะห์", text)
         self.assertIn("คุณเช็กเอง ระบบไม่ได้ให้คะแนน และไม่ได้วัดว่าคุณเห็นด้วยกับนักวิเคราะห์หรือไม่", text)
 
+    def test_index_has_privacy_note(self):
+        code, html = call("GET", "/")
+        text = html.decode("utf-8")
+        self.assertIn("ไม่เก็บข้อความคำถาม", text)
+        self.assertIn('href="#/status"', text)
+
     def test_ask_without_ai_is_503_but_other_steps_work(self):
         from poc import qa
         fixture = Path(__file__).resolve().parent / "fixtures" / "kb_sample.json"

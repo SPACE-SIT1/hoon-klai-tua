@@ -101,3 +101,4 @@ form.panel textarea { width: 100%; }
 .check { display: flex; gap: .5rem; align-items: flex-start; }
 .check input { margin-top: .35rem; flex: none; }
 fieldset .check label { margin-top: 0; }
+button.link { background: none; border: 0; padding: 0; margin-left: .3rem; color: var(--brand); text-decoration: underline; cursor: pointer; font: inherit; font-weight: 400; }
