@@ -2,8 +2,9 @@
 
 const STEPS = [
   ["#/", "ค้นหุ้น"], ["#/card/cpall", "การ์ด"], ["#/ask", "ถาม AI"],
-  ["#/learn", "บทเรียน"], ["#/quiz", "แบบทดสอบ"], ["#/services", "บริการ"],
+  ["#/practice/cpall-1q26-profit", "ฝึกคิด"], ["#/learn", "บทเรียน"], ["#/services", "บริการ"],
 ];
+const FIRST_EXERCISE = "cpall-1q26-profit";
 const view = document.getElementById("view");
 
 // ---------- helpers ----------
@@ -128,7 +129,14 @@ async function cardPage(companyId) {
   const c = result.body, cites = c.citations || {};
   track("card_open", { company: companyId });
   const reviewed = c.reviewed_at ? new Date(c.reviewed_at).toLocaleDateString("th-TH", { dateStyle: "long" }) : "";
+  if (!sessionStorage.getItem("hkt-seen-exercise")) {
+    sessionStorage.setItem("hkt-seen-exercise", "1");
+    track("exercise_seen", { id: FIRST_EXERCISE, mode: "quick" });
+  }
   page(`${c.ticker} · Research Card`, "สรุปจากรายงานประจำปีของบริษัทและบทวิเคราะห์ Trinity กดเลขหน้าเพื่อเปิดต้นฉบับ",
+    el("div", { class: "mode", role: "group", "aria-label": "เลือกวิธีใช้" },
+      el("span", { class: "mode-on", "aria-current": "true" }, "ดูเร็ว · อ่านการ์ดและถาม AI"),
+      el("a", { href: `#/practice/${FIRST_EXERCISE}` }, "ฝึกคิด · ลองวิเคราะห์เองแล้วเทียบกับนักวิเคราะห์ →")),
     el("span", { class: "badge" }, `ตรวจโดย ${c.reviewed_by} · ${reviewed}`),
     el("div", { class: "panel" },
       el("h2", { style: "margin-top:0" }, "บริษัททำธุรกิจอะไร"), items(c.business_model, cites),
@@ -144,7 +152,148 @@ async function cardPage(companyId) {
       el("div", { class: "box risk" }, el("h3", {}, "ความเสี่ยงสำคัญ"), items(c.key_risks, cites)),
       el("h2", {}, "ศัพท์ที่ควรรู้"), items(c.financial_terms, cites)),
     el("p", { class: "note" }, "การ์ดนี้ไม่มีราคาเป้าหมายหรือคำแนะนำซื้อขาย เพราะออกแบบมาเพื่อช่วยให้เข้าใจธุรกิจด้วยตัวเอง"),
-    nextButton("#/ask", "มีคำถามต่อ? ถาม AI →"));
+    el("div", { class: "actions" },
+      el("a", { class: "button", href: `#/practice/${FIRST_EXERCISE}` }, "ลองฝึกคิดจากการ์ดนี้ →"),
+      el("a", { class: "button secondary", href: "#/ask" }, "มีคำถามต่อ? ถาม AI")));
+}
+
+// ---------- ฝึกคิด / Think & Compare ----------
+const FIELDS = [
+  ["conclusion", "ข้อสรุปของคุณ", "เช่น กำไรโตเร็วกว่ายอดขายเพราะ…"],
+  ["evidence", "หลักฐานที่ใช้", "ตัวเลขหรือข้อความจากข้อมูลด้านบน"],
+  ["risk", "ความเสี่ยงที่ต้องระวัง", "อะไรที่อาจทำให้ข้อสรุปนี้ไม่จริง"],
+];
+const REVIEW_LABEL = "ทีมสรุปจากบทวิเคราะห์ Trinity · ยังไม่ผ่านการตรวจของนักวิเคราะห์";
+const RUBRIC_NOTE = "คุณเช็กเอง ระบบไม่ได้ให้คะแนน และไม่ได้วัดว่าคุณเห็นด้วยกับนักวิเคราะห์หรือไม่";
+
+function loadPractice(id) {
+  try {
+    const saved = JSON.parse(sessionStorage.getItem(`hkt-practice-${id}`));
+    if (saved && typeof saved === "object") return saved;
+  } catch (_) { /* start fresh */ }
+  return { first: {}, revised: null, rubric: {}, stage: "answer" };
+}
+
+function savePractice(id, state) {
+  sessionStorage.setItem(`hkt-practice-${id}`, JSON.stringify(state));
+}
+
+function onceTrack(id, name) {
+  const key = `hkt-${name}-${id}`;
+  if (sessionStorage.getItem(key)) return;
+  sessionStorage.setItem(key, "1");
+  track(name, { id, mode: "deep" });
+}
+
+function answerList(answer) {
+  return el("dl", { class: "answer-list" }, FIELDS.flatMap(([key, label]) => [
+    el("dt", {}, label), el("dd", {}, (answer && answer[key]) || "— ยังไม่ได้ตอบ —")]));
+}
+
+async function practicePage(id) {
+  page("กำลังโหลดโจทย์…", null);
+  const result = await getJSON(`/api/exercise?id=${encodeURIComponent(id)}`);
+  if (!result.ok) {
+    page("ไม่พบโจทย์นี้", "ลิงก์อาจผิดหรือโจทย์ถูกนำออกแล้ว", nextButton("#/card/cpall", "กลับไปที่การ์ด CPALL →"));
+    return;
+  }
+  const ex = result.body;
+  const state = loadPractice(id);
+  const facts = el("div", { class: "box forecast" },
+    el("h3", {}, "ข้อมูลที่ใช้ตอบ"),
+    el("p", { class: "src-label" }, "จากบทวิเคราะห์ Trinity · กดเลขหน้าเพื่อเปิดต้นฉบับ"),
+    el("ul", {}, ex.facts.map(f => el("li", {}, `${f.label}: ${f.value} `,
+      citeLink({ url: f.url, page: f.page, title: "บทวิเคราะห์ Trinity" })))));
+  const area = el("div", { "aria-live": "polite" });
+
+  function form(initial, onSubmit, submitLabel) {
+    const boxes = FIELDS.map(([key, label, hint]) => {
+      const box = el("textarea", { id: `p-${key}`, rows: "3", maxlength: "600", placeholder: hint });
+      box.value = (initial && initial[key]) || "";
+      box.addEventListener("input", () => onceTrack(id, "exercise_start"));
+      return [key, label, box];
+    });
+    const warn = el("p", { class: "status", role: "status" });
+    const values = () => Object.fromEntries(boxes.map(([key, , box]) => [key, box.value.trim()]));
+    return el("form", { class: "panel", onsubmit: e => {
+      e.preventDefault();
+      const v = values();
+      if (!Object.values(v).some(Boolean) && !warn.textContent) {
+        warn.textContent = "ลองตอบสั้นๆ ก่อนจะได้เห็นว่าตัวเองมองข้ามอะไร (หรือกดอีกครั้งเพื่อดูเลย)";
+        return;
+      }
+      onSubmit(v);
+    } },
+      boxes.flatMap(([key, label, box]) => [el("label", { for: `p-${key}` }, label), box]),
+      el("p", { class: "note" }, "ติดตรงไหน? ", el("a", { href: "#/ask" }, "ถาม AI จากรายงาน"),
+        " · คำตอบเก็บไว้ในเบราว์เซอร์นี้เท่านั้น ไม่ส่งขึ้นระบบ"),
+      warn, el("div", { class: "actions" }, el("button", { type: "submit" }, submitLabel)));
+  }
+
+  function showAnswer() {
+    area.replaceChildren(form(state.first, v => {
+      state.first = v;
+      state.stage = "compare";
+      savePractice(id, state);
+      track("exercise_compare", { id, mode: "deep" });
+      render();
+    }, "เทียบกับนักวิเคราะห์ →"));
+  }
+
+  function showCompare() {
+    const mine = state.revised || state.first;
+    const rubric = el("fieldset", {}, el("legend", {}, "เช็กคำตอบของคุณเอง"),
+      ex.rubric.map(r => {
+        const box = el("input", { type: "checkbox", id: `r-${r.id}`, checked: !!state.rubric[r.id] });
+        box.addEventListener("change", () => { state.rubric[r.id] = box.checked; savePractice(id, state); });
+        return el("p", { class: "check" }, box, " ", el("label", { for: `r-${r.id}` }, el("strong", {}, r.label), ` — ${r.check}`));
+      }),
+      el("p", { class: "note" }, RUBRIC_NOTE));
+    const reviewNote = ex.review && ex.review.status === "analyst_approved" ? null
+      : el("p", { class: "badge warn" }, REVIEW_LABEL);
+    const edit = el("div", {});
+    const done = state.stage === "done";
+    area.replaceChildren(
+      el("div", { class: "compare" },
+        el("div", { class: "panel" }, el("h2", {}, state.revised ? "คำตอบที่แก้แล้ว" : "คำตอบของคุณ"), answerList(mine),
+          state.revised ? el("details", {}, el("summary", {}, "ดูคำตอบแรก"), answerList(state.first)) : null),
+        el("div", { class: "panel" }, el("h2", {}, "เหตุผลจากบทวิเคราะห์ Trinity"), reviewNote,
+          el("ul", { class: "items" }, ex.analyst.map(a => el("li", {},
+            a.missed ? el("span", { class: "badge missed" }, "จุดที่คนมักมองข้าม") : null, " ", a.point, " ",
+            citeLink({ url: a.url, page: a.page, title: "บทวิเคราะห์ Trinity" })))))),
+      rubric, edit,
+      done
+        ? el("div", { class: "panel" }, el("h2", {}, "ไปต่อ"),
+            el("div", { class: "actions" }, ex.next.filter(n => n.url.startsWith("#/"))
+              .map((n, i) => el("a", { class: i ? "button secondary" : "button", href: n.url }, n.label))))
+        : el("div", { class: "actions" },
+            el("button", { type: "button", class: "secondary", onclick: () => {
+              edit.replaceChildren(form(mine, v => {
+                state.revised = v;
+                savePractice(id, state);
+                track("exercise_revise", { id, mode: "deep" });
+                render();
+              }, "บันทึกคำตอบที่แก้"));
+              edit.querySelector("textarea").focus();
+            } }, "แก้คำตอบ"),
+            el("button", { type: "button", onclick: () => {
+              state.stage = "done";
+              savePractice(id, state);
+              onceTrack(id, "exercise_complete");
+              render();
+            } }, "เสร็จแล้ว")));
+  }
+
+  function render() {
+    if (state.stage === "answer") showAnswer(); else showCompare();
+  }
+
+  page(`ฝึกคิด · ${ex.title}`, ex.question,
+    el("div", { class: "mode", role: "group", "aria-label": "เลือกวิธีใช้" },
+      el("a", { href: `#/card/${ex.companyId}` }, "← ดูเร็ว · กลับไปการ์ด"),
+      el("span", { class: "mode-on", "aria-current": "true" }, "ฝึกคิด")),
+    facts, area);
+  render();
 }
 
 function askPage() {
@@ -340,6 +489,7 @@ function route() {
     "": home, card: () => cardPage(parts[1] || "cpall"), ask: askPage,
     learn: () => parts[1] ? lessonPage(parts[1]) : learnList(), quiz: quizPage,
     services: servicesPage, stats: statsPage, line: linePage,
+    practice: () => practicePage(parts[1] || FIRST_EXERCISE),
   };
   (pages[parts[0]] || home)();
 }
