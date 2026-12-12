@@ -28,6 +28,17 @@ class RouterTest(unittest.TestCase):
             Path(tmp, "cpall.json").write_text(json.dumps({"approval_status": "approved", "ticker": "CPALL"}))
             self.assertEqual(call("GET", "/api/card", query="company=cpall"), (200, {"approval_status": "approved", "ticker": "CPALL"}))
 
+    def test_exercise_api(self):
+        code, body = call("GET", "/api/exercise", query="id=cpall-1q26-profit")
+        self.assertEqual(code, 200)
+        self.assertTrue(body["analyst"])
+        code, listing = call("GET", "/api/exercises")
+        self.assertEqual((code, listing[0]["id"]), (200, "cpall-1q26-profit"))
+
+    def test_unknown_id_is_404(self):
+        code, body = call("GET", "/api/exercise", query="id=nope")
+        self.assertEqual((code, body["status"]), (404, "not_found"))
+
     def test_ask_without_ai_is_503_but_other_steps_work(self):
         from poc import qa
         fixture = Path(__file__).resolve().parent / "fixtures" / "kb_sample.json"
