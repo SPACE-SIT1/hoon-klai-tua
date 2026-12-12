@@ -1,0 +1,148 @@
+"""Validate a demo question and select its company evidence."""
+import json
+import logging
+import re
+import subprocess
+import unicodedata
+from pathlib import Path
+
+from . import gemini, model, retrieve
+
+EVIDENCE_FILE = Path(__file__).resolve().parent / "data" / "kb.json"
+# Companies whose documents the team has cleared for the AI path.
+QA_COMPANIES = {"cpall"}
+CITATION_KEYS = ("id", "file", "version", "clause", "title", "date", "page", "printedPage", "url")
+MODEL_KEYS = ("id", "file", "clause", "title", "date", "page", "source", "text")
+
+
+def result(status, message, citations=None):
+    return {
+        "status": status,
+        "message": message,
+        "citations": citations if citations is not None else [],
+    }
+
+
+BUSY = "ขณะนี้มีผู้ใช้จำนวนมาก กรุณาลองใหม่อีกครั้งในอีกสักครู่"
+# Analyst target prices and Buy/Hold/Sell ratings are never quoted (SiT, 12 Dec 2569).
+TARGET_PRICE = re.compile(
+    r"ราคาเป้าหมาย|ราคาเหมาะสม|มูลค่าเหมาะสม|target\s*price|fair\s*value|upside|"
+    r"แนะนำ\s*(?:ให้)?\s*(?:ซื้อ|ขาย|ถือ)|"
+    # English ratings only in rating context, so "sell-in" or the award "Why We Buy" pass.
+    r"(?:rating|recommend\w*|call|ให้|คำแนะนำ|มุมมอง)\W{0,3}(?:buy|hold|sell|switch|trading\s*buy)\b|"
+    r"\b(?:outperform|underperform|trading\s*buy)\b",
+    re.I,
+)
+# Same calls written as a rating word in capitals, e.g. "BUY" or "HOLD".
+RATING_WORD = re.compile(r"\b(?:BUY|HOLD|SELL|SWITCH)\b")
+# Buy advice in a model answer (the question check is ADVICE_REQUEST below).
+ANSWER_ADVICE = re.compile(r"น่าซื้อ|น่าลงทุน|ควร(?:ซื้อ|ขาย|ถือ|ลงทุน)|ซื้อได้เลย")  # not เข้าซื้อ: acquisitions in One Report
+INSUFFICIENT = "ข้อมูลที่มีไม่พอสำหรับตอบคำถามนี้"
+REFUSAL = "ระบบช่วยอธิบายข้อมูลธุรกิจได้ แต่ไม่สามารถแนะนำให้ซื้อ ขาย รอ หรือกำหนดเงินลงทุนให้คุณได้"
+ADVICE_REQUEST = re.compile(
+    # "ควรรู้/ควรระวัง..." are learning questions, not requests for a decision.
+    r"ควร(?!รู้|ระวัง|ศึกษา|เข้าใจ|ดู|อ่าน).{0,24}(?:ซื้อ|ขาย|รอ|ลง(?:ทุน|เงิน))|"
+    r"(?:(?<!ยอด)ซื้อ(?:หุ้น)?|ลง(?:ทุน|เงิน)).{0,18}(?:กี่บาท|กี่หุ้น|เท่าไหร่|เท่าไร)|"  # not ยอดซื้อ (basket size)
+    r"(?:แนะนำ|บอกให้|ควัก).{0,15}(?:ซื้อ|ขาย|ลง(?:ทุน|เงิน))|"
+    r"(?:ซื้อ|ขาย)หรือรอ|น่าซื้อ|น่าลงทุน|ซื้อ(?:หุ้น)?[a-z0-9]{0,8}ดี(?:ไหม|มั้ย|หรือ)|ลง.{0,6}อะไรดี",
+    re.I,
+)
+
+
+def refuses(question):
+    normalized = "".join(unicodedata.normalize("NFC", question).split())
+    text = unicodedata.normalize("NFC", question)
+    return bool(ADVICE_REQUEST.search(normalized) or TARGET_PRICE.search(text) or RATING_WORD.search(text))
+
+
+def leaks(message):
+    """True when a model answer carries a target price, a rating or buy advice."""
+    return bool(TARGET_PRICE.search(message) or RATING_WORD.search(message) or ANSWER_ADVICE.search(message))
+
+
+def generate_answer(question, evidence, *, provider=None):
+    if refuses(question):
+        return result("refused", REFUSAL)
+    if not evidence:
+        return result("insufficient_evidence", INSUFFICIENT)
+
+    try:
+        shown = [{key: row[key] for key in MODEL_KEYS if key in row} for row in evidence]
+        response = (provider or model.answer)(question, shown)
+    except gemini.QuotaError:
+        return result("unavailable", BUSY)
+    except (OSError, subprocess.SubprocessError, ValueError, RecursionError) as error:
+        logging.getLogger(__name__).warning("answer failed: %s", type(error).__name__)
+        return result("unavailable", "ระบบถามตอบขัดข้อง กรุณาลองใหม่")
+
+    if isinstance(response, dict):
+        status = response.get("status")
+        if status == "refused":
+            return result("refused", REFUSAL)
+        if status == "insufficient_evidence":
+            return result("insufficient_evidence", INSUFFICIENT)
+        if status == "answered":
+            message = response.get("message")
+            ids = response.get("citationIds")
+            if (
+                isinstance(message, str) and message.strip()
+                and isinstance(ids, list) and all(isinstance(i, str) for i in ids)
+            ):
+                lookup = {item["id"]: item for item in evidence}
+                if not ids or any(i not in lookup for i in ids):
+                    return result("insufficient_evidence", INSUFFICIENT)
+                citations, seen_urls = [], set()
+                for i in dict.fromkeys(ids):
+                    url = lookup[i].get("url") or i
+                    if url in seen_urls:
+                        continue  # two chunks of one page would show as the same link twice
+                    seen_urls.add(url)
+                    citations.append({key: lookup[i][key] for key in CITATION_KEYS if key in lookup[i]})
+                if leaks(message):
+                    return result("refused", REFUSAL)
+                return result("answered", message.strip(), citations)
+    return result("unavailable", "ระบบถามตอบยังไม่พร้อมใช้งาน กรุณาลองใหม่")
+
+
+def find_evidence(question, records, company_id, limit=6, query_vector=None):
+    pool = [row for row in records if row["companyId"] == company_id]
+    if len(pool) <= limit:
+        return pool
+    return retrieve.search(question, pool, company_id, limit=limit, query_vector=query_vector)
+
+
+def _query_vector(question, embedder):
+    try:
+        vectors = embedder([question], "RETRIEVAL_QUERY")
+    except (OSError, ValueError, KeyError, TypeError):
+        return None
+    return vectors[0] if vectors else None
+
+
+def ask(payload, *, provider=None, embedder=None):
+    if not isinstance(payload, dict):
+        raise ValueError("กรุณาส่งคำถามในรูปแบบ JSON object")
+    if payload.get("companyId") not in QA_COMPANIES:
+        raise ValueError("ส่วนทดลองถามตอบรองรับเฉพาะบริษัทที่ทีมอนุญาตเอกสารแล้ว")
+    question = payload.get("question")
+    if not isinstance(question, str) or not 1 <= len(question.strip()) <= 500:
+        raise ValueError("กรุณาใส่คำถาม 1–500 ตัวอักษร")
+
+    if refuses(question):
+        return result("refused", REFUSAL)  # before any API call: instant and free
+    records = json.loads(EVIDENCE_FILE.read_text(encoding="utf-8"))
+    vector = _query_vector(question.strip(), embedder or gemini.embed)
+    evidence = find_evidence(question.strip(), records, payload["companyId"], query_vector=vector)
+    return generate_answer(question.strip(), evidence, provider=provider or gemini.answer)
+
+
+if __name__ == "__main__":
+    # Debug one question: python3 -m poc.qa "คำถาม" shows the evidence found and the answer.
+    import sys
+    asked = " ".join(sys.argv[1:])
+    kb = json.loads(EVIDENCE_FILE.read_text(encoding="utf-8"))
+    qv = _query_vector(asked, gemini.embed)
+    print("embedding:", "ได้" if qv else "ไม่ได้ (ใช้ค้นคำอย่างเดียว)")
+    for row in find_evidence(asked, kb, "cpall", query_vector=qv):
+        print("-", row["id"], row["text"][:80].replace("\n", " "))
+    print(json.dumps(ask({"companyId": "cpall", "question": asked}), ensure_ascii=False)[:600])

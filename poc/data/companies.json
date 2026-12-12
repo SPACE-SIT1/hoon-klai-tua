@@ -1,0 +1,73 @@
+[
+  {
+    "companyId": "cpall",
+    "ticker": "CPALL",
+    "name": "บริษัท ซีพี ออลล์ จำกัด (มหาชน)",
+    "names": [
+      "cpall",
+      "cp all",
+      "ซีพี ออลล์",
+      "ซีพีออลล์",
+      "ซีพี ออล"
+    ],
+    "brands": {
+      "7-Eleven": [
+        "7-eleven",
+        "7eleven",
+        "7-11",
+        "711",
+        "เซเว่น",
+        "เซเว่นอีเลฟเว่น",
+        "เซเว่น อีเลฟเว่น"
+      ],
+      "Makro": [
+        "makro",
+        "แม็คโคร",
+        "แมคโคร"
+      ],
+      "Lotus's": [
+        "lotus's",
+        "lotuss",
+        "lotus",
+        "โลตัส"
+      ],
+      "All Café": [
+        "all cafe",
+        "all café",
+        "ออลล์ คาเฟ่"
+      ],
+      "Kudsan": [
+        "kudsan",
+        "คัดสรร"
+      ],
+      "24 Shopping": [
+        "24 shopping",
+        "24shopping"
+      ],
+      "CP Axtra": [
+        "cpaxt",
+        "cp axtra",
+        "ซีพี แอ็กซ์ตร้า",
+        "ซีพีแอ็กซ์ตร้า"
+      ]
+    },
+    "operators": {
+      "cpaxt": {
+        "ticker": "CPAXT",
+        "name": "บริษัท ซีพี แอ็กซ์ตร้า จำกัด (มหาชน)",
+        "stake": "59.93%",
+        "brands": [
+          "Makro",
+          "Lotus's",
+          "CP Axtra"
+        ],
+        "source": {
+          "title": "แบบ 56-1 One Report 2568 ของ CP ALL",
+          "page": 29,
+          "printedPage": 25,
+          "url": "https://www.cpall.co.th/wp-content/uploads/2026/03/E-One-Report_TH_Final.pdf#page=29"
+        }
+      }
+    }
+  }
+]
