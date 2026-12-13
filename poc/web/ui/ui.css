@@ -160,3 +160,43 @@ input[type=search]:focus, textarea:focus { outline: 3px solid #9cc8ff; border-co
 .composer textarea:focus { outline: none; }
 .composer:focus-within { outline: 3px solid #9cc8ff; }
 .composer button { flex: none; }
+
+/* ---------- รอบ 3: ฝึกคิด บทเรียน แฟลชการ์ด แบบทดสอบ ---------- */
+.progress { display: flex; align-items: center; gap: .8rem; margin-top: 1rem; font-size: .9rem; color: var(--muted); font-weight: 600; }
+.progress-track { flex: 1; height: .55rem; border-radius: 99px; background: var(--line); overflow: hidden; display: block; min-width: 4rem; }
+.progress-fill { display: block; height: 100%; border-radius: 99px; background: var(--brand); transition: width .3s; }
+.progress-text { white-space: nowrap; }
+
+.stepper { list-style: none; display: flex; gap: .25rem; padding: 0; margin: 1rem 0 0; }
+.stepper li { flex: 1; display: flex; flex-direction: column; align-items: center; gap: .25rem; text-align: center; font-size: .78rem; color: var(--muted); position: relative; }
+.stepper li::before { content: ""; position: absolute; top: .85rem; left: -50%; right: 50%; height: 2px; background: var(--line); z-index: 0; }
+.stepper li:first-child::before { display: none; }
+.stepper li.is-done::before, .stepper li.is-now::before { background: var(--brand); }
+.stepper .dot { position: relative; z-index: 1; display: grid; place-items: center; width: 1.7rem; height: 1.7rem; border-radius: 50%; background: #fff; border: 2px solid var(--line); font-weight: 700; font-size: .8rem; }
+.stepper li.is-now .dot { border-color: var(--brand); color: var(--brand); box-shadow: 0 0 0 4px var(--brand-soft); }
+.stepper li.is-done .dot { background: var(--brand); border-color: var(--brand); color: #fff; }
+.stepper li.is-now .lbl { color: var(--ink); font-weight: 700; }
+
+a.pick { transition: transform .12s, box-shadow .12s, border-color .12s; border: 1px solid transparent; }
+a.pick:hover { transform: translateY(-2px); border-color: var(--brand); }
+a.pick .n { display: inline-block; background: var(--brand-soft); color: var(--brand-ink); padding: .1rem .7rem; border-radius: 99px; margin-bottom: .3rem; }
+a.pick.is-done .n { background: var(--brand); color: #fff; }
+
+.lesson-list { list-style: none; padding: 0; margin: 1rem 0 0; display: grid; gap: .6rem; }
+.lesson-list a { display: flex; align-items: center; gap: .9rem; padding: .85rem 1rem; border-radius: var(--radius); background: #fff; box-shadow: var(--shadow); text-decoration: none; color: var(--ink); font-weight: 600; min-height: 56px; border: 1px solid transparent; }
+.lesson-list a:hover { border-color: var(--brand); }
+.lesson-list .dot { flex: none; display: grid; place-items: center; width: 2rem; height: 2rem; border-radius: 50%; background: var(--brand-soft); color: var(--brand-ink); font-weight: 800; font-size: .9rem; }
+.lesson-list .is-done .dot { background: var(--brand); color: #fff; }
+
+button.flash-card { background: linear-gradient(160deg, #fff, var(--brand-soft)); border: 0; border-radius: 1.4rem; box-shadow: var(--shadow); min-height: 13rem; padding: 1.5rem; }
+button.flash-card:hover:not(:disabled) { background: linear-gradient(160deg, #fff, #d3eedd); }
+.flash-q { font-size: clamp(1.4rem, 5vw, 1.9rem) !important; color: var(--brand-ink); }
+.flash-a { font-size: 1.05rem !important; color: var(--ink) !important; max-width: 32rem; }
+
+fieldset label:has(input[type=radio]) { display: flex; gap: .7rem; align-items: flex-start; padding: .7rem .9rem; margin-top: .45rem; border: 1.5px solid var(--line); border-radius: .8rem; background: #fff; cursor: pointer; min-height: 48px; }
+fieldset label:has(input[type=radio]):hover { border-color: var(--brand); }
+fieldset label:has(input[type=radio]:checked) { border-color: var(--brand); background: var(--brand-soft); }
+fieldset label:has(input[type=radio]:focus-visible) { outline: 3px solid #1f6fd6; outline-offset: 2px; }
+fieldset label input[type=radio] { margin-top: .35rem; accent-color: var(--brand); }
+form fieldset legend { font-size: 1.05rem; }
+.score { display: inline-block; background: var(--brand-soft); color: var(--brand-ink); border-radius: 99px; padding: .3rem 1.1rem; }

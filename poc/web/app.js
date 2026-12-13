@@ -404,13 +404,28 @@ function answerList(answer) {
     el("dt", {}, label), el("dd", {}, (answer && answer[key]) || "— ยังไม่ได้ตอบ —")]));
 }
 
+// แถบความคืบหน้าและตัวบอกขั้นตอน (ใช้ซ้ำในหน้าฝึกหัดทุกหน้า)
+function progressBar(done, total, label) {
+  const pct = total ? Math.round(done * 100 / total) : 0;
+  return el("div", { class: "progress", role: "progressbar", "aria-valuemin": "0", "aria-valuemax": String(total),
+    "aria-valuenow": String(done), "aria-label": label },
+    el("span", { class: "progress-text" }, `${label} ${done}/${total}`),
+    el("span", { class: "progress-track" }, el("span", { class: "progress-fill", style: `width:${pct}%` })));
+}
+function stepper(labels, at) {
+  return el("ol", { class: "stepper", "aria-label": "ขั้นตอน" }, labels.map((t, i) =>
+    el("li", { class: i < at ? "is-done" : i === at ? "is-now" : "", "aria-current": i === at ? "step" : null },
+      el("span", { class: "dot" }, i < at ? "✓" : String(i + 1)), el("span", { class: "lbl" }, t))));
+}
+
 async function practiceList() {
   page("กำลังโหลดโจทย์…", null);
   const list = (await getJSON("/api/exercises")).body || [];
   markSeen("deep");
   const done = id => (loadPractice(id).stage === "done");
   page("ฝึกคิด · เลือกโจทย์", "ลองวิเคราะห์เองจากข้อมูลจริงของ CPALL แล้วเทียบกับเหตุผลของนักวิเคราะห์ Trinity ข้อละไม่กี่นาที ไม่ต้องสมัครสมาชิก",
-    list.map((ex, i) => el("a", { class: "panel pick", href: `#/practice/${ex.id}` },
+    progressBar(list.filter(ex => done(ex.id)).length, list.length, "โจทย์ที่ทำแล้ว"),
+    list.map((ex, i) => el("a", { class: "panel pick" + (done(ex.id) ? " is-done" : ""), href: `#/practice/${ex.id}` },
       el("span", { class: "n" }, `โจทย์ ${i + 1}${done(ex.id) ? " · ทำแล้ว ✓" : ""}`),
       el("strong", {}, ex.title), el("span", { class: "note" }, ex.question))),
     el("p", { class: "note" }, "อยากอ่านข้อมูลก่อน? ", el("a", { href: "#/card/cpall" }, "เปิดการ์ด CPALL")));
@@ -564,8 +579,11 @@ async function practicePage(id) {
     if (!done && state.editDraft) showEdit();
   }
 
+  const stepHolder = el("div", {});
   function render() {
     const hasCheck = Array.isArray(ex.check) && ex.check.length;
+    const at = state.stage === "done" ? 3 : state.stage === "compare" ? 2 : hasCheck && !state.pre ? 0 : 1;
+    stepHolder.replaceChildren(stepper(["เช็กพื้นฐาน", "ตอบเอง", "เทียบนักวิเคราะห์", "สรุป"], at));
     if (hasCheck && state.stage === "answer" && !state.pre) {
       area.replaceChildren(checkPanel(ex, "pre", r => { state.pre = r; savePractice(id, state); render(); }));
     } else if (state.stage === "answer") showAnswer(); else showCompare();
@@ -575,7 +593,7 @@ async function practicePage(id) {
     el("div", { class: "mode", role: "group", "aria-label": "เลือกวิธีใช้" },
       el("a", { href: `#/card/${ex.companyId}` }, "← ดูเร็ว · กลับไปการ์ด"),
       el("span", { class: "mode-on", "aria-current": "true" }, "ฝึกคิด")),
-    facts, area);
+    stepHolder, facts, area);
   render();
 }
 
@@ -692,8 +710,10 @@ async function learnList() {
   const all = await lessons();
   const done = JSON.parse(localStorage.getItem("hkt-lessons") || "[]");
   page("บทเรียนสั้นจากบทวิเคราะห์จริง", "อ่านบทละไม่ถึง 2 นาที แล้วลองทำแบบทดสอบ",
-    el("ol", { class: "panel items" }, all.map(l => el("li", {},
-      el("a", { href: `#/learn/${l.id}` }, l.title), done.includes(l.id) ? " ✓" : ""))),
+    progressBar(all.filter(l => done.includes(l.id)).length, all.length, "บทที่อ่านแล้ว"),
+    el("ol", { class: "lesson-list" }, all.map((l, i) => el("li", { class: done.includes(l.id) ? "is-done" : "" },
+      el("a", { href: `#/learn/${l.id}` }, el("span", { class: "dot" }, done.includes(l.id) ? "✓" : String(i + 1)),
+        el("span", { class: "lt" }, l.title))))),
     el("p", {}, "อยากทบทวนศัพท์แบบเร็ว ๆ? ", el("a", { href: "#/flashcards" }, "ลอง Flashcard →")),
     nextButton("#/quiz", "ทำแบบทดสอบ →"));
 }
@@ -713,7 +733,7 @@ async function flashcardPage() {
   const render = () => {
     const known = readKnown();
     const queue = showAll ? cards : cards.filter(c => !known.has(c.id));
-    const progress = el("p", { class: "note" }, `จำได้แล้ว ${cards.filter(c => known.has(c.id)).length} จาก ${cards.length} คำ`);
+    const progress = progressBar(cards.filter(c => known.has(c.id)).length, cards.length, "จำได้แล้ว");
     if (!queue.length) {
       area.replaceChildren(progress, el("div", { class: "panel" }, el("p", {}, "ทบทวนครบทุกคำแล้ว 🎉"),
         el("div", { class: "actions" },
@@ -759,6 +779,7 @@ async function lessonPage(id) {
     location.hash = next ? `#/learn/${next.id}` : "#/quiz";
   };
   page(lesson.title, `บทที่ ${index + 1} จาก ${all.length}`,
+    progressBar(index + 1, all.length, "บทที่"),
     typeof levelSwitch !== "undefined" ? [levelSwitch(), lessonGuide(lesson)] : null,
     el("div", { class: "panel" }, lesson.body.map(p => el("p", { style: "margin-top:.6rem" }, p))),
     el("p", { class: "note" }, "คำสำคัญ: ", lesson.terms.join(" · ")),
