@@ -443,18 +443,19 @@ async function practicePage(id) {
       citeLink({ url: f.url, page: f.page, title: "บทวิเคราะห์ Trinity" })))));
   const area = el("div", { "aria-live": "polite" });
 
-  function form(initial, onSubmit, submitLabel) {
+  function form(initial, onDraft, onSubmit, submitLabel) {
     const boxes = FIELDS.map(([key, label, hint]) => {
       const box = el("textarea", { id: `p-${key}`, rows: "3", maxlength: "600", placeholder: hint });
       box.value = (initial && initial[key]) || "";
-      box.addEventListener("input", () => onceTrack(id, "exercise_start"));
       return [key, label, box];
     });
     const warn = el("p", { class: "status", role: "status" });
-    const values = () => Object.fromEntries(boxes.map(([key, , box]) => [key, box.value.trim()]));
-    return el("form", { class: "panel", onsubmit: e => {
+    return el("form", { class: "panel", oninput: () => {
+      onceTrack(id, "exercise_start");
+      onDraft(Object.fromEntries(boxes.map(([key, , box]) => [key, box.value])));
+    }, onsubmit: e => {
       e.preventDefault();
-      const v = values();
+      const v = Object.fromEntries(boxes.map(([key, , box]) => [key, box.value.trim()]));
       if (!Object.values(v).some(Boolean) && !warn.textContent) {
         warn.textContent = "ลองตอบสั้นๆ ก่อนจะได้เห็นว่าตัวเองมองข้ามอะไร (หรือกดอีกครั้งเพื่อดูเลย)";
         return;
@@ -462,13 +463,16 @@ async function practicePage(id) {
       onSubmit(v);
     } },
       boxes.flatMap(([key, label, box]) => [el("label", { for: `p-${key}` }, label), box]),
-      el("p", { class: "note" }, "ติดตรงไหน? ", el("a", { href: "#/ask" }, "ถาม AI จากรายงาน"),
+      el("p", { class: "note" }, "ติดตรงไหน? ", el("a", { href: `#/ask/${ex.companyId}` }, "ถาม AI จากรายงาน"),
         " · คำตอบเก็บไว้ในเบราว์เซอร์นี้เท่านั้น ไม่ส่งขึ้นระบบ"),
       warn, el("div", { class: "actions" }, el("button", { type: "submit" }, submitLabel)));
   }
 
   function showAnswer() {
-    area.replaceChildren(form(state.first, v => {
+    area.replaceChildren(form(state.first, draft => {
+      state.first = draft;
+      savePractice(id, state);
+    }, v => {
       onceTrack(id, "exercise_start");
       state.first = v;
       state.stage = "compare";
@@ -491,6 +495,19 @@ async function practicePage(id) {
       : el("p", { class: "badge warn" }, REVIEW_LABEL);
     const edit = el("div", {});
     const done = state.stage === "done";
+    function showEdit() {
+      edit.replaceChildren(form(state.editDraft || mine, draft => {
+        state.editDraft = draft;
+        savePractice(id, state);
+      }, v => {
+        state.revised = v;
+        delete state.editDraft;
+        savePractice(id, state);
+        track("exercise_revise", { id, mode: "deep" });
+        onceTrack(id, "exercise_complete");
+        render();
+      }, "บันทึกคำตอบที่แก้"));
+    }
     area.replaceChildren(
       el("div", { class: "compare" },
         el("div", { class: "panel" }, el("h2", {}, state.revised ? "คำตอบที่แก้แล้ว" : "คำตอบของคุณ"), answerList(mine),
@@ -517,21 +534,17 @@ async function practicePage(id) {
               .map((n, i) => el("a", { class: i ? "button secondary" : "button", href: n.url }, n.label))))
         : el("div", { class: "actions" },
             el("button", { type: "button", class: "secondary", onclick: () => {
-              edit.replaceChildren(form(mine, v => {
-                state.revised = v;
-                savePractice(id, state);
-                track("exercise_revise", { id, mode: "deep" });
-                onceTrack(id, "exercise_complete");
-                render();
-              }, "บันทึกคำตอบที่แก้"));
+              if (!edit.firstChild) showEdit();
               edit.querySelector("textarea").focus();
             } }, "แก้คำตอบ"),
             el("button", { type: "button", onclick: () => {
               state.stage = "done";
+              delete state.editDraft;
               savePractice(id, state);
               onceTrack(id, "exercise_complete");
               render();
             } }, "เสร็จแล้ว")));
+    if (!done && state.editDraft) showEdit();
   }
 
   function render() {
@@ -571,6 +584,8 @@ function askPage(companyId) {
   const output = el("div", { "aria-live": "polite" });
   const box = el("textarea", { id: "question", rows: "3", maxlength: "500", required: true });
   const send = el("button", { type: "submit" }, "ส่งคำถาม");
+  const examples = [...co.examples, "ความเสี่ยงสำคัญของบริษัทคืออะไร"].map(question =>
+    el("button", { type: "button", class: "chip", onclick: () => ask(question) }, question));
   // Enter sends, Shift+Enter makes a new line (skip while a Thai input method is composing).
   box.addEventListener("keydown", e => {
     if (e.key === "Enter" && !e.shiftKey && !e.isComposing && !send.disabled) {
@@ -579,8 +594,10 @@ function askPage(companyId) {
     }
   });
   async function ask(question) {
+    if (send.disabled) return;
     box.value = question;
     send.disabled = true;
+    examples.forEach(button => { button.disabled = true; });
     status.replaceChildren("กำลังค้นจากรายงาน… อาจใช้เวลา 5–15 วินาที");
     output.replaceChildren();
     let result;
@@ -590,6 +607,7 @@ function askPage(companyId) {
       result = { ok: false, body: null };
     }
     send.disabled = false;
+    examples.forEach(button => { button.disabled = false; });
     status.replaceChildren();
     const body = result.body;
     if (body && body.status === "answered") {
@@ -610,6 +628,9 @@ function askPage(companyId) {
           .filter(n => typeof n.url === "string" && n.url.startsWith("#/"))
           .map(n => el("a", { class: "button secondary", href: n.url }, n.title)))
         : null,
+      body.status === "insufficient_evidence"
+        ? nextButton(`#/card/${co.id}`, `ดู Research Card ${co.ticker} →`)
+        : null,
       body.status === "answered"
         ? el("p", { class: "note" }, "คำตอบสร้างโดย AI จากเอกสารที่อ้างอิง โปรดเปิดดูต้นฉบับ ไม่ใช่คำแนะนำการลงทุน ",
           el("button", { type: "button", class: "link", onclick: e => {
@@ -625,8 +646,11 @@ function askPage(companyId) {
       : el("a", { href: `#/ask/${o.id}`, onclick: () => sessionStorage.removeItem(ASK_HISTORY) }, `${o.ticker} · ${o.brand}`))),
     el("form", { class: "panel", onsubmit: e => { e.preventDefault(); if (box.value.trim()) ask(box.value.trim()); } },
       el("label", { for: "question" }, "คำถามของคุณ"), box, context, el("div", { class: "actions" }, send)),
-    el("div", { class: "chips" }, [...co.examples, "ความเสี่ยงสำคัญของบริษัทคืออะไร"].map(q => el("button", { type: "button", class: "chip", onclick: () => ask(q) }, q))),
-    status, output, nextButton("#/learn", "ไปบทเรียน →"));
+    el("div", { class: "chips" }, examples),
+    status, output,
+    el("div", { class: "actions" },
+      co.id === "cpall" ? el("a", { class: "button", href: "#/practice" }, "ไปฝึกคิดจาก CPALL →") : null,
+      el("a", { class: co.id === "cpall" ? "button secondary" : "button", href: "#/learn" }, "ไปบทเรียน →")));
   showContext();
 }
 
