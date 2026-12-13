@@ -100,6 +100,15 @@ class AnalystViewPerCompanyTest(unittest.TestCase):
         self.assertIn("#/card/osp", [n["url"] for n in body["next"]])
 
 
+class PartlyEmbeddedTest(unittest.TestCase):
+    def test_rows_without_embedding_are_not_sunk(self):
+        from poc import retrieve
+        rows = [{"id": "a", "companyId": "x", "kind": "research", "text": "กำไรสุทธิ 3Q26 เพิ่มขึ้น", "embedding": [1.0, 0.0]},
+                {"id": "b", "companyId": "x", "kind": "research", "text": "สาขา Big C ทั้งหมด 200 สาขา"}]
+        found = retrieve.search("Big C มีกี่สาขา", rows, "x", query_vector=[1.0, 0.0])
+        self.assertEqual(found[0]["id"], "b")
+
+
 class AskSwitchesCompanyTest(unittest.TestCase):
     def test_question_naming_another_company_uses_its_documents(self):
         seen = {}
