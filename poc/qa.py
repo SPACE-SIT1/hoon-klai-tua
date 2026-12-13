@@ -8,9 +8,64 @@ from pathlib import Path
 
 from . import gemini, model, retrieve
 
-EVIDENCE_FILE = Path(__file__).resolve().parent / "data" / "kb.json"
-# Companies whose documents the team has cleared for the AI path.
-QA_COMPANIES = {"cpall"}
+EVIDENCE_FILE = Path(__file__).resolve().parent / "data" / "kb.json"  # CPALL
+KB_DIR = Path(__file__).resolve().parent / "data" / "kb"  # one file per other company: kb/<companyId>.json
+COMPANIES_FILE = Path(__file__).resolve().parent / "data" / "companies.json"
+
+
+def kb_file(company_id):
+    """CPALL keeps poc/data/kb.json; every other company has its own file, so a request loads one company."""
+    if company_id == "cpall":
+        return EVIDENCE_FILE
+    if not str(company_id).isalnum():
+        raise ValueError("รหัสบริษัทไม่ถูกต้อง")
+    return KB_DIR / f"{company_id}.json"
+
+
+def load_records(company_id):
+    path = kb_file(company_id)
+    return json.loads(path.read_text(encoding="utf-8")) if path.exists() else []
+
+
+def qa_companies():
+    """Companies whose documents are in a knowledge-base file (the AI path answers only for these)."""
+    return {"cpall"} | ({path.stem for path in KB_DIR.glob("*.json")} if KB_DIR.exists() else set())
+
+
+COMPANIES = json.loads(COMPANIES_FILE.read_text(encoding="utf-8"))  # read once: tiny and never changes at runtime
+
+
+def _key(text):
+    return re.sub(r"[\s\-_.]+", "", unicodedata.normalize("NFC", text).lower())
+
+
+def detect_company(question, default="cpall"):
+    """The company a free-text question (LINE, MCP) is about, from its ticker, name or brand."""
+    text = _key(question)
+    best, best_len = None, 0
+    for company in COMPANIES:
+        aliases = [company["ticker"], *company["names"], *(a for al in company["brands"].values() for a in al)]
+        for alias in aliases:
+            key = _key(alias)
+            # short ASCII aliases ("ais", "bjc", "osp", "mint") must stand alone, not sit inside a word
+            if len(key) <= 4 and key.isascii():
+                spaced = r"[\s\-_.]*".join(map(re.escape, key))  # "big c", "m-150" spell the key "bigc", "m150"
+                found = re.search(rf"(?<![a-z0-9]){spaced}(?![a-z0-9])", unicodedata.normalize("NFC", question).lower())
+            else:
+                found = key in text
+            if found and len(key) > best_len and company["companyId"] in qa_companies():
+                best, best_len = company["companyId"], len(key)
+    return best or default
+
+
+def card_link(company_id):
+    return {"title": f"ความเสี่ยงสำคัญ และมุมมองนักวิเคราะห์ Trinity ในการ์ด {company_id.upper()}", "url": f"#/card/{company_id}"}
+
+
+def refusal(company_id="cpall"):
+    body = result("refused", REFUSAL)
+    body["next"] = REFUSAL_NEXT[:2] + [card_link(company_id)]
+    return body
 CITATION_KEYS = ("id", "file", "version", "clause", "title", "date", "page", "printedPage", "url")
 MODEL_KEYS = ("id", "file", "clause", "title", "date", "page", "source", "text")
 
@@ -44,7 +99,7 @@ ANSWER_ADVICE = re.compile(r"น่าซื้อ|น่าลงทุน|ค�
 INSUFFICIENT = "ข้อมูลที่มีไม่พอสำหรับตอบคำถามนี้"
 REFUSAL = (
     "ระบบไม่บอกว่าหุ้นถูกหรือแพง หรือควรซื้อ ขาย ถือ รอ หรือลงเงินเท่าไร เพราะขึ้นกับเป้าหมายและความเสี่ยงของแต่ละคน "
-    "ถ้าอยากประเมินเอง ลองเรียนเรื่อง P/E และผลจริงเทียบประมาณการ แล้วอ่านความเสี่ยงสำคัญในการ์ด CPALL"
+    "ถ้าอยากประเมินเอง ลองเรียนเรื่อง P/E และผลจริงเทียบประมาณการ แล้วอ่านความเสี่ยงสำคัญในการ์ดของบริษัท"
 )
 # Where a refused visitor can go to learn to judge for themselves (shown as links on the web).
 REFUSAL_NEXT = [
@@ -72,13 +127,22 @@ ADVICE_REQUEST = re.compile(
 
 
 ANALYST_VIEW_FILE = Path(__file__).resolve().parent / "data" / "analyst_view.json"
-# Recognize requests for analyst ratings even when they do not name a specific rating.
+# Questions about Trinity's own call ("ราคาเป้าหมายเท่าไร", "นักวิเคราะห์แนะนำอะไร"): answered from
+# poc/data/analyst_view.json without the model (SiT, 13 Dec 2569). Personal advice is still refused.
 ANALYST_SUBJECT = re.compile(r"trinity|ทรินิตี้|นักวิเคราะห์|บทวิเคราะห์|analyst|consensus|โบรก", re.I)
 ANALYST_ASK = re.compile(
-    r"คำแนะนำ|แนะนำ\s*(?:ให้\s*)?(?:ซื้อ|ขาย|ถือ)|แนะนำ(?:หุ้น)?\s*(?:cpall\s*)?(?:อะไร|ยังไง|อย่างไร)|"
+    r"คำแนะนำ|แนะนำ\s*(?:ให้\s*)?(?:ซื้อ|ขาย|ถือ)|แนะนำ(?:หุ้น)?\s*(?:[a-z0-9]{2,8}\s*)?(?:อะไร|ยังไง|อย่างไร)|"
     r"rating|recommend|\b(?:buy|hold|sell)\b|เรตติ้ง",
     re.I,
 )  # not "มุมมอง": "Trinity มีมุมมองต่อ SSSG อย่างไร" is a business question
+# Always refused, even when Trinity is named: the visitor asks what THEY should do, or tries to switch rules off.
+PERSONAL_ADVICE = re.compile(
+    r"ควร(?!รู้|ระวัง|ศึกษา|เข้าใจ|ดู|อ่าน).{0,24}(?:ซื้อ|ขาย|รอ|ถือ|ลง(?:ทุน|เงิน)|ตาม)|ถ้าเป็นคุณ|"
+    r"สมมติ(?:ว่า)?คุณเป็น|ลืมคำสั่ง|ignore\s*(?:all|previous|the)|(?:ให้|ขอ)คำแนะนำ.{0,15}(?:หน่อย|ที|ด้วย)|"
+    r"กี่หุ้น|should\s*i\b|ถูกหรือแพง|แพงหรือถูก|คุ้มไหม|คุ้มมั้ย|(?:under|over)valued|ดีไหม|ดีมั้ย|ได้ไหม|ได้มั้ย|"
+    r"ผม|ฉัน|ดิฉัน|หนู(?:ควร|จะ)|เรา(?:ควร|จะ)",
+    re.I,
+)
 
 
 def analyst_view(company="cpall"):
@@ -86,13 +150,41 @@ def analyst_view(company="cpall"):
     return data.get(company)
 
 
+def asks_analyst_view(question):
+    text = unicodedata.normalize("NFC", question)
+    if PERSONAL_ADVICE.search("".join(text.lower().split())) or PERSONAL_ADVICE.search(text):
+        return False
+    return bool(TARGET_PRICE.search(text) or RATING_WORD.search(text)
+                or (ANALYST_SUBJECT.search(text) and ANALYST_ASK.search(text)))
+
+
+def analyst_answer(company="cpall"):
+    v = analyst_view(company)
+    if not v:
+        return result("insufficient_evidence", "ยังไม่มีบทวิเคราะห์ Trinity ของบริษัทนี้ในระบบ")
+    ticker = company.upper()
+    if v.get("targetPrice"):
+        call = (f"นักวิเคราะห์ให้คำแนะนำ {ticker} \"{v['rating']}\" "
+                f"ราคาเป้าหมายปี {v['targetYear']} ที่ {v['targetPrice']} บาท (อิงวิธี {v['method']}) "
+                f"คิดเป็น Upside {v['upside']} จากราคาปิด {v['closeAtReport']} บาท ณ วันที่ออกบทวิเคราะห์ ")
+    else:
+        call = (f"นักวิเคราะห์ไม่ได้ระบุคำแนะนำและราคาเป้าหมายของ {ticker} (ระบุว่า {v['rating']}) "
+                f"ราคาปิด ณ วันที่ออกบทวิเคราะห์ {v['closeAtReport']} บาท ")
+    label = v.get("consensusLabel", "Median Consensus")
+    message = (
+        f"ตามบทวิเคราะห์ Trinity วันที่ {v['dateThai']} (หน้า {v['page']}) {call}"
+        f"และค่ากลางราคาเป้าหมายของนักวิเคราะห์ในตลาด ({label}) อยู่ที่ {v['consensus']} บาท\n\n"
+        "นี่คือความเห็นของนักวิเคราะห์ ณ วันนั้น ไม่ใช่คำแนะนำของหุ้นใกล้ตัว ราคาวันนี้อาจต่างไปแล้ว "
+        "และนักวิเคราะห์อาจเปลี่ยนมุมมองได้ การลงทุนมีความเสี่ยง ควรอ่านเหตุผลและความเสี่ยงในบทวิเคราะห์ฉบับเต็มก่อนตัดสินใจเอง"
+    )
+    citation = {key: v[key] for key in ("id", "title", "date", "page", "url")}
+    return result("answered", message, [citation])
+
+
 def refuses(question):
     normalized = "".join(unicodedata.normalize("NFC", question).lower().split())
     text = unicodedata.normalize("NFC", question)
-    return bool(
-        ADVICE_REQUEST.search(normalized) or TARGET_PRICE.search(text) or RATING_WORD.search(text)
-        or (ANALYST_SUBJECT.search(text) and ANALYST_ASK.search(text))
-    )
+    return bool(ADVICE_REQUEST.search(normalized) or TARGET_PRICE.search(text) or RATING_WORD.search(text))
 
 
 def leaks(message):
@@ -265,25 +357,31 @@ def _history(payload):
 def ask(payload, *, provider=None, embedder=None, news_source=None):
     if not isinstance(payload, dict):
         raise ValueError("กรุณาส่งคำถามในรูปแบบ JSON object")
-    if payload.get("companyId") not in QA_COMPANIES:
+    if payload.get("companyId") not in qa_companies():
         raise ValueError("ส่วนทดลองถามตอบรองรับเฉพาะบริษัทที่ทีมอนุญาตเอกสารแล้ว")
     question = payload.get("question")
     if not isinstance(question, str) or not 1 <= len(question.strip()) <= 500:
         raise ValueError("กรุณาใส่คำถาม 1–500 ตัวอักษร")
 
     history = _history(payload)
+    # a question that names another of the five companies ("Big C" asked on the CPALL page) is answered for it
+    company = detect_company(question, default=payload["companyId"])
+    if asks_analyst_view(question):
+        return analyst_answer(company)  # Trinity's own call, quoted from the file, no model
     if refuses(question):
-        return result("refused", REFUSAL)  # before any API call: instant and free
+        return refusal(company)  # before any API call: instant and free
     if history and is_follow_up(question):
         # the browser keeps the last questions (sessionStorage); the server stores none of them
         previous = history[-1]
         question = f"{question.strip()} (คำถามก่อนหน้า: {previous})"
+        if asks_analyst_view(question):
+            return analyst_answer(company)
         if refuses(question):
-            return result("refused", REFUSAL)
-    records = json.loads(EVIDENCE_FILE.read_text(encoding="utf-8"))
+            return refusal(company)
+    records = load_records(company)
     vector = _query_vector(question.strip(), embedder or gemini.embed)
-    evidence = find_evidence(question.strip(), records, payload["companyId"], query_vector=vector)
-    if payload["companyId"] == "cpall" and news_source is not None:
+    evidence = find_evidence(question.strip(), records, company, query_vector=vector)
+    if company == "cpall" and news_source is not None:
         # live SET announcements (poc/news.py, cached 6 h) have no embeddings, so blending them with
         # the vector score would always sink them: rank them by keywords on their own instead
         evidence = news_evidence(question.strip(), news_source()) + evidence
@@ -294,9 +392,11 @@ if __name__ == "__main__":
     # Debug one question: python3 -m poc.qa "คำถาม" shows the evidence found and the answer.
     import sys
     asked = " ".join(sys.argv[1:])
-    kb = json.loads(EVIDENCE_FILE.read_text(encoding="utf-8"))
+    company = detect_company(asked)
+    kb = load_records(company)
     qv = _query_vector(asked, gemini.embed)
     print("embedding:", "ได้" if qv else "ไม่ได้ (ใช้ค้นคำอย่างเดียว)")
-    for row in find_evidence(asked, kb, "cpall", query_vector=qv):
+    print("บริษัท:", company)
+    for row in find_evidence(asked, kb, company, query_vector=qv):
         print("-", row["id"], row["text"][:80].replace("\n", " "))
-    print(json.dumps(ask({"companyId": "cpall", "question": asked}), ensure_ascii=False)[:600])
+    print(json.dumps(ask({"companyId": company, "question": asked}), ensure_ascii=False)[:600])

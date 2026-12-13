@@ -69,5 +69,146 @@
         }
       }
     }
+  },
+  {
+    "companyId": "advanc",
+    "ticker": "ADVANC",
+    "name": "บริษัท แอดวานซ์ อินโฟร์ เซอร์วิส จำกัด (มหาชน)",
+    "names": [
+      "advanc",
+      "advanced info service",
+      "แอดวานซ์",
+      "แอดวานซ์ อินโฟร์ เซอร์วิส",
+      "แอดวานซ์อินโฟร์"
+    ],
+    "brands": {
+      "AIS": [
+        "ais",
+        "เอไอเอส",
+        "เอ ไอ เอส"
+      ],
+      "AIS Fibre": [
+        "ais fibre",
+        "ais fiber",
+        "เอไอเอส ไฟเบอร์",
+        "aisfibre"
+      ],
+      "3BB": [
+        "3bb",
+        "ทรีบีบี"
+      ]
+    }
+  },
+  {
+    "companyId": "bjc",
+    "ticker": "BJC",
+    "name": "บริษัท เบอร์ลี่ ยุคเกอร์ จำกัด (มหาชน)",
+    "names": [
+      "bjc",
+      "berli jucker",
+      "เบอร์ลี่ ยุคเกอร์",
+      "เบอร์ลี่ยุคเกอร์",
+      "บีเจซี"
+    ],
+    "brands": {
+      "Big C": [
+        "big c",
+        "bigc",
+        "บิ๊กซี",
+        "บิ๊ก ซี"
+      ],
+      "Mini Big C": [
+        "mini big c",
+        "มินิ บิ๊กซี",
+        "มินิบิ๊กซี"
+      ]
+    }
+  },
+  {
+    "companyId": "osp",
+    "ticker": "OSP",
+    "name": "บริษัท โอสถสภา จำกัด (มหาชน)",
+    "names": [
+      "osp",
+      "osotspa",
+      "โอสถสภา"
+    ],
+    "brands": {
+      "M-150": [
+        "m-150",
+        "m150",
+        "m 150",
+        "เอ็ม-150",
+        "เอ็ม150",
+        "เอ็ม 150",
+        "เอ็มร้อยห้าสิบ"
+      ],
+      "C-vitt": [
+        "c-vitt",
+        "cvitt",
+        "c vitt",
+        "ซี-วิท",
+        "ซีวิท"
+      ],
+      "Babi Mild": [
+        "babi mild",
+        "babimild",
+        "เบบี้มายด์",
+        "เบบี้ มายด์"
+      ],
+      "Shark": [
+        "shark",
+        "ชาร์ค"
+      ]
+    }
+  },
+  {
+    "companyId": "mint",
+    "ticker": "MINT",
+    "name": "บริษัท ไมเนอร์ อินเตอร์เนชั่นแนล จำกัด (มหาชน)",
+    "names": [
+      "mint",
+      "minor",
+      "minor international",
+      "ไมเนอร์",
+      "ไมเนอร์ อินเตอร์เนชั่นแนล"
+    ],
+    "brands": {
+      "Swensen's": [
+        "swensen's",
+        "swensens",
+        "สเวนเซ่นส์",
+        "สเวนเซ่น"
+      ],
+      "Sizzler": [
+        "sizzler",
+        "ซิซซ์เล่อร์",
+        "ซิสเลอร์"
+      ],
+      "Dairy Queen": [
+        "dairy queen",
+        "แดรี่ ควีน",
+        "แดรี่ควีน"
+      ],
+      "Burger King": [
+        "burger king",
+        "เบอร์เกอร์คิง",
+        "เบอร์เกอร์ คิง"
+      ],
+      "The Pizza Company": [
+        "the pizza company",
+        "pizza company",
+        "เดอะ พิซซ่า คอมปะนี",
+        "พิซซ่า คอมปะนี"
+      ],
+      "Bonchon": [
+        "bonchon",
+        "บอนชอน"
+      ],
+      "Anantara": [
+        "anantara",
+        "อนันตรา"
+      ]
+    }
   }
 ]

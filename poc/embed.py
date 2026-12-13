@@ -1,10 +1,12 @@
 """Add Gemini embeddings to knowledge-base records that do not have one yet.
 
     GEMINI_API_KEY=... python3 -m poc.embed [poc/data/kb.json]
+    AI_GATEWAY_API_KEY=... python3 -m poc.embed poc/data/kb/bjc.json   # same model via Vercel AI Gateway
 
 Runs on the team machine before deploying; the website only embeds the question.
 """
 import json
+import os
 import sys
 import time
 from pathlib import Path
@@ -42,7 +44,14 @@ def main(argv=None):
     def save():
         # Save after every batch so a stopped run resumes where it left off.
         path.write_text(json.dumps(records, ensure_ascii=False) + "\n", encoding="utf-8")
-    count = fill(records, on_batch=save)
+    try:
+        embedder = gemini.gateway_embed if os.environ.get("AI_GATEWAY_API_KEY") else gemini.embed
+        count = fill(records, embedder=embedder, on_batch=save)
+    except gemini.QuotaError:
+        save()
+        done = sum(1 for row in records if row.get("embedding"))
+        raise SystemExit(f"โควตา Gemini วันนี้เต็ม บันทึกแล้ว {done}/{len(records)} รายการใน {path} "
+                         "พรุ่งนี้รันคำสั่งเดิมอีกครั้ง ระบบจะทำต่อจากที่ค้างไว้")
     save()
     print(f"เพิ่ม embedding {count} รายการใน {path}")
 

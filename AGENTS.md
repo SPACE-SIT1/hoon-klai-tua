@@ -33,6 +33,15 @@
 
 ## ขอบเขตงานปัจจุบัน
 
-ณ 12 ธันวาคม 2569 ระบบ PoC พัฒนาและขึ้นเว็บแล้วที่ https://hoon-klai-tua.vercel.app (CPALL บริษัทเดียว) ทีมเลือก Tech Stack สำหรับ PoC แล้ว: Vercel + HTML/JS + Python, ฐานความรู้ JSON, Gemini API, Supabase เก็บ events ดูสถานะ ผลทดสอบ และข้อจำกัดใน [docs/HANDOFF.md](docs/HANDOFF.md) และ [docs/RAG_EVAL.md](docs/RAG_EVAL.md) สถาปัตยกรรมสำหรับ Production ยังไม่ได้เลือก
+ณ 12 ธันวาคม 2569 ระบบ PoC พัฒนาและขึ้นเว็บแล้วที่ https://hoon-klai-tua.vercel.app (13 ธ.ค. 2569: 5 บริษัท CPALL, ADVANC, BJC, OSP, MINT; ข้อความ One Report บริษัทอื่นดึงจาก PDF อัตโนมัติ อาจมีคำเพี้ยนบางจุด; หน้า 1 บทวิเคราะห์ Trinity ถอดโดย Claude จากภาพหน้าจอ ทีมควรเทียบกับ PDF) ทีมเลือก Tech Stack สำหรับ PoC แล้ว: Vercel + HTML/JS + Python, ฐานความรู้ JSON, Gemini API, Supabase เก็บ events ดูสถานะ ผลทดสอบ และข้อจำกัดใน [docs/HANDOFF.md](docs/HANDOFF.md) และ [docs/RAG_EVAL.md](docs/RAG_EVAL.md) สถาปัตยกรรมสำหรับ Production ยังไม่ได้เลือก
 
 ก่อนแก้โค้ด ให้ตรวจคำสั่งล่าสุดของผู้ใช้ ทำงานบน branch แล้วตรวจบน Vercel Preview ก่อน และ merge เข้า `main` (เว็บที่กรรมการใช้) เมื่อทีมยืนยันแล้วเท่านั้น ห้ามให้ AI (ถาม AI, LINE, MCP) ยกราคาเป้าหมายหรือคำแนะนำซื้อ/ขาย/ถือจากบทวิเคราะห์ ส่วนการ์ด CPALL แสดงกล่องมุมมองนักวิเคราะห์ Trinity ได้ พร้อมวันที่ หน้า และคำเตือนความเสี่ยง (SiT อนุมัติ 13 ธ.ค. 2569)
+
+## แนวทางการทำงานด้วย Superpowers
+
+ให้ AI Coding Agent ที่ทำงานใน Repository นี้ปฏิบัติตามเวิร์กโฟลว์ของ `superpowers` อย่างสม่ำเสมอตลอดทั้งโปรเจ็กต์ (หากสภาพแวดล้อมมี plugin/skills ของ `superpowers` ให้เรียกใช้ skill ที่เกี่ยวข้องก่อนลงมือทำทุกครั้ง):
+
+- **งานออกแบบ/ฟีเจอร์ใหม่**: เริ่มด้วย `brainstorming` เพื่อทำความเข้าใจบริบทและตกลงแนวทางก่อนเขียนโค้ดหรือวางแผน และใช้ `writing-plans` เมื่อต้องแตกงานหลายขั้นตอน
+- **งานแก้บั๊ก/ปัญหาที่ไม่คาดคิด**: เริ่มด้วย `systematic-debugging` เพื่อหาสาเหตุรากเหง้าจากหลักฐานจริงก่อนเสนอหรือแก้โค้ด
+- **การพัฒนาและทดสอบ**: ใช้ `test-driven-development` สำหรับฟีเจอร์หรือการแก้บั๊กที่ทดสอบได้ และแยกงาน/branch ด้วย `using-git-worktrees` หรือ `subagent-driven-development` เมื่อเหมาะกับขนาดงาน
+- **ก่อนสรุปหรือส่งมอบงาน**: ใช้ `verification-before-completion` รันคำสั่งตรวจสอบจริง (เช่น test, lint, build) และตรวจผลลัพธ์หลังแก้ไขล่าสุดทุกครั้งก่อนรายงานว่าเสร็จสิ้นหรือผ่านแล้ว

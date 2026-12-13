@@ -1,6 +1,6 @@
 """MCP (Model Context Protocol) endpoint: lets other AI apps use the same Research Engine as the web.
 
-Added beside the existing web and LINE APIs (SiT, 13 Dec 2569).
+Added beside the existing APIs (SiT, 13 Dec 2569): the web and LINE still call Gemini directly.
 Stateless JSON over Streamable HTTP (POST /api/mcp). Speaks both protocol eras:
   - 2026-07-28: no handshake, `server/discover`, version in params._meta
   - 2025-11-25 and earlier: `initialize` handshake
@@ -22,15 +22,19 @@ INSTRUCTIONS = (
     "Educational only: never returns target prices or buy/hold/sell calls."
 )
 UNSUPPORTED_VERSION = -32022
+COMPANY_IDS = ["cpall", "advanc", "bjc", "osp", "mint"]
 READ_ONLY = {"readOnlyHint": True, "destructiveHint": False, "idempotentHint": True, "openWorldHint": False}
 
 TOOLS = [
     {
         "name": "search_cpall_documents",
         "title": "ค้นเอกสาร CPALL",
-        "description": "Keyword search over CP ALL's One Report 2568, Trinity research notes and lessons. "
+        "description": "Keyword search over a company's One Report 2568, Trinity research and lessons "
+                       "(CPALL, ADVANC, BJC, OSP, MINT; the tool keeps its first name). "
                        "Returns short passages with title, page and a link to the source PDF page. No AI call.",
         "inputSchema": {"type": "object", "properties": {
+            "company": {"type": "string", "enum": COMPANY_IDS,
+                        "description": "cpall, advanc (AIS), bjc (Big C), osp (M-150), mint (Swensen's); if left out, taken from the text, else cpall"},
             "query": {"type": "string", "minLength": 1, "maxLength": 200, "description": "คำค้น เช่น SSSG, กำไรสุทธิ 2568"},
             "limit": {"type": "integer", "minimum": 1, "maximum": 5, "default": 3}},
             "required": ["query"], "additionalProperties": False},
@@ -39,10 +43,10 @@ TOOLS = [
     {
         "name": "get_research_card",
         "title": "Research Card",
-        "description": "The reviewed Research Card for a company (now only cpall): business model, revenue drivers, "
+        "description": "The reviewed Research Card for a company (cpall, advanc, bjc, osp, mint): business model, revenue drivers, "
                        "actual results, Trinity forecasts and assumptions, key risks, each item with citations.",
         "inputSchema": {"type": "object", "properties": {
-            "company": {"type": "string", "enum": ["cpall"], "default": "cpall"}},
+            "company": {"type": "string", "enum": COMPANY_IDS, "default": "cpall"}},
             "additionalProperties": False},
         "annotations": READ_ONLY,
     },
@@ -59,10 +63,12 @@ TOOLS = [
     {
         "name": "ask_cpall",
         "title": "ถามเรื่อง CPALL",
-        "description": "Ask a question in Thai or English. Same engine as the website: answers only from the documents "
-                       "with citations, says when evidence is insufficient, and refuses target prices and buy/hold/sell recommendations.",
+        "description": "Ask about CPALL, ADVANC, BJC, OSP or MINT in Thai or English. Same engine as the website: answers only from the documents "
+                       "with citations, says when evidence is insufficient, quotes Trinity's latest rating and target price with its date and page when asked, and refuses personal buy/sell advice.",
         "inputSchema": {"type": "object", "properties": {
-            "question": {"type": "string", "minLength": 1, "maxLength": 500}},
+            "question": {"type": "string", "minLength": 1, "maxLength": 500},
+            "company": {"type": "string", "enum": COMPANY_IDS,
+                        "description": "cpall, advanc (AIS), bjc (Big C), osp (M-150), mint (Swensen's); if left out, taken from the text, else cpall"}},
             "required": ["question"], "additionalProperties": False},
         "annotations": {**READ_ONLY, "idempotentHint": False, "openWorldHint": True},
     },
@@ -103,23 +109,35 @@ def _citation(row):
     return {key: row[key] for key in ("id", "title", "date", "page", "printedPage", "url") if row.get(key) is not None}
 
 
-def search_documents(query, limit=3):
+def _company(value, text):
+    if value is None:
+        return qa.detect_company(text or "")
+    if value not in COMPANY_IDS or value not in qa.qa_companies():
+        raise RpcError(-32602, f"company must be one of: {', '.join(c for c in COMPANY_IDS if c in qa.qa_companies())}")
+    return value
+
+
+def search_documents(query, limit=3, company=None):
     if not isinstance(query, str) or not 1 <= len(query.strip()) <= 200:
         raise RpcError(-32602, "query must be 1-200 characters")
     if not isinstance(limit, int) or isinstance(limit, bool) or not 1 <= limit <= 5:
         raise RpcError(-32602, "limit must be an integer 1-5")
+    company = _company(company, query)
+    if qa.asks_analyst_view(query):
+        view = qa.analyst_answer(company)
+        return {"status": "found", "results": [{"text": view["message"], "citation": view["citations"][0]}]}
     if qa.refuses(query):
         return {"status": "refused", "message": qa.REFUSAL, "results": []}
-    records = json.loads(qa.EVIDENCE_FILE.read_text(encoding="utf-8"))
-    rows = retrieve.search(query.strip(), records, "cpall", limit=limit + 2)
+    records = qa.load_records(company)
+    rows = retrieve.search(query.strip(), records, company, limit=limit + 2)
     rows = [row for row in rows if not qa.leaks(row["text"])][:limit]  # never pass on a target price or rating
     return {"status": "found" if rows else "not_found",
             "results": [{"text": row["text"][:SNIPPET], "citation": _citation(row)} for row in rows]}
 
 
 def research_card(company="cpall"):
-    if company != "cpall":
-        raise RpcError(-32602, "only company 'cpall' is available")
+    if company not in COMPANY_IDS:
+        raise RpcError(-32602, f"company must be one of: {', '.join(COMPANY_IDS)}")
     published = card.published(company)
     if published is None:
         return {"status": "pending_review"}
@@ -148,10 +166,10 @@ def call_tool(name, args, ask):
     if not isinstance(args, dict):
         raise RpcError(-32602, "arguments must be an object")
     if name == "search_cpall_documents":
-        unknown = set(args) - {"query", "limit"}
+        unknown = set(args) - {"query", "limit", "company"}
         if unknown:
             raise RpcError(-32602, f"unknown arguments: {', '.join(sorted(unknown))}")
-        return _text_result(search_documents(args.get("query"), args.get("limit", 3)))
+        return _text_result(search_documents(args.get("query"), args.get("limit", 3), args.get("company")))
     if name == "get_research_card":
         return _text_result(research_card(args.get("company", "cpall")))
     if name == "get_cpall_announcements":
@@ -164,7 +182,10 @@ def call_tool(name, args, ask):
         question = args.get("question")
         if not isinstance(question, str) or not 1 <= len(question.strip()) <= 500:
             raise RpcError(-32602, "question must be 1-500 characters")
-        answer = ask(question)
+        unknown = set(args) - {"question", "company"}
+        if unknown:
+            raise RpcError(-32602, f"unknown arguments: {', '.join(sorted(unknown))}")
+        answer = ask(question, _company(args.get("company"), question))
         return _text_result(answer, is_error=answer.get("status") in ("unavailable", "rate_limited"))
     raise RpcError(-32602, f"unknown tool: {name}")
 

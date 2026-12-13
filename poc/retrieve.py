@@ -17,6 +17,8 @@ STOPWORDS = (
     # Every record already belongs to the asked company, so its name only adds noise
     # (it matches web links such as www.cpall.co.th).
     "cp all", "cpall", "ซีพี ออลล์", "ซีพีออลล์",
+    "advanc", "แอดวานซ์", "berli jucker", "เบอร์ลี่ ยุคเกอร์", "bjc", "osotspa", "โอสถสภา",
+    "minor international", "ไมเนอร์",
 )
 
 
@@ -130,6 +132,10 @@ def search(question, records, company_id, limit=4, query_vector=None, kinds=KIND
     if not pool:
         return []
     lexical = _bm25(question, pool)
+    if query_vector is not None and any(not row.get("embedding") for row in pool):
+        # A knowledge base still being embedded (free-tier quota) would sink every row without a
+        # vector, so use keywords alone until the whole pool has embeddings.
+        query_vector = None
     if query_vector is None:
         scored = [(score, row) for score, row in zip(lexical, pool) if score > 0]
         threshold = 0.25

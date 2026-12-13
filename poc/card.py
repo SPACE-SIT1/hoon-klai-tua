@@ -26,9 +26,9 @@ FIELDS = ("business_model", "revenue_drivers", "actual_results",
 QUESTIONS = {
     "business_model": "บริษัททำธุรกิจอะไร มีธุรกิจหลักกี่กลุ่ม",
     "revenue_drivers": "รายได้หลักมาจากไหน อะไรขับเคลื่อนรายได้",
-    "actual_results": "ผลประกอบการจริงปีล่าสุด รายได้ กำไร สาขา",
+    "actual_results": "ผลประกอบการจริงปีล่าสุด รายได้ กำไรสุทธิ สาขา ลูกค้า",
     "forecast_results": "ประมาณการรายได้ กำไร ปีหน้า ของนักวิเคราะห์",
-    "assumptions": "สมมติฐานของนักวิเคราะห์ SSSG สาขาใหม่ อัตรากำไร",
+    "assumptions": "สมมติฐานของนักวิเคราะห์ การเติบโตของยอดขาย SSSG สาขาใหม่ จำนวนลูกค้า อัตรากำไร",
     "key_risks": "ความเสี่ยงสำคัญของบริษัท",
     "financial_terms": "EPS P/E SSSG อัตรากำไรขั้นต้น ศัพท์การเงินในรายงาน",
 }
@@ -61,8 +61,7 @@ def _evidence(field, records, company_id):
 
 
 def draft(company_id, provider=gemini.generate_json):
-    records = [r for r in json.loads(qa.EVIDENCE_FILE.read_text(encoding="utf-8"))
-               if r.get("companyId") == company_id]
+    records = [r for r in qa.load_records(company_id) if r.get("companyId") == company_id]
     info = companies.find(company_id) or {"ticker": company_id.upper()}
     result = {"companyId": company_id, "ticker": info["ticker"], "approval_status": "draft",
               "generatedAt": datetime.now(timezone.utc).isoformat(timespec="seconds"),
@@ -115,6 +114,12 @@ def published(company_id):
 
 
 # Drafting runs on the team machine, not on Vercel: give the model time to think and room to answer.
+# With AI_GATEWAY_API_KEY set it goes through Vercel AI Gateway (free credit) instead of the Gemini free tier.
+def _card_provider():
+    call = gemini.gateway_generate_json if os.environ.get("AI_GATEWAY_API_KEY") else gemini.generate_json
+    return functools.partial(call, max_tokens=4096, timeout=120)
+
+
 CARD_PROVIDER = functools.partial(gemini.generate_json, max_tokens=4096, timeout=120)
 
 
@@ -129,7 +134,10 @@ def main(argv=None):
 
     path = card_path(args.company)
     if args.command == "draft":
-        card = draft(args.company, provider=CARD_PROVIDER)
+        via_gateway = bool(os.environ.get("AI_GATEWAY_API_KEY"))
+        card = draft(args.company, provider=_card_provider())
+        if via_gateway:
+            card["model"] = f"google/{os.environ.get('HOON_GATEWAY_CARD_MODEL') or gemini.GATEWAY_CARD_MODEL} (AI Gateway)"
         CARDS_DIR.mkdir(parents=True, exist_ok=True)
         path.write_text(json.dumps(card, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
         print(f"บันทึกร่างการ์ดที่ {path} (สถานะ draft ยังไม่แสดงบนเว็บ)")
