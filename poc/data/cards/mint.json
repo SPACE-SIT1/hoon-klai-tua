@@ -1,0 +1,360 @@
+{
+  "companyId": "mint",
+  "ticker": "MINT",
+  "approval_status": "draft",
+  "generatedAt": "2026-12-13T10:50:15+00:00",
+  "model": "google/gemini-2.5-flash-lite (AI Gateway)",
+  "needsWriting": [],
+  "citations": {
+    "mint-onereport-2568-p68-1": {
+      "id": "mint-onereport-2568-p68-1",
+      "title": "แบบ 56-1 One Report 2568 ของ MINT",
+      "date": "2026-03-01",
+      "page": 68,
+      "url": "https://mint.listedcompany.com/misc/one-report/mint-one-report-2025-th.pdf#page=68"
+    },
+    "mint-onereport-2568-p68-2": {
+      "id": "mint-onereport-2568-p68-2",
+      "title": "แบบ 56-1 One Report 2568 ของ MINT",
+      "date": "2026-03-01",
+      "page": 68,
+      "url": "https://mint.listedcompany.com/misc/one-report/mint-one-report-2025-th.pdf#page=68"
+    },
+    "mint-onereport-2568-p78-2": {
+      "id": "mint-onereport-2568-p78-2",
+      "title": "แบบ 56-1 One Report 2568 ของ MINT",
+      "date": "2026-03-01",
+      "page": 78,
+      "url": "https://mint.listedcompany.com/misc/one-report/mint-one-report-2025-th.pdf#page=78"
+    },
+    "mint-onereport-2568-p105-5": {
+      "id": "mint-onereport-2568-p105-5",
+      "title": "แบบ 56-1 One Report 2568 ของ MINT",
+      "date": "2026-03-01",
+      "page": 105,
+      "url": "https://mint.listedcompany.com/misc/one-report/mint-one-report-2025-th.pdf#page=105"
+    },
+    "mint-onereport-2568-p25-3": {
+      "id": "mint-onereport-2568-p25-3",
+      "title": "แบบ 56-1 One Report 2568 ของ MINT",
+      "date": "2026-03-01",
+      "page": 25,
+      "url": "https://mint.listedcompany.com/misc/one-report/mint-one-report-2025-th.pdf#page=25"
+    },
+    "mint-onereport-2568-p146-1": {
+      "id": "mint-onereport-2568-p146-1",
+      "title": "แบบ 56-1 One Report 2568 ของ MINT",
+      "date": "2026-03-01",
+      "page": 146,
+      "url": "https://mint.listedcompany.com/misc/one-report/mint-one-report-2025-th.pdf#page=146"
+    },
+    "mint-onereport-2568-p24-3": {
+      "id": "mint-onereport-2568-p24-3",
+      "title": "แบบ 56-1 One Report 2568 ของ MINT",
+      "date": "2026-03-01",
+      "page": 24,
+      "url": "https://mint.listedcompany.com/misc/one-report/mint-one-report-2025-th.pdf#page=24"
+    },
+    "mint-onereport-2568-p87-5": {
+      "id": "mint-onereport-2568-p87-5",
+      "title": "แบบ 56-1 One Report 2568 ของ MINT",
+      "date": "2026-03-01",
+      "page": 87,
+      "url": "https://mint.listedcompany.com/misc/one-report/mint-one-report-2025-th.pdf#page=87"
+    },
+    "mint-onereport-2568-p24-1": {
+      "id": "mint-onereport-2568-p24-1",
+      "title": "แบบ 56-1 One Report 2568 ของ MINT",
+      "date": "2026-03-01",
+      "page": 24,
+      "url": "https://mint.listedcompany.com/misc/one-report/mint-one-report-2025-th.pdf#page=24"
+    },
+    "mint-onereport-2568-p142-7": {
+      "id": "mint-onereport-2568-p142-7",
+      "title": "แบบ 56-1 One Report 2568 ของ MINT",
+      "date": "2026-03-01",
+      "page": 142,
+      "url": "https://mint.listedcompany.com/misc/one-report/mint-one-report-2025-th.pdf#page=142"
+    },
+    "mint-onereport-2568-p143-3": {
+      "id": "mint-onereport-2568-p143-3",
+      "title": "แบบ 56-1 One Report 2568 ของ MINT",
+      "date": "2026-03-01",
+      "page": 143,
+      "url": "https://mint.listedcompany.com/misc/one-report/mint-one-report-2025-th.pdf#page=143"
+    },
+    "trinity-mint-2026-11-18-p1-8": {
+      "id": "trinity-mint-2026-11-18-p1-8",
+      "title": "บทวิเคราะห์ Trinity: MINT หลังประกาศผล 3Q26 (18 พ.ย. 2569)",
+      "date": "2026-11-18",
+      "page": 1,
+      "url": "https://www.trinitythai.com/Upload/Research/MINTTh_1794964559_89862.pdf#page=1"
+    },
+    "trinity-mint-2026-11-18-p1-7": {
+      "id": "trinity-mint-2026-11-18-p1-7",
+      "title": "บทวิเคราะห์ Trinity: MINT หลังประกาศผล 3Q26 (18 พ.ย. 2569)",
+      "date": "2026-11-18",
+      "page": 1,
+      "url": "https://www.trinitythai.com/Upload/Research/MINTTh_1794964559_89862.pdf#page=1"
+    },
+    "trinity-mint-2026-11-18-p1-2": {
+      "id": "trinity-mint-2026-11-18-p1-2",
+      "title": "บทวิเคราะห์ Trinity: MINT หลังประกาศผล 3Q26 (18 พ.ย. 2569)",
+      "date": "2026-11-18",
+      "page": 1,
+      "url": "https://www.trinitythai.com/Upload/Research/MINTTh_1794964559_89862.pdf#page=1"
+    },
+    "trinity-mint-2026-11-18-p1-6": {
+      "id": "trinity-mint-2026-11-18-p1-6",
+      "title": "บทวิเคราะห์ Trinity: MINT หลังประกาศผล 3Q26 (18 พ.ย. 2569)",
+      "date": "2026-11-18",
+      "page": 1,
+      "url": "https://www.trinitythai.com/Upload/Research/MINTTh_1794964559_89862.pdf#page=1"
+    },
+    "mint-onereport-2568-p112-2": {
+      "id": "mint-onereport-2568-p112-2",
+      "title": "แบบ 56-1 One Report 2568 ของ MINT",
+      "date": "2026-03-01",
+      "page": 112,
+      "url": "https://mint.listedcompany.com/misc/one-report/mint-one-report-2025-th.pdf#page=112"
+    },
+    "mint-onereport-2568-p113-1": {
+      "id": "mint-onereport-2568-p113-1",
+      "title": "แบบ 56-1 One Report 2568 ของ MINT",
+      "date": "2026-03-01",
+      "page": 113,
+      "url": "https://mint.listedcompany.com/misc/one-report/mint-one-report-2025-th.pdf#page=113"
+    },
+    "mint-onereport-2568-p127-4": {
+      "id": "mint-onereport-2568-p127-4",
+      "title": "แบบ 56-1 One Report 2568 ของ MINT",
+      "date": "2026-03-01",
+      "page": 127,
+      "url": "https://mint.listedcompany.com/misc/one-report/mint-one-report-2025-th.pdf#page=127"
+    },
+    "mint-onereport-2568-p112-5": {
+      "id": "mint-onereport-2568-p112-5",
+      "title": "แบบ 56-1 One Report 2568 ของ MINT",
+      "date": "2026-03-01",
+      "page": 112,
+      "url": "https://mint.listedcompany.com/misc/one-report/mint-one-report-2025-th.pdf#page=112"
+    },
+    "mint-onereport-2568-p153-7": {
+      "id": "mint-onereport-2568-p153-7",
+      "title": "แบบ 56-1 One Report 2568 ของ MINT",
+      "date": "2026-03-01",
+      "page": 153,
+      "url": "https://mint.listedcompany.com/misc/one-report/mint-one-report-2025-th.pdf#page=153"
+    },
+    "mint-onereport-2568-p163-2": {
+      "id": "mint-onereport-2568-p163-2",
+      "title": "แบบ 56-1 One Report 2568 ของ MINT",
+      "date": "2026-03-01",
+      "page": 163,
+      "url": "https://mint.listedcompany.com/misc/one-report/mint-one-report-2025-th.pdf#page=163"
+    }
+  },
+  "reviewed_by": null,
+  "reviewed_at": null,
+  "research_date": "2026-11-18",
+  "business_model": {
+    "items": [
+      {
+        "text": "บริษัทดำเนินธุรกิจหลักใน 3 กลุ่ม ได้แก่ ธุรกิจโรงแรมและธุรกิจอื่น ๆ ที่เกี่ยวข้อง, ธุรกิจอาหารและเครื่องดื่มและการผลิตสินค้า, และรายได้อื่น ๆ\n- ธุรกิจโรงแรมและธุรกิจอื่น ๆ ที่เกี่ยวข้อง: รายได้รวม 110,364.87 ล้านบาท คิดเป็น 66.56% ของรายได้ทั้งหมด\n- ธุรกิจอาหารและเครื่องดื่มและการผลิตสินค้า: รายได้รวม 30,813.21 ล้านบาท คิดเป็น 18.58% ของรายได้ทั้งหมด",
+        "citationIds": [
+          "mint-onereport-2568-p68-1",
+          "mint-onereport-2568-p68-2"
+        ]
+      },
+      {
+        "text": "ธุรกิจโรงแรมมีการจัดจำหน่ายห้องพักผ่านตัวแทนจำหน่ายและบริษัทท่องเที่ยวในเอเชีย, ออสเตรเลีย, ยุโรป, และสหรัฐอเมริกา รวมถึง OTAs ชั้นนำ เช่น Agoda.com, Expedia.com และ Booking.com",
+        "citationIds": [
+          "mint-onereport-2568-p78-2"
+        ]
+      },
+      {
+        "text": "ธุรกิจจัดจำหน่ายสินค้าแฟชั่นนำเข้าผลิตภัณฑ์จากต่างประเทศ และจำหน่ายในประเทศ โดยพิจารณานโยบายราคาจากต้นทุน การวางตำแหน่งแบรนด์ และการเปรียบเทียบราคากับคู่แข่ง",
+        "citationIds": [
+          "mint-onereport-2568-p105-5"
+        ]
+      },
+      {
+        "text": "ธุรกิจร้านอาหารมุ่งเสริมสร้างความแข็งแกร่งของแบรนด์ ยอดขายต่อสาขาเดิม พัฒนาแพลตฟอร์มที่ขยายขนาดได้ นวัตกรรมเมนู การตลาดที่ขับเคลื่อนด้วยข้อมูล และระบบสมาชิก",
+        "citationIds": [
+          "mint-onereport-2568-p25-3"
+        ]
+      }
+    ]
+  },
+  "revenue_drivers": {
+    "items": [
+      {
+        "text": "รายได้เฉลี่ยต่อห้องต่อคืนในภูมิภาคยุโรปกลางยังคงหนุนการเติบโต โดยมีอิตาลี กลุ่มประเทศเบเนลักซ์ และสเปน เป็นประเทศหลัก",
+        "citationIds": [
+          "mint-onereport-2568-p146-1"
+        ]
+      },
+      {
+        "text": "โรงแรมในประเทศไทยมีรายได้เฉลี่ยต่อห้องต่อคืนเพิ่มขึ้นร้อยละ 15 ในไตรมาส 4 ปี 2568 จากการเติบโตของราคาห้องพักหลังการปรับปรุง และการดึงดูดนักท่องเที่ยวที่มีกำลังซื้อสูง",
+        "citationIds": [
+          "mint-onereport-2568-p146-1"
+        ]
+      },
+      {
+        "text": "ธุรกิจร้านอาหารรักษาการเติบโตของรายได้จากการขายเชิงรุก การพัฒนานวัตกรรมสินค้า และการขยายสาขาอย่างระมัดระวัง",
+        "citationIds": [
+          "mint-onereport-2568-p24-3"
+        ]
+      },
+      {
+        "text": "รายได้รวมมาจากธุรกิจที่หลากหลาย เช่น พิพิธภัณฑ์ Ripley’s Believe It or Not!, สวนสนุกสยองขวัญ, โรงภาพยนตร์ 12 มิติ, โรงพยาบาลสยองขวัญ, โกดังผีสิง, เกมส์ตะลุยเลเซอร์, มหัศจรรย์เขาวงกต, ปิรมิดที่สาบสูญ, และพิพิธภัณฑ์หลุยส์ทุสโซด์แว๊คซ์เวิร์ค",
+        "citationIds": [
+          "mint-onereport-2568-p87-5"
+        ]
+      }
+    ]
+  },
+  "actual_results": {
+    "items": [
+      {
+        "text": "รายได้รวมจากการดำเนินงานอยู่ที่ 165,513 ล้านบาท เพิ่มขึ้นร้อยละ 3 เมื่อเทียบกับปีก่อน โดยได้รับแรงหนุนจากทั้งธุรกิจโรงแรมและธุรกิจร้านอาหาร",
+        "citationIds": [
+          "mint-onereport-2568-p24-1"
+        ]
+      },
+      {
+        "text": "กำไรจากการดำเนินงานก่อนหักดอกเบี้ยจ่าย ภาษี และค่าเสื่อม เพิ่มขึ้นร้อยละ 1 เมื่อเทียบกับปีก่อน มาอยู่ที่ 44,973 ล้านบาท",
+        "citationIds": [
+          "mint-onereport-2568-p142-7"
+        ]
+      },
+      {
+        "text": "กำไรสุทธิจากการดำเนินงานเพิ่มขึ้นร้อยละ 16 เมื่อเทียบกับปีก่อน มาอยู่ที่ 9,700 ล้านบาท",
+        "citationIds": [
+          "mint-onereport-2568-p142-7"
+        ]
+      },
+      {
+        "text": "อัตรากำไรสุทธิอยู่ที่ร้อยละ 4.7 ในปี 2568",
+        "citationIds": [
+          "mint-onereport-2568-p143-3"
+        ]
+      }
+    ]
+  },
+  "forecast_results": {
+    "items": [
+      {
+        "text": "บทวิเคราะห์ประมาณการว่า ยอดขายปี 2569F จะอยู่ที่ 170,738 ล้านบาท และปี 2570F จะอยู่ที่ 171,720 ล้านบาท",
+        "citationIds": [
+          "trinity-mint-2026-11-18-p1-8"
+        ]
+      },
+      {
+        "text": "บทวิเคราะห์ประมาณการว่า กำไรสุทธิปี 2569F จะอยู่ที่ 9,901 ล้านบาท และปี 2570F จะอยู่ที่ 10,484 ล้านบาท",
+        "citationIds": [
+          "trinity-mint-2026-11-18-p1-8"
+        ]
+      },
+      {
+        "text": "บทวิเคราะห์ประมาณการว่า กำไรต่อหุ้น (EPS) ปี 2569F จะอยู่ที่ 1.65 บาท และปี 2570F จะอยู่ที่ 1.75 บาท",
+        "citationIds": [
+          "trinity-mint-2026-11-18-p1-8"
+        ]
+      },
+      {
+        "text": "บทวิเคราะห์ประมาณการว่า เงินปันผลต่อหุ้นปี 2569F จะอยู่ที่ 0.66 บาท และปี 2570F จะอยู่ที่ 0.70 บาท",
+        "citationIds": [
+          "trinity-mint-2026-11-18-p1-8"
+        ]
+      }
+    ]
+  },
+  "assumptions": {
+    "items": [
+      {
+        "text": "บทวิเคราะห์ประมาณการว่าในปี 2570 (2027) รายได้รวม (RevPar) จะเติบโตในระดับ Mid-Single digit โดยธุรกิจโรงแรมในประเทศไทยคาดว่าจะเติบโตราว 8-10% YoY และจะยังคงเน้นเพิ่มราคาห้องพักเฉลี่ยต่อวัน (ADR) แม้ว่าจะเป็นช่วง Low Season",
+        "citationIds": [
+          "trinity-mint-2026-11-18-p1-7"
+        ]
+      },
+      {
+        "text": "บทวิเคราะห์ประมาณการว่าในปี 2569 (2026) จะมีกำไร 9.9 พันล้านบาท และในปี 2570 (2027) จะมีกำไร 1.05 หมื่นล้านบาท",
+        "citationIds": [
+          "trinity-mint-2026-11-18-p1-7"
+        ]
+      },
+      {
+        "text": "บทวิเคราะห์ประมาณการว่าในปี 2571 (2028) จะมีโรงแรมรวม 850 แห่ง โดยเป็นสัดส่วนธุรกิจแบบ Asset-Light 51%",
+        "citationIds": [
+          "trinity-mint-2026-11-18-p1-2"
+        ]
+      },
+      {
+        "text": "บทวิเคราะห์ประมาณการว่าโครงการ Branded Residences ที่อยู่ใน Pipeline 32 โครงการ ใน 16 ประเทศ จะสร้างรายได้ค่าธรรมเนียมรวมประมาณ 76 ล้านดอลลาร์สหรัฐ",
+        "citationIds": [
+          "trinity-mint-2026-11-18-p1-6"
+        ]
+      }
+    ]
+  },
+  "key_risks": {
+    "items": [
+      {
+        "text": "บริษัทให้ความสำคัญกับกรอบการบริหารความเสี่ยงขององค์กร เพื่อให้เกิดความยั่งยืนทางธุรกิจและเพื่อประโยชน์สูงสุดของผู้มีส่วนได้เสียทุกฝ่าย",
+        "citationIds": [
+          "mint-onereport-2568-p112-2"
+        ]
+      },
+      {
+        "text": "บริษัทออกแบบและดำเนินมาตรการตอบสนองความเสี่ยงที่เหมาะสม ซึ่งรวมถึงการลดความเสี่ยง การยอมรับความเสี่ยง การโอนความเสี่ยง หรือการหลีกเลี่ยงกิจกรรมที่ก่อให้เกิดความเสี่ยง",
+        "citationIds": [
+          "mint-onereport-2568-p113-1"
+        ]
+      },
+      {
+        "text": "บริษัทติดตามสถานะและประสิทธิผลของมาตรการตอบสนองความเสี่ยงอย่างต่อเนื่อง พร้อมรายงานความเสี่ยงสำคัญและการเปลี่ยนแปลงสถานะของความเสี่ยง",
+        "citationIds": [
+          "mint-onereport-2568-p113-1"
+        ]
+      },
+      {
+        "text": "ความเสี่ยงด้าน ESG (สิ่งแวดล้อม สังคม และธรรมาภิบาล) รวมถึงความเสี่ยงทางกายภาพ",
+        "citationIds": [
+          "mint-onereport-2568-p127-4",
+          "mint-onereport-2568-p112-5"
+        ]
+      }
+    ]
+  },
+  "financial_terms": {
+    "items": [
+      {
+        "text": "อัตรากำไรขั้นต้น คือ อัตราส่วนที่แสดงความสามารถในการทำกำไรของบริษัท โดยคำนวณจากรายได้จากการขาย หักด้วยต้นทุนขาย แล้วหารด้วยรายได้จากการขาย",
+        "citationIds": [
+          "mint-onereport-2568-p153-7",
+          "mint-onereport-2568-p163-2"
+        ]
+      },
+      {
+        "text": "อัตรากำไรสุทธิ คือ อัตราส่วนที่แสดงความสามารถในการทำกำไรของบริษัท โดยคำนวณจากกำไรสุทธิ แล้วหารด้วยรายได้รวม",
+        "citationIds": [
+          "mint-onereport-2568-p143-3",
+          "mint-onereport-2568-p163-2"
+        ]
+      },
+      {
+        "text": "อัตราผลตอบแทนผู้ถือหุ้น คือ อัตราส่วนที่แสดงผลตอบแทนที่ผู้ถือหุ้นได้รับจากการลงทุนในบริษัท",
+        "citationIds": [
+          "mint-onereport-2568-p163-2"
+        ]
+      },
+      {
+        "text": "อัตราส่วนหนี้สินต่อส่วนของผู้ถือหุ้น คือ อัตราส่วนที่แสดงโครงสร้างทางการเงินของบริษัท โดยเปรียบเทียบหนี้สินรวมกับส่วนของผู้ถือหุ้น",
+        "citationIds": [
+          "mint-onereport-2568-p163-2"
+        ]
+      }
+    ]
+  }
+}
