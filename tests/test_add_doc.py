@@ -218,3 +218,11 @@ class ViewerPageTest(unittest.TestCase):
                                   title="Opportunity Day 3Q26", date="2026-11-16")
         self.assertEqual(summary["docId"], "osp-3q-2026-opportunity-day")
         self.assertGreater(summary["chunks"], 0)
+
+
+class SlideYearsTest(unittest.TestCase):
+    def test_answer_instructions_read_short_years_as_christian_era(self):
+        # 14 Dec: the model turned 3Q/26 (Opportunity Day slides) into ไตรมาส 3/2566 and took the 3Q/25 column
+        from poc import gemini
+        self.assertIn("3Q/26 = ไตรมาส 3 ปี 2569", gemini.ANSWER_INSTRUCTIONS)
+        self.assertIn("column headers", gemini.ANSWER_INSTRUCTIONS)
