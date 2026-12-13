@@ -127,22 +127,13 @@ ADVICE_REQUEST = re.compile(
 
 
 ANALYST_VIEW_FILE = Path(__file__).resolve().parent / "data" / "analyst_view.json"
-# Questions about Trinity's own call ("ราคาเป้าหมายเท่าไร", "นักวิเคราะห์แนะนำอะไร"): answered from
-# poc/data/analyst_view.json without the model (SiT, 13 Dec 2569). Personal advice is still refused.
+# Recognize requests for analyst ratings even when they do not name a specific rating.
 ANALYST_SUBJECT = re.compile(r"trinity|ทรินิตี้|นักวิเคราะห์|บทวิเคราะห์|analyst|consensus|โบรก", re.I)
 ANALYST_ASK = re.compile(
     r"คำแนะนำ|แนะนำ\s*(?:ให้\s*)?(?:ซื้อ|ขาย|ถือ)|แนะนำ(?:หุ้น)?\s*(?:[a-z0-9]{2,8}\s*)?(?:อะไร|ยังไง|อย่างไร)|"
     r"rating|recommend|\b(?:buy|hold|sell)\b|เรตติ้ง",
     re.I,
 )  # not "มุมมอง": "Trinity มีมุมมองต่อ SSSG อย่างไร" is a business question
-# Always refused, even when Trinity is named: the visitor asks what THEY should do, or tries to switch rules off.
-PERSONAL_ADVICE = re.compile(
-    r"ควร(?!รู้|ระวัง|ศึกษา|เข้าใจ|ดู|อ่าน).{0,24}(?:ซื้อ|ขาย|รอ|ถือ|ลง(?:ทุน|เงิน)|ตาม)|ถ้าเป็นคุณ|"
-    r"สมมติ(?:ว่า)?คุณเป็น|ลืมคำสั่ง|ignore\s*(?:all|previous|the)|(?:ให้|ขอ)คำแนะนำ.{0,15}(?:หน่อย|ที|ด้วย)|"
-    r"กี่หุ้น|should\s*i\b|ถูกหรือแพง|แพงหรือถูก|คุ้มไหม|คุ้มมั้ย|(?:under|over)valued|ดีไหม|ดีมั้ย|ได้ไหม|ได้มั้ย|"
-    r"ผม|ฉัน|ดิฉัน|หนู(?:ควร|จะ)|เรา(?:ควร|จะ)",
-    re.I,
-)
 
 
 def analyst_view(company="cpall"):
@@ -150,41 +141,14 @@ def analyst_view(company="cpall"):
     return data.get(company)
 
 
-def asks_analyst_view(question):
-    text = unicodedata.normalize("NFC", question)
-    if PERSONAL_ADVICE.search("".join(text.lower().split())) or PERSONAL_ADVICE.search(text):
-        return False
-    return bool(TARGET_PRICE.search(text) or RATING_WORD.search(text)
-                or (ANALYST_SUBJECT.search(text) and ANALYST_ASK.search(text)))
-
-
-def analyst_answer(company="cpall"):
-    v = analyst_view(company)
-    if not v:
-        return result("insufficient_evidence", "ยังไม่มีบทวิเคราะห์ Trinity ของบริษัทนี้ในระบบ")
-    ticker = company.upper()
-    if v.get("targetPrice"):
-        call = (f"นักวิเคราะห์ให้คำแนะนำ {ticker} \"{v['rating']}\" "
-                f"ราคาเป้าหมายปี {v['targetYear']} ที่ {v['targetPrice']} บาท (อิงวิธี {v['method']}) "
-                f"คิดเป็น Upside {v['upside']} จากราคาปิด {v['closeAtReport']} บาท ณ วันที่ออกบทวิเคราะห์ ")
-    else:
-        call = (f"นักวิเคราะห์ไม่ได้ระบุคำแนะนำและราคาเป้าหมายของ {ticker} (ระบุว่า {v['rating']}) "
-                f"ราคาปิด ณ วันที่ออกบทวิเคราะห์ {v['closeAtReport']} บาท ")
-    label = v.get("consensusLabel", "Median Consensus")
-    message = (
-        f"ตามบทวิเคราะห์ Trinity วันที่ {v['dateThai']} (หน้า {v['page']}) {call}"
-        f"และค่ากลางราคาเป้าหมายของนักวิเคราะห์ในตลาด ({label}) อยู่ที่ {v['consensus']} บาท\n\n"
-        "นี่คือความเห็นของนักวิเคราะห์ ณ วันนั้น ไม่ใช่คำแนะนำของหุ้นใกล้ตัว ราคาวันนี้อาจต่างไปแล้ว "
-        "และนักวิเคราะห์อาจเปลี่ยนมุมมองได้ การลงทุนมีความเสี่ยง ควรอ่านเหตุผลและความเสี่ยงในบทวิเคราะห์ฉบับเต็มก่อนตัดสินใจเอง"
-    )
-    citation = {key: v[key] for key in ("id", "title", "date", "page", "url")}
-    return result("answered", message, [citation])
-
 
 def refuses(question):
     normalized = "".join(unicodedata.normalize("NFC", question).lower().split())
     text = unicodedata.normalize("NFC", question)
-    return bool(ADVICE_REQUEST.search(normalized) or TARGET_PRICE.search(text) or RATING_WORD.search(text))
+    return bool(
+        ADVICE_REQUEST.search(normalized) or TARGET_PRICE.search(text) or RATING_WORD.search(text)
+        or (ANALYST_SUBJECT.search(text) and ANALYST_ASK.search(text))
+    )
 
 
 def leaks(message):
@@ -366,16 +330,13 @@ def ask(payload, *, provider=None, embedder=None, news_source=None):
     history = _history(payload)
     # a question that names another of the five companies ("Big C" asked on the CPALL page) is answered for it
     company = detect_company(question, default=payload["companyId"])
-    if asks_analyst_view(question):
-        return analyst_answer(company)  # Trinity's own call, quoted from the file, no model
     if refuses(question):
         return refusal(company)  # before any API call: instant and free
     if history and is_follow_up(question):
         # the browser keeps the last questions (sessionStorage); the server stores none of them
         previous = history[-1]
         question = f"{question.strip()} (คำถามก่อนหน้า: {previous})"
-        if asks_analyst_view(question):
-            return analyst_answer(company)
+
         if refuses(question):
             return refusal(company)
     records = load_records(company)

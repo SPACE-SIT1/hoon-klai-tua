@@ -1,4 +1,4 @@
-"""Call the Gemini API directly (Google AI Studio key in GEMINI_API_KEY)."""
+"""Call Gemini directly or through Vercel AI Gateway."""
 import json
 import logging
 import os
@@ -25,7 +25,7 @@ QUOTA_WAITS = (30, 60, 60, 90, 120)
 
 
 class QuotaError(OSError):
-    """Gemini answered HTTP 429: the free-tier quota is used up for now."""
+    """The model provider returned HTTP 429."""
 
 
 def with_retry(call, *args, waits=QUOTA_WAITS, sleep=time.sleep):
@@ -141,29 +141,65 @@ def embed(texts, task):
     return [item["values"] for item in output.get("embeddings", [])]
 
 
-GATEWAY_EMBED_URL = "https://ai-gateway.vercel.sh/v1/embeddings"
+GATEWAY_BASE = "https://ai-gateway.vercel.sh/v1"
+GATEWAY_ANSWER_MODEL = "gemini-2.5-flash-lite"  # Eligible for free Gateway credits.
+ANSWER_SCHEMA = {
+    "type": "object",
+    "properties": {
+        "status": {"type": "string", "enum": ["answered", "insufficient_evidence", "refused"]},
+        "message": {"type": "string"},
+        "citationIds": {"type": "array", "items": {"type": "string"}},
+    },
+    "required": ["status", "message", "citationIds"],
+    "additionalProperties": False,
+}
 
 
-def gateway_embed(texts, task):
-    """The same Google model (gemini-embedding-001, 768 dims) through Vercel AI Gateway.
-
-    Used only by poc.embed on the team machine when the Gemini free daily quota is used up;
-    the website still embeds questions with GEMINI_API_KEY, so vectors stay comparable."""
-    key = os.environ.get("AI_GATEWAY_API_KEY")
-    if not key or not texts:
-        return []
-    request = Request(GATEWAY_EMBED_URL, data=json.dumps({
-        "model": f"google/{EMBED_MODEL}", "input": list(texts), "dimensions": EMBED_DIMENSIONS,
-        "providerOptions": {"google": {"taskType": task}},
-    }, ensure_ascii=False).encode("utf-8"), headers={
-        "Content-Type": "application/json", "Authorization": f"Bearer {key}"}, method="POST")
+def _gateway_post(path, payload, timeout, credential):
+    request = Request(f"{GATEWAY_BASE}/{path}", data=json.dumps(
+        payload, ensure_ascii=False).encode("utf-8"), headers={
+        "Content-Type": "application/json",
+        "Authorization": f"Bearer {credential}",
+    }, method="POST")
     try:
-        with urlopen(request, timeout=TIMEOUT) as response:
-            output = json.loads(response.read(8_000_001))
+        with urlopen(request, timeout=timeout) as response:
+            return json.loads(response.read(8_000_001))
     except HTTPError as error:
         LOGGER.warning("AI Gateway request failed with HTTP %s", error.code)
         if error.code == 429:
             raise QuotaError("quota") from error
         raise
+def gateway_answer(question, evidence, *, credential=None):
+    credential = credential or os.environ.get("AI_GATEWAY_API_KEY")
+    if not credential:
+        return None
+    model = os.environ.get("HOON_GEMINI_ANSWER_MODEL") or GATEWAY_ANSWER_MODEL
+    output = _gateway_post("chat/completions", {
+        "model": f"google/{model}",
+        "messages": [
+            {"role": "system", "content": ANSWER_INSTRUCTIONS},
+            {"role": "user", "content": json.dumps({"question": question, "evidence": evidence}, ensure_ascii=False)},
+        ],
+        "temperature": 0,
+        "max_completion_tokens": 2048,
+        "response_format": {"type": "json_schema", "json_schema": {
+            "name": "grounded_answer", "strict": True, "schema": ANSWER_SCHEMA,
+        }},
+    }, timeout=ANSWER_BUDGET, credential=credential)
+    try:
+        return parse_response(output["choices"][0]["message"]["content"])
+    except (KeyError, IndexError, TypeError, AttributeError, ValueError):
+        return None
+
+
+def gateway_embed(texts, task, *, credential=None):
+    """Embed documents or queries with Gemini Embedding 001 at 768 dimensions."""
+    credential = credential or os.environ.get("AI_GATEWAY_API_KEY")
+    if not credential or not texts:
+        return []
+    output = _gateway_post("embeddings", {
+        "model": f"google/{EMBED_MODEL}", "input": list(texts), "dimensions": EMBED_DIMENSIONS,
+        "providerOptions": {"google": {"taskType": task}},
+    }, timeout=QUERY_EMBED_TIMEOUT if task == "RETRIEVAL_QUERY" else TIMEOUT, credential=credential)
     rows = sorted(output.get("data", []), key=lambda row: row.get("index", 0))
     return [row["embedding"] for row in rows]
