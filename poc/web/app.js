@@ -157,7 +157,10 @@ function svgIcon(name, cls = "ic") {
 }
 // A question picked on a page goes to the chat, which asks it straight away
 function askLink(companyId, question, label) {
-  return el("a", { class: "ctx-go", href: `#/ask/${companyId}`, onclick: () => sessionStorage.setItem("hkt-ask-prefill", question) },
+  return el("a", { class: "ctx-go", href: `#/ask/${companyId}`, onclick: e => {
+    if (sheetMedia.matches && onCompanyPage()) { e.preventDefault(); openAskSheet(companyId, question); return; }
+    sessionStorage.setItem("hkt-ask-prefill", question);
+  } },
     label || "ถาม AI", svgIcon("arrow"));
 }
 function ctxStrip(icon, text, action) {
@@ -543,12 +546,15 @@ async function practiceList() {
   const list = (await getJSON("/api/exercises")).body || [];
   markSeen("deep");
   const done = id => (loadPractice(id).stage === "done");
-  page("ฝึกคิด · เลือกโจทย์", "ลองวิเคราะห์เองจากข้อมูลจริงของ CPALL แล้วเทียบกับเหตุผลของนักวิเคราะห์ Trinity ข้อละไม่กี่นาที ไม่ต้องสมัครสมาชิก",
-    progressBar(list.filter(ex => done(ex.id)).length, list.length, "โจทย์ที่ทำแล้ว"),
-    list.map((ex, i) => el("a", { class: "panel pick" + (done(ex.id) ? " is-done" : ""), href: `#/practice/${ex.id}` },
-      el("span", { class: "n" }, `โจทย์ ${i + 1}${done(ex.id) ? " · ทำแล้ว ✓" : ""}`),
-      el("strong", {}, ex.title), el("span", { class: "note" }, ex.question))),
-    el("p", { class: "note" }, "อยากอ่านข้อมูลก่อน? ", el("a", { href: "#/card/cpall" }, "เปิดการ์ด CPALL")));
+  page("ฝึกคิดจากตัวเลขจริง", "เลือกโจทย์ ตอบด้วยความคิดของคุณเอง แล้วเทียบกับเหตุผลของนักวิเคราะห์ Trinity ไม่มีถูกผิด ไม่ต้องสมัคร คำตอบอยู่ในเบราว์เซอร์นี้เท่านั้น",
+    progressBar(list.filter(ex => done(ex.id)).length, list.length, "ทำแล้ว"),
+    el("div", { class: "ex-grid" }, list.map(ex => el("a", { class: "ex" + (done(ex.id) ? " is-done" : ""), href: `#/practice/${ex.id}` },
+      el("span", { class: "ex-top" }, logoPlate("cpall", "7-Eleven", "av"), el("span", {}, "CPALL"),
+        el("span", { class: "ex-state" }, done(ex.id) ? "ทำแล้ว ✓" : "ราว 3 นาที")),
+      el("strong", {}, ex.title), el("span", { class: "ex-q" }, ex.question),
+      el("span", { class: "ex-go" }, done(ex.id) ? "ดูคำตอบของฉัน" : "เริ่มคิด", svgIcon("arrow"))))),
+    el("div", { class: "ctx" }, svgIcon("chat"), el("span", {}, "ตอนนี้มีโจทย์เฉพาะ CPALL บริษัทอื่นลองถาม AI จากรายงานได้"),
+      el("a", { class: "ctx-go", href: "#/" }, "เลือกแบรนด์", svgIcon("arrow"))));
 }
 
 // Self-check before and after an exercise. Scored in the browser; only the score is recorded.
@@ -726,8 +732,8 @@ function askHistory() {
   } catch (_) { return []; }
 }
 
-function askPage(companyId) {
-  const co = companyOf(companyId);
+// The chat itself, used by the full ask page and by the sheet on a company page
+function chatBox(co) {
   const status = el("p", { class: "status", role: "status" });
   const context = el("p", { class: "note follow-up" });
   function showContext() {
@@ -801,27 +807,56 @@ function askPage(companyId) {
     pending.replaceWith(reply);
     reply.scrollIntoView({ block: "nearest", behavior: "smooth" });
   }
-  document.title = `ถาม AI · ${co.ticker} · หุ้นใกล้ตัว`;
-  page(`ถาม AI จากรายงาน ${co.ticker}`,
-    "ตอบจากรายงานบริษัท บทวิเคราะห์ Trinity และบทเรียน พร้อมเลขหน้า ถ้าข้อมูลไม่พอจะบอกตรง ๆ",
-    el("div", { class: "mode", role: "group", "aria-label": "เลือกบริษัทที่จะถาม" }, COMPANY_LIST.map(o => o.id === co.id
-      ? el("span", { class: "mode-on", "aria-current": "true" }, `${o.ticker} · ${o.brand}`)
-      : el("a", { href: `#/ask/${o.id}`, onclick: () => sessionStorage.removeItem(ASK_HISTORY) }, `${o.ticker} · ${o.brand}`))),
-    el("div", { class: "chat-wrap" },
-      el("div", { class: "msg ai hello" }, `สวัสดีครับ ถามเรื่อง ${co.brand} (${co.ticker}) ได้เลย ผมตอบจากรายงานจริงพร้อมเลขหน้า และไม่แนะนำซื้อขาย`),
-      output,
-      el("div", { class: "chips" }, examples),
-      status,
-      el("form", { class: "composer", onsubmit: e => { e.preventDefault(); if (box.value.trim()) ask(box.value.trim()); } },
-        box, send), context),
-    el("div", { class: "actions" },
-      co.id === "cpall" ? el("a", { class: "button", href: "#/practice" }, "ไปฝึกคิดจาก CPALL →") : null,
-      el("a", { class: co.id === "cpall" ? "button secondary" : "button", href: "#/learn" }, "ไปบทเรียน →")));
+  const node = el("div", { class: "chat-wrap" },
+    el("div", { class: "msg ai hello" }, `สวัสดีครับ ถามเรื่อง ${co.brand} (${co.ticker}) ได้เลย ผมตอบจากรายงานจริงพร้อมเลขหน้า และไม่แนะนำซื้อขาย`),
+    output,
+    el("div", { class: "chips" }, examples),
+    status,
+    el("form", { class: "composer", onsubmit: e => { e.preventDefault(); if (box.value.trim()) ask(box.value.trim()); } },
+      box, send), context);
   showContext();
+  return { node, ask, box };
+}
+
+function askPage(companyId) {
+  const co = companyOf(companyId);
+  const chat = chatBox(co);
+  document.title = `ถาม AI · ${co.ticker} · หุ้นใกล้ตัว`;
+  page(null, null,
+    el("div", { class: "ask-head" }, logoPlate(co.id, co.brand, "xs"),
+      el("div", {}, el("h1", {}, `ถามเรื่อง ${co.brand}`),
+        el("p", { class: "lead" }, "ตอบจากรายงานบริษัท บทวิเคราะห์ Trinity และบทเรียน พร้อมเลขหน้า ถ้าข้อมูลไม่พอจะบอกตรง ๆ"))),
+    el("nav", { class: "co-switch", "aria-label": "เลือกบริษัทที่จะถาม" }, COMPANY_LIST.map(o => o.id === co.id
+      ? el("span", { class: "on", "aria-current": "true" }, logoPlate(o.id, o.brand, "av"), o.brand)
+      : el("a", { href: `#/ask/${o.id}`, onclick: () => sessionStorage.removeItem(ASK_HISTORY) }, logoPlate(o.id, o.brand, "av"), o.brand))),
+    chat.node,
+    el("div", { class: "ctx" }, svgIcon("doc"), el("span", {}, `อ่านภาพรวม ${co.brand} ก่อนก็ได้`),
+      el("a", { class: "ctx-go", href: `#/card/${co.id}` }, "หน้าบริษัท", svgIcon("arrow"))));
   // a question picked elsewhere (home search, examples, company page) is asked straight away
   const prefill = sessionStorage.getItem("hkt-ask-prefill");
-  if (prefill) { sessionStorage.removeItem("hkt-ask-prefill"); ask(prefill.slice(0, 300)); }
+  if (prefill) { sessionStorage.removeItem("hkt-ask-prefill"); chat.ask(prefill.slice(0, 300)); }
 }
+
+// On a phone, asking from a company page opens a sheet over the page instead of leaving it
+const sheetMedia = window.matchMedia("(max-width: 60rem)");
+function openAskSheet(companyId, question) {
+  const co = companyOf(companyId);
+  const chat = chatBox(co);
+  const sheet = el("dialog", { class: "sheet", "aria-label": `ถาม AI เรื่อง ${co.brand}` },
+    el("div", { class: "sheet-head" }, el("span", { class: "grab", "aria-hidden": "true" }),
+      logoPlate(co.id, co.brand, "av"), el("strong", {}, `ถามเรื่อง ${co.brand}`),
+      el("a", { class: "sheet-full", href: `#/ask/${co.id}` }, "เต็มจอ"),
+      el("button", { type: "button", class: "sheet-x", "aria-label": "ปิด", onclick: () => sheet.close() }, "✕")),
+    el("div", { class: "sheet-body" }, chat.node));
+  sheet.addEventListener("close", () => sheet.remove());
+  sheet.addEventListener("click", e => { if (e.target === sheet) sheet.close(); });
+  document.body.append(sheet);
+  sheet.showModal();
+  if (question) chat.ask(question); else chat.box.focus();
+  return sheet;
+}
+window.addEventListener("hashchange", () => document.querySelectorAll("dialog.sheet[open]").forEach(d => d.close()));
+function onCompanyPage() { return /^#\/card\/[a-z]+/.test(location.hash); }
 
 let lessonCache = null;
 async function lessons() {
@@ -832,13 +867,15 @@ async function lessons() {
 async function learnList() {
   const all = await lessons();
   const done = JSON.parse(localStorage.getItem("hkt-lessons") || "[]");
-  page("บทเรียนสั้นจากบทวิเคราะห์จริง", "อ่านบทละไม่ถึง 2 นาที แล้วลองทำแบบทดสอบ",
-    progressBar(all.filter(l => done.includes(l.id)).length, all.length, "บทที่อ่านแล้ว"),
-    el("ol", { class: "lesson-list" }, all.map((l, i) => el("li", { class: done.includes(l.id) ? "is-done" : "" },
-      el("a", { href: `#/learn/${l.id}` }, el("span", { class: "dot" }, done.includes(l.id) ? "✓" : String(i + 1)),
-        el("span", { class: "lt" }, l.title))))),
-    el("p", {}, "อยากทบทวนศัพท์แบบเร็ว ๆ? ", el("a", { href: "#/flashcards" }, "ลอง Flashcard →")),
-    nextButton("#/quiz", "ทำแบบทดสอบ →"));
+  page("เรียนรู้ทีละเรื่อง", "บทสั้น อ่านจบในไม่ถึง 2 นาที ยกตัวอย่างจากรายงานจริงของ CPALL อ่านเรื่องไหนก่อนก็ได้",
+    progressBar(all.filter(l => done.includes(l.id)).length, all.length, "อ่านแล้ว"),
+    el("ul", { class: "lesson-list" }, all.map(l => el("li", { class: done.includes(l.id) ? "is-done" : "" },
+      el("a", { href: `#/learn/${l.id}` }, el("span", { class: "dot", "aria-hidden": "true" }, done.includes(l.id) ? "✓" : svgIcon("doc")),
+        el("span", { class: "lt" }, l.title, el("small", {}, l.terms.slice(0, 3).join(" · "))),
+        done.includes(l.id) ? el("span", { class: "sr-only" }, "อ่านแล้ว") : null, svgIcon("arrow"))))),
+    el("div", { class: "tool-row" },
+      el("a", { href: "#/flashcards" }, el("span", { class: "mini-ic" }, "Aa"), el("span", {}, "ทบทวนศัพท์", el("small", {}, "Flashcard พลิกดูความหมาย")), svgIcon("arrow")),
+      el("a", { href: "#/quiz" }, el("span", { class: "mini-ic" }, "?"), el("span", {}, "แบบทดสอบ 6 ข้อ", el("small", {}, "ตรวจทันทีพร้อมคำอธิบาย")), svgIcon("arrow"))));
 }
 
 // ---------- Flashcard ทบทวนศัพท์ (จำความคืบหน้าไว้ในเบราว์เซอร์นี้เท่านั้น) ----------
@@ -1217,5 +1254,9 @@ function route() {
 }
 
 session();
+document.getElementById("bn-ask")?.addEventListener("click", e => {
+  const co = (location.hash.match(/^#\/card\/([a-z]+)/) || [])[1];
+  if (co && sheetMedia.matches) { e.preventDefault(); openAskSheet(co); }
+});
 window.addEventListener("hashchange", route);
 route();
