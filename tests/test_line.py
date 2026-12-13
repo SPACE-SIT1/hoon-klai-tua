@@ -81,11 +81,11 @@ class WebhookTest(unittest.TestCase):
         self.assertEqual(token, "tok")
         self.assertIn("ไม่บอกว่าหุ้นถูกหรือแพง", text)
 
-    def test_target_price_question_is_refused_in_line(self):
+    def test_target_price_question_gets_trinitys_view_in_line(self):
         self.assertEqual(webhook(text_event("ราคาเป้าหมายของ CPALL เท่าไร")), 200)
         text = self.sent.call_args.args[1]
-        self.assertIn("ระบบไม่บอกว่าหุ้นถูกหรือแพง", text)
-        self.assertNotIn("63.00", text)
+        self.assertIn("63.00 บาท", text)
+        self.assertIn("17 พ.ย. 2569", text)
 
     def test_question_is_answered_from_the_same_engine(self):
         with patch("poc.qa.ask", return_value={"status": "answered", "message": "ตอบ", "citations": []}) as ask:
@@ -140,13 +140,7 @@ class RichMenuTest(unittest.TestCase):
         for area in line_menu.menu("https://x.test")["areas"]:
             if area["action"]["type"] == "message" and area["action"]["text"] != "วิธีใช้":
                 text = area["action"]["text"]
-                self.assertFalse(qa.refuses(text), text)
-
-    def test_analyst_view_menu_tile_opens_the_static_card(self):
-        from poc import line_menu
-        action = line_menu.menu("https://x.test")["areas"][1]["action"]
-        self.assertEqual(action["type"], "uri")
-        self.assertEqual(action["uri"], "https://x.test/#/card/cpall")
+                self.assertTrue(qa.asks_analyst_view(text) or not qa.refuses(text), text)
 
     def test_help_button_answers_without_the_ai(self):
         env = patch.dict("os.environ", {"LINE_CHANNEL_SECRET": SECRET, "LINE_CHANNEL_ACCESS_TOKEN": "tkn"})

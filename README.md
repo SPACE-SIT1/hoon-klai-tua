@@ -21,7 +21,7 @@ One Report 2568 (ส่วนที่ 1) ─┐
 | ส่วน | สถานะ | หลักฐาน |
 | --- | --- | --- |
 | ถาม AI จาก One Report + บทวิเคราะห์ พร้อมเลขหน้า | **Implemented** — ชุดทดสอบ 16 ข้อ ตอบถูกทุกข้อที่ AI ตอบได้ · 12 ธ.ค. ชุด 32 ข้อบนเว็บจริง: เนื้อหาถูก 12/13, อ้างอิงถูก 13/13, ปฏิเสธถูก 16/16 | `poc/qa.py`, `poc/retrieve.py`, [ผลประเมิน](docs/RAG_EVAL.md) |
-| มุมมองนักวิเคราะห์ Trinity แสดงบน Research Card CPALL พร้อมวันที่ หน้า และคำเตือนความเสี่ยง; Ask AI, LINE และ MCP ปฏิเสธคำถามราคาเป้าหมายและคำแนะนำซื้อขาย | **Implemented** | `poc/qa.py`, `poc/web/app.js`, `tests/test_analyst_view.py`, `tests/test_qa_safety.py` |
+| มุมมองนักวิเคราะห์ Trinity แสดงบน Research Card CPALL พร้อมวันที่ หน้า และคำเตือน (5 บริษัท) และ Ask AI, LINE, MCP ตอบจากไฟล์เดียวกันโดยไม่ผ่าน AI ส่วนคำถามแนว "ฉันควรซื้อไหม" ถูกปฏิเสธ | **Implemented** | `poc/qa.py`, `tests/test_analyst_view.py`, `tests/test_qa_safety.py` |
 | Research Card CPALL (ผลจริงแยกจากประมาณการ) | **Implemented** — AI ร่าง ทีม PerfectFamily ตรวจและอนุมัติ 12 ธ.ค. 2569 | `poc/data/cards/cpall.json` |
 | ฝึกคิด / Think & Compare: ตอบโจทย์ CPALL แล้วเทียบเหตุผลนักวิเคราะห์ เช็ก Rubric เอง แก้คำตอบได้ | **Implemented** — ยังไม่ได้ทดสอบกับผู้ใช้ เฉลยเป็นสรุปของทีม ยังไม่ผ่านนักวิเคราะห์ | `poc/exercise.py`, `poc/data/exercises.json` |
 | บทเรียน 4 บท แบบทดสอบ 6 ข้อ บริการ Trinity 6 รายการ | **Implemented** | `poc/learning.py`, `poc/data/*.json` |

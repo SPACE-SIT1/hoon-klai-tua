@@ -64,7 +64,7 @@ TOOLS = [
         "name": "ask_cpall",
         "title": "ถามเรื่อง CPALL",
         "description": "Ask about CPALL, ADVANC, BJC, OSP or MINT in Thai or English. Same engine as the website: answers only from the documents "
-                       "with citations, says when evidence is insufficient, and refuses analyst target-price/rating requests and personal buy/sell advice.",
+                       "with citations, says when evidence is insufficient, quotes Trinity's latest rating and target price with its date and page when asked, and refuses personal buy/sell advice.",
         "inputSchema": {"type": "object", "properties": {
             "question": {"type": "string", "minLength": 1, "maxLength": 500},
             "company": {"type": "string", "enum": COMPANY_IDS,
@@ -123,6 +123,9 @@ def search_documents(query, limit=3, company=None):
     if not isinstance(limit, int) or isinstance(limit, bool) or not 1 <= limit <= 5:
         raise RpcError(-32602, "limit must be an integer 1-5")
     company = _company(company, query)
+    if qa.asks_analyst_view(query):
+        view = qa.analyst_answer(company)
+        return {"status": "found", "results": [{"text": view["message"], "citation": view["citations"][0]}]}
     if qa.refuses(query):
         return {"status": "refused", "message": qa.REFUSAL, "results": []}
     records = qa.load_records(company)

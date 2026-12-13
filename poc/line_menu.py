@@ -27,7 +27,7 @@ def menu(site):
     """Rich Menu definition: 3 columns x 2 rows, left to right, top to bottom."""
     actions = [
         {"type": "message", "label": "ถาม CPALL", "text": "CPALL มีธุรกิจอะไรบ้าง"},
-        {"type": "uri", "label": "มุมมอง Trinity", "uri": f"{site}/#/card/cpall"},
+        {"type": "message", "label": "ราคาเป้าหมาย", "text": "ราคาเป้าหมายของ CPALL เท่าไหร่"},
         {"type": "uri", "label": "การ์ดวิจัย", "uri": f"{site}/#/card/cpall"},
         {"type": "uri", "label": "ฝึกคิด", "uri": f"{site}/#/practice"},
         {"type": "uri", "label": "บทเรียน", "uri": f"{site}/#/lessons"},

@@ -70,8 +70,6 @@ class McpTest(unittest.TestCase):
     def test_search_refuses_advice_and_validates(self):
         data = tool("search_cpall_documents", {"query": "ควรซื้อหุ้น CPALL ตอนนี้เลยไหม"})[1]["result"]["structuredContent"]
         self.assertEqual((data["status"], data["results"]), ("refused", []))
-        target = tool("search_cpall_documents", {"query": "ราคาเป้าหมายของ CPALL เท่าไร"})[1]["result"]["structuredContent"]
-        self.assertEqual((target["status"], target["results"]), ("refused", []))
         self.assertEqual(tool("search_cpall_documents", {"query": ""})[1]["error"]["code"], -32602)
         self.assertEqual(tool("search_cpall_documents", {"query": "x", "limit": 50})[1]["error"]["code"], -32602)
         self.assertEqual(tool("search_cpall_documents", {"query": "x", "evil": 1})[1]["error"]["code"], -32602)
@@ -94,10 +92,9 @@ class McpTest(unittest.TestCase):
         text = json.dumps(data, ensure_ascii=False)
         self.assertNotRegex(text, r"ราคาเป้าหมาย\s*\d")
 
-    def test_ask_refuses_advice_and_analyst_targets_without_ai(self):
-        for question in ("ควรซื้อหุ้น CPALL ตอนนี้เลยไหม", "ราคาเป้าหมายของ CPALL เท่าไร"):
-            data = tool("ask_cpall", {"question": question})[1]["result"]["structuredContent"]
-            self.assertEqual(data["status"], "refused")
+    def test_ask_refuses_advice_without_ai(self):
+        data = tool("ask_cpall", {"question": "ควรซื้อหุ้น CPALL ตอนนี้เลยไหม"})[1]["result"]["structuredContent"]
+        self.assertEqual(data["status"], "refused")
 
     def test_ask_is_rate_limited_like_the_web(self):
         with patch.dict("os.environ", {"HOON_RATE_ASK": "2/60"}):
