@@ -27,7 +27,8 @@ def result(status, message, citations=None):
 
 
 BUSY = "ขณะนี้มีผู้ใช้จำนวนมาก กรุณาลองใหม่อีกครั้งในอีกสักครู่"
-# Analyst target prices and Buy/Hold/Sell ratings are never quoted (SiT, 12 Dec 2569).
+# AI answers never quote target prices or Buy/Hold/Sell ratings (SiT, 12 Dec 2569); since 13 Dec
+# the card shows Trinity's own rating box (poc/web/app.js ANALYST_VIEW) and refusals point there.
 TARGET_PRICE = re.compile(
     r"ราคาเป้าหมาย|ราคาเหมาะสม|มูลค่าเหมาะสม|target\s*price|fair\s*value|upside|"
     r"แนะนำ\s*(?:ให้)?\s*(?:ซื้อ|ขาย|ถือ)|"
@@ -49,7 +50,7 @@ REFUSAL = (
 REFUSAL_NEXT = [
     {"title": "บทเรียน: P/E บอกอะไร และไม่ได้บอกอะไร", "url": "#/learn/pe"},
     {"title": "บทเรียน: ผลจริง กับ ประมาณการ ต่างกันอย่างไร", "url": "#/learn/actual-vs-forecast"},
-    {"title": "ความเสี่ยงสำคัญในการ์ด CPALL", "url": "#/card/cpall"},
+    {"title": "ความเสี่ยงสำคัญ และมุมมองนักวิเคราะห์ Trinity ในการ์ด CPALL", "url": "#/card/cpall"},
 ]
 ADVICE_REQUEST = re.compile(
     # "ควรรู้/ควรระวัง..." are learning questions, not requests for a decision.
