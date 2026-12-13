@@ -44,9 +44,9 @@ function optionLabel(key, value) {
 // ---------- Welcome (ผู้ใช้ครั้งแรก, #/onboarding เมื่อกลับมาแก้): 2 คำถาม ทีละหน้าจอ ข้ามได้ ----------
 // เลือกแล้วไปข้อถัดไปทันที ไม่มีปุ่มยืนยัน คำตอบแค่ปรับลำดับและระดับการนำเสนอ ข้อมูลทุกอย่างยังเปิดดูได้เหมือนเดิม
 const STAGES = {
-  new: { label: "เพิ่งเริ่มต้น", note: "ยังไม่เคยลงทุน หรือยังไม่คุ้นศัพท์ อยากได้คำอธิบายง่าย ๆ", experience: "none", level: "beginner" },
-  some: { label: "พอรู้บ้างแล้ว", note: "เคยลงทุนกองทุนหรือเงินฝาก และเคยอ่านตัวเลขธุรกิจคร่าว ๆ", experience: "fund", level: "basics" },
-  follow: { label: "ติดตามหุ้นอยู่แล้ว", note: "เคยซื้อหุ้น อยากเห็นตัวเลขและบทวิเคราะห์ก่อน", experience: "stock", level: "basics" },
+  new: { label: "ยังไม่ค่อยรู้เรื่องหุ้น", note: "ยังไม่เคยลงทุน หรือยังไม่คุ้นคำอย่างกำไรสุทธิและ P/E", experience: "none", level: "beginner" },
+  some: { label: "พอรู้พื้นฐาน", note: "เข้าใจกำไร งบการเงิน และ P/E คร่าว ๆ", experience: "fund", level: "basics" },
+  follow: { label: "อ่านงบและบทวิเคราะห์เองได้", note: "เคยลงทุนหุ้นเอง เทียบผลจริงกับประมาณการได้", experience: "stock", level: "basics" },
 };
 const GOAL_CHOICES = [
   ["understand", "เข้าใจบริษัทจากแบรนด์ที่ใช้ทุกวัน"], ["start", "วางแผนเริ่มลงทุนด้วยเงินน้อย"],
@@ -106,18 +106,20 @@ function onboardingPage() {
 }
 
 // ---------- ขั้นต่อไปที่แนะนำ: หนึ่งเดียว เลือกจากสิ่งที่ทำค้างไว้ เป้าหมาย และระดับ ----------
+// Knowledge level sets how complex things are; the GOAL picks the next action.
 function recommendedStep() {
   const p = readProfile(), stage = profileStage(p), goal = (p.goals || [])[0];
   const cont = typeof continueStep !== "undefined" ? continueStep() : null;
   if (cont) return { k: "ทำต่อจากครั้งก่อน", t: cont.t, why: "", href: cont.href, label: "ไปต่อ", co: cont.co };
-  // someone who follows stocks wants their own brand, so use the one they watch or read last, not always CPALL
   const mine = (typeof readWatch !== "undefined" && readWatch()[0]) || (typeof lastCompany !== "undefined" && lastCompany()) || "cpall";
   const brand = typeof companyOf !== "undefined" ? companyOf(mine).brand : "CPALL";
-  if (goal === "start") return { k: "ขั้นต่อไปสำหรับคุณ", t: "ลองคำนวณว่างบของคุณซื้อหุ้นได้กี่หุ้น", why: "ใส่ราคาเอง เห็นค่าธรรมเนียมตามที่ Trinity ประกาศ", href: "#/budget", label: "คำนวณงบ", icon: "฿" };
-  if (stage === "follow" || (goal === "follow" && stage !== "new")) return { k: "ขั้นต่อไปสำหรับคุณ", t: `ดูมุมมองนักวิเคราะห์และข่าวล่าสุดของ ${brand}`, why: "บทวิเคราะห์ Trinity วันที่ล่าสุด พร้อมเลขหน้าให้เปิดตรวจ", href: `#/card/${mine}/view`, label: "ดูมุมมอง", co: mine };
-  if (stage === "some") return { k: "ขั้นต่อไปสำหรับคุณ", t: "ลองวิเคราะห์ผลจริงเทียบกับประมาณการ", why: "ตอบด้วยความคิดของคุณ แล้วเทียบกับเหตุผลของนักวิเคราะห์ Trinity", href: "#/practice/cpall-2026-forecast", label: "เริ่มโจทย์", co: "cpall" };
-  // a beginner starts with the shortest exercise, whatever goal they picked
-  return { k: "ลองคิดแบบนักวิเคราะห์ · ราว 3 นาที", t: "ยอดขายโต 5.5% แต่กำไรโต 20.2% คุณคิดว่าเพราะอะไร", why: "ตอบสั้น ๆ ด้วยความคิดของคุณเอง แล้วดูเหตุผลจากบทวิเคราะห์ Trinity", href: "#/practice/cpall-1q26-profit", label: "เริ่มคิด", teaser: true, co: "cpall" };
+  if (goal === "start") return { k: "ตรงกับเป้าหมายของคุณ", t: "ลองคำนวณว่างบของคุณซื้อหุ้นได้กี่หุ้น", why: "ใส่ราคาเอง เห็นค่าธรรมเนียมตามที่ Trinity ประกาศ", href: "#/budget", label: "คำนวณงบ", icon: "฿" };
+  if (goal === "research") return stage === "new"
+    ? { k: "ตรงกับเป้าหมายของคุณ", t: "ฝึกคิดแบบนักวิเคราะห์ ราว 3 นาที", why: "ยอดขายโต 5.5% แต่กำไรโต 20.2% เพราะอะไร", href: "#/practice/cpall-1q26-profit", label: "เริ่มโจทย์", co: "cpall" }
+    : { k: "ตรงกับเป้าหมายของคุณ", t: "เทียบผลจริงกับประมาณการของนักวิเคราะห์", why: "ตอบด้วยความคิดของคุณ แล้วเทียบกับเหตุผลของ Trinity", href: "#/practice/cpall-2026-forecast", label: "เริ่มโจทย์", co: "cpall" };
+  if (goal === "follow" || stage === "follow") return { k: "ตรงกับเป้าหมายของคุณ", t: `มุมมองนักวิเคราะห์และข่าวล่าสุดของ ${brand}`, why: "บทวิเคราะห์ Trinity วันที่ล่าสุด พร้อมเลขหน้าให้เปิดตรวจ", href: `#/card/${mine}/view`, label: "ดูมุมมอง", co: mine };
+  // goal "understand": stay in brand discovery
+  return { k: "ตรงกับเป้าหมายของคุณ", t: `เริ่มจาก ${brand} ดูว่าบริษัทหาเงินจากอะไร`, why: "อ่านสั้น ๆ ด้วยภาษาง่าย ทุกตัวเลขมีเลขหน้า", href: `#/card/${mine}`, label: `เปิด ${brand}`, co: mine };
 }
 
 function profileSummary(p) {

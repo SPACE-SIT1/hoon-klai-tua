@@ -395,6 +395,8 @@ async function cardPage(companyId, sectionId) {
         el("div", { class: "meta" }, lead.change ? el("span", { class: chgClass(lead.change) }, `${lead.change} จากปีก่อน`) : null,
           el("a", { class: "src", href: lead.url, target: "_blank", rel: "noopener" }, svgIcon("doc"), `One Report หน้า ${lead.page}`))) : null,
       per100(figures),
+      hasPractice ? (() => { const box = el("div", { class: "fc-slot" }); forecastCompare(box); return box; })() : null,
+      el("p", { class: "ctx-note" }, "ตัวเลขไหนยังไม่เข้าใจ ", askLink(companyId, `ผลประกอบการของ ${brand.brand} ปีล่าสุดเป็นอย่างไร`, "ถาม AI ได้เลย")),
       rest.length ? (stage === "new" ? more("ตัวเลขอื่น ๆ ของปีนี้", el("div", { class: "mets" }, rest.map(f => metricTile(f, c.financial_terms))))
         : el("div", { class: "mets" }, rest.map(f => metricTile(f, c.financial_terms)))) : null,
       moreOpen(stage === "follow", "อ่านผลจริงและประมาณการ",
@@ -408,6 +410,7 @@ async function cardPage(companyId, sectionId) {
       el("div", { class: "or" },
         el("div", { class: "op" }, el("h3", {}, el("i"), "สิ่งที่ช่วยให้โต"), plainList(c.revenue_drivers, plain.revenue_drivers, cites, 0, 2)),
         el("div", { class: "rk" }, el("h3", {}, el("i"), "ความเสี่ยง"), plainList(c.key_risks, plain.key_risks, cites, 0, 2))),
+      el("p", { class: "ctx-note" }, "ไม่แน่ใจว่าความเสี่ยงในรายงานอ่านอย่างไร ", el("a", { href: "#/learn/read-risks" }, "อ่านบทเรียนสั้น 2 นาที")),
       more("อ่านเพิ่ม",
         el("h3", {}, "สิ่งที่ช่วยให้โต"), plainList(c.revenue_drivers, plain.revenue_drivers, cites, 2),
         el("h3", {}, "ความเสี่ยง"), plainList(c.key_risks, plain.key_risks, cites, 2),
@@ -425,14 +428,13 @@ async function cardPage(companyId, sectionId) {
   // ONE next step at the end of the page, chosen by what the reader said they want
   const end = goal === "start"
     ? { t: "ลองคำนวณว่างบของคุณซื้อหุ้นได้กี่หุ้น", why: "ใส่ราคาเอง เห็นค่าธรรมเนียมตามที่ Trinity ประกาศ", href: "#/budget", label: "คำนวณงบ" }
-    : stage === "new"
-      ? (hasPractice ? { t: "ลองคิดแบบนักวิเคราะห์ 3 นาที", why: "ยอดขายโต 5.5% แต่กำไรโต 20.2% คุณคิดว่าเพราะอะไร", href: "#/practice/cpall-1q26-profit", label: "เริ่มคิด" }
+    : goal === "research"
+      ? (hasPractice ? { t: "ลองคิดแบบนักวิเคราะห์", why: stage === "new" ? "ยอดขายโต 5.5% แต่กำไรโต 20.2% คุณคิดว่าเพราะอะไร" : "ผลจริงต่างจากประมาณการอย่างไร และเพราะอะไร", href: stage === "new" ? "#/practice/cpall-1q26-profit" : "#/practice/cpall-2026-forecast", label: "เริ่มโจทย์" }
         : { t: `มีอะไรสงสัยเรื่อง ${brand.brand} ถามได้เลย`, why: "AI ตอบจากรายงานจริง พร้อมเลขหน้าให้เปิดตรวจ", href: `#/ask/${companyId}`, label: "ถาม AI" })
-      : { t: `เทียบกับ ${near.brand} ต่อไหม`, why: nearWhy, href: `#/card/${near.id}`, label: `ดู ${near.brand}` };
+      : { t: `ดู ${near.brand} ต่อไหม`, why: nearWhy, href: `#/card/${near.id}`, label: `เปิด ${near.brand}` };
   const endBlock = el("section", { class: "endcta", "aria-label": "ขั้นต่อไป" },
     el("h2", {}, end.t), end.why ? el("p", {}, end.why) : null,
-    el("a", { class: "button", href: end.href }, end.label),
-    el("p", { class: "quiet" }, "หรือ ", askLink(companyId, `${brand.ticker} ทำเงินจากอะไรบ้าง`, `ถาม AI เรื่อง ${brand.brand}`)));
+    el("a", { class: "button", href: end.href }, end.label));
 
   const order = stage === "follow" ? ["view", "num", "risk", "biz"] : ["biz", "num", "risk", "view"];
   const ordered = order.map(id => sections.find(x => x[0] === id));
@@ -733,6 +735,28 @@ function flowLine(at) {
 }
 
 // A fact that lists quarters ("1Q25 / 2Q25 ..." with "a / b / ...") becomes a small bar chart, drawn from that same text (no new numbers)
+// Actual vs forecast as two bars, drawn only from the exercise's cited fact (no new numbers)
+function forecastCompare(box) {
+  getJSON("/api/exercise?id=cpall-2026-forecast").then(r => {
+    const f = r.ok && r.body && (r.body.facts || []).find(x => /ในตารางหน้า 2/.test(x.label));
+    const m = f && String(f.value).match(/([\d,]+)\s*→\s*([\d,]+)\s*ล้านบาท\s*\(([^)]+)\)/);
+    if (!m) return;
+    const a = num(m[1]), b = num(m[2]), top = Math.max(a, b);
+    const col = (v, text, cls, label, sub) => el("div", { class: `fc-col ${cls}` },
+      el("span", { class: "fc-v" }, text), el("div", { class: "fc-bar", style: `height:${(v / top * 8).toFixed(2)}rem` }),
+      el("span", { class: "fc-l" }, label), el("small", {}, sub));
+    box.replaceChildren(el("figure", { class: "fcmp", role: "img", "aria-label": `กำไรสุทธิ ปี 2568 ผลจริง ${m[1]} ล้านบาท เทียบประมาณการปี 2569 ${m[2]} ล้านบาท ${m[3]}` },
+      el("figcaption", {}, el("b", {}, "กำไรสุทธิ: ผลจริงเทียบประมาณการ"), el("span", {}, "หน่วย ล้านบาท · แท่งเริ่มจากศูนย์")),
+      el("div", { class: "fc-plot" },
+        col(a, m[1], "act", "ปี 2568", "ผลจริง"),
+        el("span", { class: "fc-delta" }, m[3]),
+        col(b, m[2], "fore", "ปี 2569", "ประมาณการ")),
+      el("p", { class: "fine" }, "แท่งทึบคือผลที่เกิดขึ้นแล้ว แท่งลายคือการคาดการณ์ของนักวิเคราะห์ Trinity อาจเปลี่ยนได้ ",
+        el("a", { class: "pg", href: f.url, target: "_blank", rel: "noopener" }, `บทวิเคราะห์ Trinity หน้า ${f.page}`),
+        " · ", el("a", { href: "#/practice/cpall-2026-forecast" }, "ลองคิดว่าทำไมถึงต่างกัน"))));
+  });
+}
+
 function trendChart(fact) {
   const labels = (fact.label.match(/\dQ\d{2}/g) || []);
   const nums = fact.value.split("/").map(v => parseFloat(v.replace(/[^\d.\-−]/g, "").replace("−", "-")));

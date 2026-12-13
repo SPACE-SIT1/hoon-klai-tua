@@ -151,53 +151,25 @@ function BrandCard({ co }) {
   </a>`;
 }
 
-// Start answering on the home page: the draft is saved as the first answer of the existing exercise and the exercise opens with it
-const TEASER_ID = "cpall-1q26-profit";
-function Teaser() {
-  const [text, setText] = useState("");
-  function start(e) {
-    e.preventDefault();
-    const draft = text.trim();
-    if (draft) {
-      try {
-        const key = `hkt-practice-${TEASER_ID}`;
-        const saved = JSON.parse(sessionStorage.getItem(key)) || {};
-        sessionStorage.setItem(key, JSON.stringify({ first: { ...(saved.first || {}), conclusion: draft.slice(0, 600) },
-          revised: null, rubric: {}, stage: "answer", pre: saved.pre }));
-      } catch (_) { /* start without the draft */ }
-    }
-    location.hash = `#/practice/${TEASER_ID}`;
-  }
-  return html`<form class="teaser" onSubmit=${start}>
-    <span class="k">CPALL · ไตรมาส 1/2569 · ใช้เวลาราว 3 นาที</span>
-    <strong id="tz-q">ยอดขายโต 5.5% แต่กำไรโต 20.2% คุณคิดว่าเพราะอะไร</strong>
-    <textarea rows="2" maxlength="600" aria-labelledby="tz-q" placeholder="พิมพ์ความคิดสั้น ๆ ตรงนี้ได้เลย" value=${text} onInput=${e => setText(e.target.value)}></textarea>
-    <span class="tz-act"><button type="submit">${text.trim() ? "ตอบแล้วดูเหตุผลนักวิเคราะห์" : "เริ่มคิด"}</button>
-      <a href=${`#/practice/${TEASER_ID}`}>ดูโจทย์เต็ม</a></span>
-  </form>`;
-}
-
 function Slot({ node }) {
   const ref = useRef(null);
   useEffect(() => { if (node && ref.current) ref.current.replaceChildren(node); }, [node]);
   return html`<div ref=${ref}></div>`;
 }
 
+// One quiet suggestion, sized below the brands: discovery stays the main thing on this page
 function Next({ step, line, directory }) {
   if (!step) return null;
   const co = step.co && directory.find(d => d.companyId === step.co);
-  return html`<section class=${"next3" + (step.teaser ? " has-form" : "")} aria-label="ขั้นต่อไป">
+  return html`<aside class="next3" aria-label="ขั้นต่อไป">
+    ${co ? html`<${Logo} co=${co} size="mini" />` : html`<span class="n-ic">${step.icon || html`<${Icon} d=${ICON_ARROW} />`}</span>`}
     <div class="n-text">
       <p class="k">${step.k}</p>
-      ${step.teaser ? null : html`<h2>${step.t}</h2>${step.why ? html`<p class="why">${step.why}</p>` : null}`}
-      ${step.teaser ? html`<h2>${step.t}</h2><p class="why">${step.why}</p>` : null}
-      ${step.teaser ? null : html`<a class="button yellow" href=${step.href}>${step.label}<${Icon} d=${ICON_ARROW} /></a>`}
+      <p class="t">${step.t}</p>
       ${line ? html`<p class="mine">${line} · <a href="#/onboarding">เปลี่ยนคำตอบ</a></p>` : null}
     </div>
-    ${step.teaser ? html`<${Teaser} />` : html`<div class="n-art" aria-hidden="true">
-      ${co ? html`<${Logo} co=${co} size="lg" />` : html`<span class="n-ic">${step.icon || html`<${Icon} d=${ICON_ARROW} />`}</span>`}
-      <span class="n-tri"></span></div>`}
-  </section>`;
+    <a class="button pill" href=${step.href}>${step.label}</a>
+  </aside>`;
 }
 
 function Home({ deps }) {
@@ -216,14 +188,13 @@ function Home({ deps }) {
       <p class="trust3">ข้อมูลจาก One Report ปี 2568 และบทวิเคราะห์ Trinity · ไม่ต้องสมัครสมาชิก · ไม่แนะนำซื้อขาย</p>
     </section>
 
-    <${Next} step=${extras.step} line=${extras.line} directory=${directory} />
-
     <section class="brand-grid3" aria-label="แบรนด์">
       ${directory.length ? directory.map(co => html`<${BrandCard} key=${co.companyId} co=${co} />`)
         : html`<p class="note">กำลังโหลดแบรนด์…</p>`}
     </section>
     <p class="fig-note">ตัวเลขบนการ์ดคือกำไรสุทธิปี 2568 จาก One Report ของแต่ละบริษัท ชื่อกำไรต่างกันเล็กน้อยตามที่บริษัทรายงาน เช่น BJC ใช้กำไรส่วนที่เป็นของผู้ถือหุ้นบริษัท และ MINT ใช้กำไรสุทธิจากการดำเนินงาน</p>
 
+    <${Next} step=${extras.step} line=${extras.line} directory=${directory} />
     <${Slot} node=${extras.news} />
   </div>`;
 }
