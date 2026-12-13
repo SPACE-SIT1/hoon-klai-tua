@@ -192,7 +192,7 @@ async function cardPage(companyId) {
 }
 
 // ---------- มุมมองนักวิเคราะห์ Trinity (SiT อนุมัติ 13 ธ.ค. 2569) ----------
-// ข้อมูลมาจาก poc/data/analyst_view.json ผ่าน /api/card (ไฟล์เดียวกับที่ ถาม AI / LINE / MCP ใช้ตอบ)
+// ข้อมูลมาจาก poc/data/analyst_view.json ผ่าน /api/card
 function analystViewBox(v, ticker = "CPALL") {
   if (!v) return null;
   const row = (k, val) => el("li", {}, el("strong", {}, k + ": "), val);
@@ -206,8 +206,7 @@ function analystViewBox(v, ticker = "CPALL") {
         : row("ราคาปิด ณ วันที่บทวิเคราะห์", `${v.closeAtReport} บาท`),
       v.consensus ? row(v.consensusLabel ? `ค่ากลางราคาเป้าหมายของนักวิเคราะห์ในตลาด (${v.consensusLabel})` : "ค่ากลางราคาเป้าหมายของนักวิเคราะห์ในตลาด (Median Consensus)", `${v.consensus} บาท`) : null),
     el("p", { class: "note" }, "ราคาเป้าหมายเป็นการคาดการณ์ ณ วันที่ออกบทวิเคราะห์ ราคาหุ้นวันนี้อาจต่างไปแล้ว และนักวิเคราะห์อาจเปลี่ยนมุมมองได้ การลงทุนมีความเสี่ยง ควรอ่านบทวิเคราะห์ฉบับเต็มและตัดสินใจตามเป้าหมายและความเสี่ยงของตัวเอง"),
-    el("p", {}, el("a", { href: v.url, target: "_blank", rel: "noopener" }, `เปิดบทวิเคราะห์ฉบับเต็ม (PDF หน้า ${v.page}) ↗`),
-      ` · ถาม AI ได้ เช่น "ราคาเป้าหมายของ ${ticker} เท่าไร"`));
+    el("p", {}, el("a", { href: v.url, target: "_blank", rel: "noopener" }, `เปิดบทวิเคราะห์ฉบับเต็ม (PDF หน้า ${v.page}) ↗`)));
 }
 
 // ---------- ข่าวแจ้งตลาดฯ ล่าสุด: แหล่งข้อมูลที่อัปเดตเอง (/api/news) ----------
@@ -973,7 +972,7 @@ function mcpPage() {
     ["search_cpall_documents", "ค้นข้อความจาก One Report และบทวิเคราะห์ Trinity ของ 5 บริษัท (ระบุ company หรือให้ระบบดูจากคำค้น) พร้อมเลขหน้าและลิงก์ต้นฉบับ"],
     ["get_research_card", "ดึง Research Card ที่ทีมตรวจแล้ว ทุกข้อมีที่มา"],
     ["get_cpall_announcements", "ข่าวแจ้งตลาดหลักทรัพย์ล่าสุดของ CP ALL ดึงจากเว็บบริษัทอัตโนมัติ พร้อมลิงก์ PDF"],
-    ["ask_cpall", "ถามเหมือนหน้า ถาม AI: ตอบจากเอกสารพร้อมที่มา บอกคำแนะนำและราคาเป้าหมายของ Trinity ได้ แต่ไม่บอกว่าผู้ใช้ควรซื้อหรือขาย"]];
+    ["ask_cpall", "ถามเหมือนหน้า ถาม AI: ตอบจากเอกสารพร้อมที่มา และปฏิเสธราคาเป้าหมายหรือคำแนะนำซื้อ ขาย ถือ"]];
   page("หุ้นใกล้ตัวสำหรับ AI ตัวอื่น (MCP)", "MCP คือช่องเชื่อมมาตรฐานที่ให้ผู้ช่วย AI เช่น Claude หรือ ChatGPT ต่อเข้ามาใช้ Research Engine ของเราได้ ใช้กฎเดียวกับเว็บ",
     el("div", { class: "panel" }, el("p", { class: "live-flag" }, "ใช้ได้จริงแล้ว"),
       el("p", {}, "ที่อยู่สำหรับเชื่อม (Streamable HTTP):"),
