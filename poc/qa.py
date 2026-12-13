@@ -63,8 +63,14 @@ def card_link(company_id):
 
 
 def refusal(company_id="cpall"):
+    """Still no personal call ("ควรซื้อไหม"), but Trinity's own view is quoted beside it with its date and page,
+    so the visitor sees what the analyst said without the site deciding for them (SiT, 14 Dec 2569)."""
     body = result("refused", REFUSAL)
     body["next"] = REFUSAL_NEXT[:2] + [card_link(company_id)]
+    view = analyst_answer(company_id) if analyst_view(company_id) else None
+    if view and view["status"] == "answered":
+        body["message"] = f"{REFUSAL}\n\nข้อมูลที่ใช้ประกอบการตัดสินใจเองได้: {view['message']}"
+        body["citations"] = view["citations"]
     return body
 CITATION_KEYS = ("id", "file", "version", "clause", "title", "date", "page", "printedPage", "url")
 MODEL_KEYS = ("id", "file", "clause", "title", "date", "page", "source", "text")

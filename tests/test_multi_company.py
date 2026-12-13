@@ -102,6 +102,13 @@ class AnalystViewPerCompanyTest(unittest.TestCase):
         self.assertEqual(body["status"], "refused")
         self.assertIn("#/card/osp", [n["url"] for n in body["next"]])
 
+    def test_refusal_quotes_trinity_view_with_its_page(self):
+        body = ask("cpall", "ควรซื้อหุ้น CPALL ไหม")
+        self.assertEqual(body["status"], "refused")
+        self.assertTrue(body["message"].startswith(qa.REFUSAL))
+        self.assertIn("ตามบทวิเคราะห์ Trinity", body["message"])
+        self.assertTrue(body["citations"][0]["id"].endswith("-view"))
+
 
 class PartlyEmbeddedTest(unittest.TestCase):
     def test_rows_without_embedding_are_not_sunk(self):
