@@ -68,7 +68,7 @@ class McpTest(unittest.TestCase):
         self.assertTrue(data["results"][0]["citation"]["url"].startswith("https://"))
 
     def test_search_refuses_advice_and_validates(self):
-        data = tool("search_cpall_documents", {"query": "ราคาเป้าหมายของ CPALL เท่าไร"})[1]["result"]["structuredContent"]
+        data = tool("search_cpall_documents", {"query": "ควรซื้อหุ้น CPALL ตอนนี้เลยไหม"})[1]["result"]["structuredContent"]
         self.assertEqual((data["status"], data["results"]), ("refused", []))
         self.assertEqual(tool("search_cpall_documents", {"query": ""})[1]["error"]["code"], -32602)
         self.assertEqual(tool("search_cpall_documents", {"query": "x", "limit": 50})[1]["error"]["code"], -32602)

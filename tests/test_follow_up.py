@@ -43,7 +43,7 @@ class FollowUpTest(unittest.TestCase):
         body = qa.ask({"companyId": "cpall", "question": "แล้วควรซื้อไหม", "history": ["กำไรสุทธิปี 2568 เท่าไร"]},
                       provider=lambda q, e: self.fail("called the model"), embedder=NO_VECTOR)
         self.assertEqual(body["status"], "refused")
-        body = qa.ask({"companyId": "cpall", "question": "แล้วล่ะ", "history": ["ราคาเป้าหมายของ CPALL เท่าไร"]},
+        body = qa.ask({"companyId": "cpall", "question": "แล้วผมควรซื้อตามไหม", "history": ["ราคาเป้าหมายของ CPALL เท่าไร"]},
                       provider=lambda q, e: self.fail("called the model"), embedder=NO_VECTOR)
         self.assertEqual(body["status"], "refused")
 

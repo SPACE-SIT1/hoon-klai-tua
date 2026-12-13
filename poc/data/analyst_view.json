@@ -1,0 +1,18 @@
+{
+  "note": "มุมมองนักวิเคราะห์ Trinity ถอดจากหน้า 1 ของบทวิเคราะห์โดย Claude (13 ธ.ค. 2569) SiT อนุมัติให้แสดงบนการ์ดและให้ AI ตอบ ทีมควรเทียบกับ PDF อีกครั้ง เมื่อมีบทวิเคราะห์ฉบับใหม่ให้แก้ไฟล์นี้ไฟล์เดียว",
+  "cpall": {
+    "id": "trinity-cpall-2026-11-17-view",
+    "title": "บทวิเคราะห์ Trinity: CPALL ประกาศกำไร 3Q26 (17 พ.ย. 2569)",
+    "date": "2026-11-17",
+    "dateThai": "17 พ.ย. 2569",
+    "page": 1,
+    "url": "https://www.trinitythai.com/Upload/Research/CPALLT_1794887823_62026.pdf",
+    "rating": "ซื้อ",
+    "targetPrice": "63.00",
+    "targetYear": "2027",
+    "method": "DCF",
+    "upside": "+27%",
+    "closeAtReport": "49.80",
+    "consensus": "62"
+  }
+}
