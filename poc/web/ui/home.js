@@ -173,6 +173,32 @@ function Cats({ cat, setCat }) {
   </div>`;
 }
 
+// Start answering on the home page: the draft is saved as the first answer of the existing exercise and the exercise opens with it
+const TEASER_ID = "cpall-1q26-profit";
+function Teaser() {
+  const [text, setText] = useState("");
+  function start(e) {
+    e.preventDefault();
+    const draft = text.trim();
+    if (draft) {
+      try {
+        const key = `hkt-practice-${TEASER_ID}`;
+        const saved = JSON.parse(sessionStorage.getItem(key)) || {};
+        sessionStorage.setItem(key, JSON.stringify({ first: { ...(saved.first || {}), conclusion: draft.slice(0, 600) },
+          revised: null, rubric: {}, stage: "answer", pre: saved.pre }));
+      } catch (_) { /* start without the draft */ }
+    }
+    location.hash = `#/practice/${TEASER_ID}`;
+  }
+  return html`<form class="teaser" onSubmit=${start}>
+    <span class="k">CPALL · ไตรมาส 1/2569 · ใช้เวลาราว 3 นาที</span>
+    <strong id="tz-q">ยอดขายโต 5.5% แต่กำไรโต 20.2% คุณคิดว่าเพราะอะไร</strong>
+    <textarea rows="2" maxlength="600" aria-labelledby="tz-q" placeholder="พิมพ์ความคิดสั้น ๆ ตรงนี้ได้เลย" value=${text} onInput=${e => setText(e.target.value)}></textarea>
+    <span class="tz-act"><button type="submit">${text.trim() ? "ตอบแล้วดูเหตุผลนักวิเคราะห์" : "เริ่มคิด"}</button>
+      <a href=${`#/practice/${TEASER_ID}`}>ดูโจทย์เต็ม</a></span>
+  </form>`;
+}
+
 function Slot({ node }) {
   const ref = useRef(null);
   useEffect(() => { if (node && ref.current) ref.current.replaceChildren(node); }, [node]);
@@ -224,11 +250,7 @@ function Home({ deps }) {
         <p>ตอบสั้นๆ ด้วยความคิดของคุณเอง แล้วเปิดดูเหตุผลจากบทวิเคราะห์ Trinity ไม่ต้องสมัครสมาชิก</p>
         <a class="button yellow" href="#/practice">ดูโจทย์ทั้งหมด</a>
       </div>
-      <a class="teaser" href="#/practice/cpall-1q26-profit">
-        <span class="k">CPALL · ไตรมาส 1/2569 · ใช้เวลาราว 3 นาที</span>
-        <strong>ยอดขายโต 5.5% แต่กำไรโต 20.2% คุณคิดว่าเพราะอะไร</strong>
-        <span class="go">ตอบด้วยความคิดของคุณ <${Icon} d=${ICON_ARROW} /></span>
-      </a>
+      <${Teaser} />
     </section>
 
     <${Slot} node=${extras.news} />

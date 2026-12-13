@@ -747,3 +747,58 @@ details.more.pre { margin-top: var(--sp-3); }
 .check-form legend { font-weight: 600; }
 .check-form label { display: block; padding: .3rem 0; }
 .lesson-body p { margin: .6rem 0; line-height: 1.75; }
+
+/* ---------- Final polish ---------- */
+/* ป้ายรอตรวจ: ป้ายเดียวด้านบน (กดอ่านรายละเอียด) และข้อความจางข้างประโยค ไม่แย่งสายตากับตัวเลข */
+.draft-mark { font-size: .72rem; color: #8a7a55; border-bottom: 1px dotted #b9a877; white-space: nowrap; font-weight: 500; vertical-align: .1em; cursor: help; }
+.plain-note { position: relative; margin: 0; }
+.plain-note summary { list-style: none; cursor: pointer; display: inline-block; }
+.plain-note summary::-webkit-details-marker { display: none; }
+.plain-note .plain-tag { padding: 0 .6rem; }
+.plain-note p { position: absolute; z-index: 12; top: 1.9rem; left: 0; width: min(21rem, 86vw); margin: 0; background: #fff; border: 1px solid #f1d58b; border-radius: 12px; padding: .7rem .9rem; font-size: var(--fs-xs); line-height: 1.55; color: var(--ink); box-shadow: var(--shadow); }
+.readbar { margin-top: var(--sp-2); }
+
+/* หัวหน้าบริษัทบนมือถือให้กระชับ: โลโก้+ชื่อ+ปุ่มติดตามแถวเดียว บริษัทพี่น้องเลื่อนแถวเดียว */
+.sibs { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; white-space: nowrap; }
+.sibs::-webkit-scrollbar { display: none; }
+@media (max-width: 47.5rem) {
+  .cp-main > a.back { margin-top: .5rem; }
+  .idrow { flex-wrap: nowrap; align-items: center; gap: .8rem; margin-top: .4rem; position: relative; }
+  .idrow .who { flex: 1 1 auto; min-width: 0; }
+  .idrow h1 { font-size: 1.45rem; }
+  .idrow .belongs { font-size: .88rem; }
+  .idrow > .follow-btn { position: absolute; top: -2.45rem; right: 0; margin: 0; min-height: 36px; padding: .25rem .8rem; font-size: .88rem; }
+  .sibs { margin-top: .35rem; font-size: .8rem; }
+  .readbar { flex-wrap: nowrap; gap: .5rem; }
+  .readbar .mode.level { flex-wrap: nowrap; gap: .3rem; }
+  .readbar .mode.level .note { display: none; }
+  .readbar .mode.level button { padding: .25rem .7rem; min-height: 32px; font-size: .86rem; }
+  .anchors { margin-top: .7rem; }
+  .blk { padding-top: 1.6rem; }
+}
+
+/* ตัวอย่างฝึกคิดบนหน้าแรก: ตอบได้ทันที */
+form.teaser { display: grid; gap: .3rem; }
+form.teaser strong { margin: .1rem 0 .4rem; }
+form.teaser textarea { width: 100%; box-sizing: border-box; resize: vertical; min-height: 3.6rem; font: inherit; }
+.tz-act { display: flex; align-items: center; gap: 1rem; flex-wrap: wrap; margin-top: .5rem; }
+.tz-act a { font-size: var(--fs-sm); color: var(--muted); }
+
+/* กราฟแนวโน้มรายไตรมาสในโจทย์ฝึกคิด */
+.trend { margin: 1rem 0 .4rem; background: rgba(255,255,255,.08); border-radius: 14px; padding: .9rem 1rem .7rem; }
+.trend figcaption { font-size: var(--fs-sm); color: #c9c7e8; margin-bottom: .5rem; }
+.tc { display: flex; gap: .6rem; align-items: stretch; height: 9.5rem; }
+.tc-col { flex: 1; display: flex; flex-direction: column; align-items: center; min-width: 0; }
+.tc-plot { flex: 1; width: 100%; display: flex; align-items: flex-end; justify-content: center; }
+.tc-plot.div { flex-direction: column; align-items: stretch; position: relative; }
+.tc-plot.div .half { flex: 1; display: flex; justify-content: center; }
+.tc-plot.div .half.up { align-items: flex-end; border-bottom: 1px dashed rgba(255,255,255,.4); }
+.tc-plot.div .half.dn { align-items: flex-start; }
+.tc-bar { width: 62%; max-width: 3rem; min-height: 4px; background: #a9a6d3; border-radius: 6px 6px 0 0; }
+.tc-bar.last { background: var(--yellow); }
+.tc-bar.neg { background: #e98a8e; border-radius: 0 0 6px 6px; }
+.tc-val { font-size: .8rem; font-weight: 600; color: #fff; }
+.tc-val.neg { color: #ffb4b7; }
+.tc-lbl { font-size: .74rem; color: #c9c7e8; margin-top: .25rem; }
+.trend .fine { margin: .5rem 0 0; font-size: var(--fs-xs); color: #c9c7e8; }
+.trend .fine a { color: #fff; }

@@ -322,7 +322,7 @@ function originals(fields, cites) {
       el("ul", { class: "points" }, ((field && field.items) || []).map(item => el("li", {}, item.text, " ", pageLinks(item, cites))))]));
 }
 function summaryLine(text) {
-  return text ? el("p", { class: "sum" }, text, " ", el("span", { class: "plain-tag" }, "ร่างโดย AI · รอตรวจ")) : null;
+  return text ? el("p", { class: "sum" }, text, " ", el("span", { class: "draft-mark", title: PLAIN_TAG }, "ร่างภาษาง่าย")) : null;
 }
 
 function termTip(label, terms) {
@@ -452,7 +452,8 @@ async function cardPage(companyId, sectionId) {
           siblings.length ? el("p", { class: "sibs" }, "บริษัทเดียวกันยังมี ", siblings.map(s => el("span", { class: "c" }, s))) : null),
         followButton(companyId, c.ticker)),
       el("div", { class: "readbar" },
-        el("p", { class: "plain-note" }, el("span", { class: "plain-tag" }, PLAIN_TAG), " ตัวเลขและเลขหน้ายกจากรายงานจริง เปิดดูต้นฉบับได้ทุกข้อ"),
+        el("details", { class: "plain-note" }, el("summary", {}, el("span", { class: "plain-tag" }, "ภาษาง่าย · รอทีมตรวจ")),
+          el("p", {}, "ประโยคภาษาง่ายในหน้านี้ร่างโดย AI จากการ์ดที่ทีมอนุมัติแล้ว ยังรอทีมตรวจรับรอง ตัวเลขและเลขหน้ายกจากรายงานจริง และเปิดดูข้อความต้นฉบับได้ทุกข้อ")),
         typeof levelSwitch !== "undefined" ? levelSwitch() : null),
       anchors, sections.map(s => s[2]), next,
       el("p", { class: "reviewed" }, `ข้อมูลในการ์ดตรวจโดย ${c.reviewed_by}${reviewed ? " เมื่อ " + reviewed : ""} · ประโยคภาษาง่ายยังรอทีมตรวจรับรอง`)),
@@ -733,6 +734,32 @@ function flowLine(at) {
     el("span", { class: "flow-lbl" }, labels.map((t, i) => el("span", { class: i === at ? "on" : i < at ? "done" : "" }, t))));
 }
 
+// A fact that lists quarters ("1Q25 / 2Q25 ..." with "a / b / ...") becomes a small bar chart, drawn from that same text (no new numbers)
+function trendChart(fact) {
+  const labels = (fact.label.match(/\dQ\d{2}/g) || []);
+  const nums = fact.value.split("/").map(v => parseFloat(v.replace(/[^\d.\-−]/g, "").replace("−", "-")));
+  if (labels.length < 3 || labels.length !== nums.length || nums.some(Number.isNaN)) return null;
+  const pct = /%/.test(fact.value);
+  const unit = pct ? "%" : (fact.value.match(/ล้านบาท/) ? " ล้านบาท" : "");
+  const max = Math.max(...nums.map(Math.abs)), hasNeg = nums.some(n => n < 0);
+  const title = fact.label.replace(/\s*\d Q.*$/, "").replace(/\s*\dQ\d{2}.*$/, "").trim();
+  const bar = (n, i) => {
+    const h = Math.max(4, Math.round(Math.abs(n) / max * 100));
+    return el("div", { class: "tc-col" },
+      el("span", { class: "tc-val" + (n < 0 ? " neg" : "") }, `${n > 0 && pct ? "+" : ""}${n.toLocaleString("th-TH")}${pct ? "%" : ""}`),
+      el("div", { class: "tc-plot" + (hasNeg ? " div" : "") }, (() => {
+        const b = el("span", { class: "tc-bar" + (n < 0 ? " neg" : "") + (i === nums.length - 1 ? " last" : ""), style: `height:${h}%` });
+        return hasNeg ? [el("div", { class: "half up" }, n >= 0 ? b : null), el("div", { class: "half dn" }, n < 0 ? b : null)] : b;
+      })()),
+      el("span", { class: "tc-lbl" }, labels[i]));
+  };
+  return el("figure", { class: "trend", role: "img", "aria-label": `${title}: ${labels.map((l, i) => `${l} ${nums[i]}${unit}`).join(", ")}` },
+    el("figcaption", {}, title || "แนวโน้มรายไตรมาส"),
+    el("div", { class: "tc" }, nums.map(bar)),
+    el("p", { class: "fine" }, "ตัวเลขเดียวกับข้อมูลด้านล่าง วาดเป็นแท่งเพื่อให้เห็นแนวโน้ม ",
+      el("a", { class: "pg", href: fact.url, target: "_blank", rel: "noopener" }, `บทวิเคราะห์ Trinity หน้า ${fact.page}`)));
+}
+
 async function practicePage(id) {
   page("กำลังโหลดโจทย์…", null);
   const result = await getJSON(`/api/exercise?id=${encodeURIComponent(id)}`);
@@ -746,6 +773,7 @@ async function practicePage(id) {
   const facts = el("section", { class: "situ" },
     el("p", { class: "k" }, logoPlate(ex.companyId, companyOf(ex.companyId).brand, "av"), "สถานการณ์จริงจากบทวิเคราะห์ Trinity"),
     el("p", { class: "situ-q" }, ex.question),
+    ex.facts.map(trendChart).find(Boolean),
     el("ul", { class: "facts" }, ex.facts.map(f => el("li", {}, el("span", {}, f.label), el("b", {}, f.value), " ",
       el("a", { class: "pg", href: f.url, target: "_blank", rel: "noopener" }, `หน้า ${f.page}`)))));
   const area = el("div", { "aria-live": "polite" });
