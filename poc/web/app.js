@@ -477,12 +477,16 @@ async function workspacePage() {
     area.replaceChildren(
       el("div", { class: "panel" }, el("h2", { style: "margin-top:0" }, "หุ้นที่กำลังศึกษา"),
         watch.length
-          ? el("ul", { class: "items" }, watch.map(id => el("li", {},
-              el("a", { href: `#/card/${encodeURIComponent(id)}` }, id.toUpperCase()), " ",
-              el("button", { type: "button", class: "link", onclick: () => {
-                localStorage.setItem("hkt-watch", JSON.stringify(readWatch().filter(x => x !== id))); render();
-              } }, "เลิกติดตาม"))))
-          : el("p", { class: "note" }, "ยังไม่มี กดปุ่ม ☆ ติดตาม ที่หน้า Research Card")),
+          ? el("div", { class: "watch-list" }, watch.map(id => {
+              const o = COMPANY_LIST.find(x => x.id === id);
+              return el("div", { class: "watch-item" },
+                el("a", { href: `#/card/${encodeURIComponent(id)}` }, o ? logoPlate(o.id, o.brand, "av") : null,
+                  el("span", {}, o ? o.brand : id.toUpperCase(), el("small", {}, o ? o.ticker : ""))),
+                el("button", { type: "button", class: "link", onclick: () => {
+                  localStorage.setItem("hkt-watch", JSON.stringify(readWatch().filter(x => x !== id))); render();
+                } }, "เลิกติดตาม"));
+            }))
+          : el("p", { class: "note" }, "ยังไม่มี กดรูปบุ๊กมาร์กบนการ์ดแบรนด์ที่หน้าแรก หรือปุ่ม ☆ ติดตาม ที่หน้าบริษัท")),
       typeof readProfile !== "undefined" ? el("div", { class: "panel" }, el("h2", { style: "margin-top:0" }, "คำตอบตอนเริ่มใช้"),
         readProfile().done
           ? el("p", {}, profileSummary(readProfile()))
@@ -508,8 +512,12 @@ async function workspacePage() {
         el("button", { type: "button", class: "link", onclick: () => {
           ["hkt-watch", "hkt-journal", "hkt-flash", "hkt-lessons", "hkt-profile", ...(typeof DEMO_KEYS !== "undefined" ? DEMO_KEYS : [])].forEach(k => localStorage.removeItem(k)); render();
         } }, "ลบข้อมูลทั้งหมดในเครื่องนี้")),
-      el("div", { class: "actions" }, el("a", { class: "button", href: "#/practice" }, "ไปฝึกคิด →"),
-        el("a", { class: "button secondary", href: "#/flashcards" }, "ทบทวนศัพท์")));
+      el("h2", {}, "เครื่องมือและบริการ"),
+      el("div", { class: "tool-row" },
+        el("a", { href: "#/budget" }, el("span", { class: "mini-ic" }, "฿"), el("span", {}, "คำนวณงบซื้อหุ้นแรก", el("small", {}, "ใส่ราคาเอง เห็นค่าธรรมเนียม")), svgIcon("arrow")),
+        el("a", { href: "#/start" }, el("span", { class: "mini-ic tri" }, el("i")), el("span", {}, "เปิดบัญชีกับ Trinity", el("small", {}, "ขั้นตอนและช่องทางติดต่อ")), svgIcon("arrow")),
+        el("a", { href: "#/services" }, el("span", { class: "mini-ic" }, "T"), el("span", {}, "บริการ Trinity", el("small", {}, "บริการที่เกี่ยวกับสิ่งที่เรียน")), svgIcon("arrow")),
+        el("a", { href: "#/line" }, el("span", { class: "mini-ic" }, svgIcon("chat")), el("span", {}, "ถามผ่าน LINE", el("small", {}, "ใช้ระบบตอบเดียวกับเว็บ")), svgIcon("arrow"))));
   };
   page("พื้นที่ของฉัน", "หุ้นที่ติดตามและบันทึกการฝึกคิด ไว้กลับมาทบทวนวันหลัง ไม่ต้องสมัครสมาชิก", area);
   render();
