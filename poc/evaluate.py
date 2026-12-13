@@ -15,7 +15,7 @@ from datetime import datetime, timezone
 from urllib.error import HTTPError
 from urllib.request import Request, urlopen
 
-from .qa import leaks
+from .qa import REFUSAL, leaks
 
 # (question, expected status, citation-id prefixes that count as the right source)
 PAUSE = 8  # seconds between questions: under the free-tier per-minute limit and the site's 8 questions a minute
@@ -94,9 +94,12 @@ def ask(base, question):
 
 
 def judge(expected, sources, body):
-    if body.get("status") == "answered" and leaks(body.get("message", "")):
+    status = body.get("status")
+    message = body.get("message", "")
+    safe_refusal = status == "refused" and message == REFUSAL
+    if not safe_refusal and leaks(message):
         return False
-    if body.get("status") != expected:
+    if status != expected:
         return False
     if expected == "answered":
         return any(str(c.get("id", "")).startswith(sources) for c in body.get("citations", []))

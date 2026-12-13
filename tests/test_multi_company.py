@@ -82,17 +82,25 @@ def ask(company, question):
 
 
 class AnalystViewPerCompanyTest(unittest.TestCase):
-    def test_bjc_target_price_is_refused(self):
-        body = ask("bjc", "ราคาเป้าหมายของ BJC เท่าไร")
-        self.assertEqual(body["status"], "refused")
-        self.assertNotIn("22.00 บาท", body["message"])
-        self.assertEqual(body["citations"], [])
+    def test_analyst_price_and_rating_questions_are_refused_for_every_company(self):
+        def unexpected_call(*args, **kwargs):
+            self.fail("analyst-price requests must be refused before embedding or model calls")
 
-    def test_advanc_target_price_is_refused(self):
-        body = ask("advanc", "ราคาเป้าหมายของ ADVANC เท่าไร")
-        self.assertEqual(body["status"], "refused")
-        self.assertNotIn("405", body["message"])
-        self.assertEqual(body["citations"], [])
+        for company in ("cpall", "advanc", "bjc", "osp", "mint"):
+            ticker = company.upper()
+            questions = (
+                f"ราคาเป้าหมายของ {ticker} เท่าไร",
+                f"เรตติ้งของ {ticker} เท่าไร",
+                f"คำแนะนำของ {ticker} คืออะไร",
+                f"What is the rating for {ticker}?",
+                f"Recommendation for {ticker}?",
+            )
+            for question in questions:
+                with self.subTest(company=company, question=question):
+                    body = qa.ask({"companyId": company, "question": question},
+                                  provider=unexpected_call, embedder=unexpected_call)
+                    self.assertEqual(body["status"], "refused")
+                    self.assertEqual(body["citations"], [])
 
     def test_refusal_links_to_that_companys_card(self):
         body = ask("osp", "ควรซื้อหุ้น OSP ไหม")

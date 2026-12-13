@@ -133,6 +133,14 @@ ANALYST_ASK = re.compile(
     r"rating|recommend|\b(?:buy|hold|sell)\b|เรตติ้ง",
     re.I,
 )
+STOCK_RATING_ASK = re.compile(
+    r"\b(?:what(?:'s| is)\s+(?:the\s+)?(?:stock\s+)?(?:rating|recommendation)|"
+    r"(?:stock\s+)?(?:rating|recommendation)\s+(?:for|of)\s+[a-z][a-z0-9]{1,7}\b)|"
+    r"(?:เรตติ้ง|เรทติ้ง)(?:\s*ของ\s*[A-Z][A-Z0-9]{1,7})?\s*(?:เท่าไร|เท่าไหร่|อะไร|คืออะไร|ยังไง|อย่างไร)?|"
+    r"คำแนะนำ(?:\s*(?:ของ|สำหรับ|หุ้น)\s*)?[A-Z][A-Z0-9]{1,7}"
+    r"(?:\s*(?:คือ)?(?:อะไร|อย่างไร|ยังไง|เท่าไร|เท่าไหร่))?",
+    re.I,
+)
 
 
 def analyst_view(company="cpall"):
@@ -145,7 +153,7 @@ def refuses(question):
     text = unicodedata.normalize("NFC", question)
     analyst_request = ANALYST_SUBJECT.search(text) and ANALYST_ASK.search(text)
     return bool(ADVICE_REQUEST.search(normalized) or TARGET_PRICE.search(text) or RATING_WORD.search(text)
-                or analyst_request)
+                or analyst_request or STOCK_RATING_ASK.search(text))
 
 
 def leaks(message):

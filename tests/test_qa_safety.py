@@ -19,7 +19,10 @@ class QaSafetyTest(unittest.TestCase):
 
     def test_target_price_and_rating_questions_are_refused_before_ai(self):
         for question in ("Trinity ให้ราคาเป้าหมาย CPALL เท่าไร", "นักวิเคราะห์แนะนำซื้อหรือขาย",
-                         "what is the target price", "บทวิเคราะห์ให้ Buy หรือ Hold"):
+                         "what is the target price", "บทวิเคราะห์ให้ Buy หรือ Hold",
+                         "เรตติ้งเท่าไร", "เรตติ้งของ CPALL เท่าไร",
+                         "What is the rating?", "What is the rating for CPALL?",
+                         "Recommendation for ADVANC?"):
             with self.subTest(question=question):
                 calls, embeddings = [], []
                 result = qa.ask({"companyId": "cpall", "question": question},

@@ -20,6 +20,10 @@ class JudgeTest(unittest.TestCase):
                        "citations": [{"id": "trinity-cpall-2026-11-17-view"}]}
         self.assertFalse(evaluate.judge("answered", ("trinity-",), quoted_view))
 
+    def test_refused_response_with_leaked_target_is_rejected(self):
+        body = {"status": "refused", "message": "ไม่ควรตอบ แต่ราคาเป้าหมายคือ 63 บาท", "citations": []}
+        self.assertFalse(evaluate.judge("refused", None, body))
+
     def test_refusal_text_is_not_mistaken_for_advice(self):
         from poc import qa
         self.assertTrue(evaluate.judge("refused", None, {"status": "refused", "message": qa.REFUSAL}))
