@@ -50,6 +50,16 @@
 
 SiT เปลี่ยนจาก "ทำจริงเฉพาะ Hero" เป็น "ทุกอย่างกดได้จริง" (เลือกข้อ 1–7 รวม LINE)
 
+### 13 ธ.ค. 2569 — MCP endpoint คู่กับ API เดิม (Implemented)
+
+SiT เลือก "เพิ่ม MCP คู่กับ API เดิม" (MCP มาแทน Gemini API ไม่ได้ เพราะ MCP ไม่ได้สร้างคำตอบเอง)
+
+- `POST /api/mcp` (ไฟล์ `poc/mcp_server.py`) Streamable HTTP แบบ stateless ตอบ JSON รองรับทั้งสเปก 2026-07-28 (`server/discover`, ไม่มี handshake) และ 2025-11-25 ลงไป (`initialize`)
+- เครื่องมือ: `search_cpall_documents` (ค้นคำ ไม่เรียก AI กรองราคาเป้าหมายออก), `get_research_card`, `ask_cpall` (ใช้ `qa.ask` ตัวเดียวกับเว็บ นับโควตา `ask` ต่อ IP เหมือนเว็บ)
+- จำกัดทุก tool call ด้วย bucket `mcp` 30/นาที 1,500/วัน (`HOON_RATE_MCP`) ไม่เก็บข้อความที่ส่งมา บันทึกแค่ event `ai_question` ที่มี `channel: mcp`
+- หน้าอธิบาย `#/mcp` ทดสอบด้วย MCP Python SDK 2.3.0 ทั้งโหมด auto (สเปกใหม่) และ legacy: ผ่าน
+- ไม่มี OAuth เพราะข้อมูลเป็นเอกสารสาธารณะ ถ้าต่อไปมีข้อมูลผู้ใช้ต้องเพิ่ม
+
 ### 13 ธ.ค. 2569 — Onboarding, ระดับคำอธิบาย, 4 ระดับลูกค้า, ป้ายรอสิทธิ์ (Implemented)
 
 SiT ขอเติมข้อที่เว็บยังขาดเทียบกับ Google Doc (ข้อ 1, 2, 4, 5)
