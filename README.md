@@ -6,7 +6,7 @@
 
 ## สถานะระบบ ณ 12 ธันวาคม 2569
 
-**เว็บ:** https://hoon-klai-tua.vercel.app ใช้ข้อมูลจริงของ CPALL 1 บริษัท ผู้ใช้เดินครบ 6 ขั้น: ค้นแบรนด์ → Research Card → ถาม AI → บทเรียน → แบบทดสอบ → บริการ Trinity (LINE เป็นภาพตัวอย่าง)
+**เว็บ:** https://hoon-klai-tua.vercel.app ใช้ข้อมูลจริงของ 5 บริษัท (CPALL, ADVANC, BJC, OSP, MINT; ฝึกคิด/Evolution/ข่าวล่าสุดยังเฉพาะ CPALL) ผู้ใช้เดินครบ 6 ขั้น: ค้นแบรนด์ → Research Card → ถาม AI → บทเรียน → แบบทดสอบ → บริการ Trinity (LINE เป็นภาพตัวอย่าง)
 
 ```text
 One Report 2568 (ส่วนที่ 1) ─┐
@@ -21,7 +21,7 @@ One Report 2568 (ส่วนที่ 1) ─┐
 | ส่วน | สถานะ | หลักฐาน |
 | --- | --- | --- |
 | ถาม AI จาก One Report + บทวิเคราะห์ พร้อมเลขหน้า | **Implemented** — ชุดทดสอบ 16 ข้อ ตอบถูกทุกข้อที่ AI ตอบได้ · 12 ธ.ค. ชุด 32 ข้อบนเว็บจริง: เนื้อหาถูก 12/13, อ้างอิงถูก 13/13, ปฏิเสธถูก 16/16 | `poc/qa.py`, `poc/retrieve.py`, [ผลประเมิน](docs/RAG_EVAL.md) |
-| มุมมองนักวิเคราะห์ Trinity แสดงบน Research Card CPALL พร้อมวันที่ หน้า และคำเตือน ส่วน Ask AI, LINE และ MCP ปฏิเสธคำขอราคาเป้าหมายหรือคำแนะนำซื้อ ขาย ถือ | **Implemented** | `poc/qa.py`, `tests/test_analyst_view.py`, `tests/test_qa_safety.py` |
+| มุมมองนักวิเคราะห์ Trinity แสดงบน Research Card CPALL พร้อมวันที่ หน้า และคำเตือน (5 บริษัท) และ Ask AI, LINE, MCP ตอบจากไฟล์เดียวกันโดยไม่ผ่าน AI ส่วนคำถามแนว "ฉันควรซื้อไหม" ถูกปฏิเสธ | **Implemented** | `poc/qa.py`, `tests/test_analyst_view.py`, `tests/test_qa_safety.py` |
 | Research Card CPALL (ผลจริงแยกจากประมาณการ) | **Implemented** — AI ร่าง ทีม PerfectFamily ตรวจและอนุมัติ 12 ธ.ค. 2569 | `poc/data/cards/cpall.json` |
 | ฝึกคิด / Think & Compare: ตอบโจทย์ CPALL แล้วเทียบเหตุผลนักวิเคราะห์ เช็ก Rubric เอง แก้คำตอบได้ | **Implemented** — ยังไม่ได้ทดสอบกับผู้ใช้ เฉลยเป็นสรุปของทีม ยังไม่ผ่านนักวิเคราะห์ | `poc/exercise.py`, `poc/data/exercises.json` |
 | บทเรียน 4 บท แบบทดสอบ 6 ข้อ บริการ Trinity 6 รายการ | **Implemented** | `poc/learning.py`, `poc/data/*.json` |
@@ -35,7 +35,9 @@ One Report 2568 (ส่วนที่ 1) ─┐
 python3 -B -m unittest discover -s tests -t .       # ทดสอบทั้งหมด (ไม่ต้องใช้ AI หรืออินเทอร์เน็ต)
 
 export GEMINI_API_KEY="..."                          # คีย์จาก Google AI Studio ห้าม commit
+python3 -m poc.sources                                # (ครั้งแรก) ดาวน์โหลด One Report ใน poc/data/sources.json แล้วดึงข้อความลง docs/sources/
 python3 -m poc.build_kb && python3 -m poc.embed      # สร้างฐานความรู้ + embedding (เฉพาะชิ้นที่ยังไม่มี)
+for f in poc/data/kb/*.json; do python3 -m poc.embed $f; done   # บริษัทอื่น: ไฟล์ละบริษัท
 python3 -m poc.card draft cpall                      # AI ร่างการ์ด (สถานะ draft ยังไม่ขึ้นเว็บ)
 python3 -m poc.card approve cpall --reviewer "ทีม PerfectFamily"
 python3 -m poc.qa "รายได้รวมปี 2568 เท่าไร"           # ดูว่าระบบหยิบหน้าไหนให้ AI และคำตอบ

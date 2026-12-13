@@ -15,8 +15,9 @@ from urllib.request import Request, urlopen
 LOGGER = logging.getLogger(__name__)
 REPLY_URL = "https://api.line.me/v2/bot/message/reply"
 MAX_TEXT = 4900  # LINE allows 5000 characters per text message
-HELP = ("สวัสดีครับ นี่คือหุ้นใกล้ตัว ถามเรื่องธุรกิจ CPALL (7-Eleven, Makro, Lotus's) ได้เลย "
-        "เช่น \"กำไรไตรมาส 1 ปี 2569 เท่าไร\" หรือ \"SSSG คืออะไร\" ทุกคำตอบมาจากรายงานจริงพร้อมเลขหน้า "
+HELP = ("สวัสดีครับ นี่คือหุ้นใกล้ตัว ถามเรื่องธุรกิจของ CPALL (7-Eleven), ADVANC (AIS), BJC (Big C), "
+        "OSP (M-150) และ MINT (Swensen's) ได้เลย ใส่ชื่อแบรนด์หรือชื่อหุ้นในคำถาม "
+        "เช่น \"AIS มีรายได้จากอะไรบ้าง\" หรือ \"SSSG คืออะไร\" ทุกคำตอบมาจากรายงานจริงพร้อมเลขหน้า "
         "ระบบไม่แนะนำซื้อขาย")
 
 
@@ -31,7 +32,7 @@ def verify(body, signature, secret):
     return hmac.compare_digest(expected, signature)
 
 
-def reply_text(result):
+def reply_text(result, company="cpall"):
     parts = [result.get("message", "")]
     cites = result.get("citations") or []
     if cites:
@@ -44,7 +45,7 @@ def reply_text(result):
     nexts = [n for n in result.get("next") or [] if str(n.get("url", "")).startswith("#/")]
     if nexts:
         parts.append("เรียนรู้ต่อ:\n" + "\n".join(f"• {n['title']} {site()}/{n['url']}" for n in nexts))
-    parts.append(f"ดูการ์ดและฝึกคิดต่อ: {site()}/#/card/cpall")
+    parts.append(f"ดูการ์ด {company.upper()} ต่อ: {site()}/#/card/{company}")
     text = "\n\n".join(p for p in parts if p)
     return text if len(text) <= MAX_TEXT else text[:MAX_TEXT - 1] + "…"
 

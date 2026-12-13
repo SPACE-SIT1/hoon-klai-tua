@@ -1,0 +1,408 @@
+{
+  "companyId": "advanc",
+  "ticker": "ADVANC",
+  "approval_status": "approved",
+  "generatedAt": "2026-12-13T10:47:55+00:00",
+  "model": "google/gemini-2.5-flash-lite (AI Gateway)",
+  "needsWriting": [],
+  "citations": {
+    "advanc-onereport-2568-p52-8": {
+      "id": "advanc-onereport-2568-p52-8",
+      "title": "แบบ 56-1 One Report 2568 ของ ADVANC",
+      "date": "2026-03-10",
+      "page": 52,
+      "url": "https://hub.optiwise.io/storage/196/annual-report/2025/advanc-ar2025-th.pdf#page=52"
+    },
+    "advanc-onereport-2568-p53-2": {
+      "id": "advanc-onereport-2568-p53-2",
+      "title": "แบบ 56-1 One Report 2568 ของ ADVANC",
+      "date": "2026-03-10",
+      "page": 53,
+      "url": "https://hub.optiwise.io/storage/196/annual-report/2025/advanc-ar2025-th.pdf#page=53"
+    },
+    "advanc-onereport-2568-p52-10": {
+      "id": "advanc-onereport-2568-p52-10",
+      "title": "แบบ 56-1 One Report 2568 ของ ADVANC",
+      "date": "2026-03-10",
+      "page": 52,
+      "url": "https://hub.optiwise.io/storage/196/annual-report/2025/advanc-ar2025-th.pdf#page=52"
+    },
+    "advanc-onereport-2568-p93-4": {
+      "id": "advanc-onereport-2568-p93-4",
+      "title": "แบบ 56-1 One Report 2568 ของ ADVANC",
+      "date": "2026-03-10",
+      "page": 93,
+      "url": "https://hub.optiwise.io/storage/196/annual-report/2025/advanc-ar2025-th.pdf#page=93"
+    },
+    "advanc-onereport-2568-p39-12": {
+      "id": "advanc-onereport-2568-p39-12",
+      "title": "แบบ 56-1 One Report 2568 ของ ADVANC",
+      "date": "2026-03-10",
+      "page": 39,
+      "url": "https://hub.optiwise.io/storage/196/annual-report/2025/advanc-ar2025-th.pdf#page=39"
+    },
+    "advanc-onereport-2568-p40-8": {
+      "id": "advanc-onereport-2568-p40-8",
+      "title": "แบบ 56-1 One Report 2568 ของ ADVANC",
+      "date": "2026-03-10",
+      "page": 40,
+      "url": "https://hub.optiwise.io/storage/196/annual-report/2025/advanc-ar2025-th.pdf#page=40"
+    },
+    "advanc-onereport-2568-p127-15": {
+      "id": "advanc-onereport-2568-p127-15",
+      "title": "แบบ 56-1 One Report 2568 ของ ADVANC",
+      "date": "2026-03-10",
+      "page": 127,
+      "url": "https://hub.optiwise.io/storage/196/annual-report/2025/advanc-ar2025-th.pdf#page=127"
+    },
+    "advanc-onereport-2568-p127-11": {
+      "id": "advanc-onereport-2568-p127-11",
+      "title": "แบบ 56-1 One Report 2568 ของ ADVANC",
+      "date": "2026-03-10",
+      "page": 127,
+      "url": "https://hub.optiwise.io/storage/196/annual-report/2025/advanc-ar2025-th.pdf#page=127"
+    },
+    "advanc-onereport-2568-p128-3": {
+      "id": "advanc-onereport-2568-p128-3",
+      "title": "แบบ 56-1 One Report 2568 ของ ADVANC",
+      "date": "2026-03-10",
+      "page": 128,
+      "url": "https://hub.optiwise.io/storage/196/annual-report/2025/advanc-ar2025-th.pdf#page=128"
+    },
+    "advanc-onereport-2568-p21-8": {
+      "id": "advanc-onereport-2568-p21-8",
+      "title": "แบบ 56-1 One Report 2568 ของ ADVANC",
+      "date": "2026-03-10",
+      "page": 21,
+      "url": "https://hub.optiwise.io/storage/196/annual-report/2025/advanc-ar2025-th.pdf#page=21"
+    },
+    "advanc-onereport-2568-p7-2": {
+      "id": "advanc-onereport-2568-p7-2",
+      "title": "แบบ 56-1 One Report 2568 ของ ADVANC",
+      "date": "2026-03-10",
+      "page": 7,
+      "url": "https://hub.optiwise.io/storage/196/annual-report/2025/advanc-ar2025-th.pdf#page=7"
+    },
+    "advanc-onereport-2568-p145-4": {
+      "id": "advanc-onereport-2568-p145-4",
+      "title": "แบบ 56-1 One Report 2568 ของ ADVANC",
+      "date": "2026-03-10",
+      "page": 145,
+      "url": "https://hub.optiwise.io/storage/196/annual-report/2025/advanc-ar2025-th.pdf#page=145"
+    },
+    "advanc-onereport-2568-p63-8": {
+      "id": "advanc-onereport-2568-p63-8",
+      "title": "แบบ 56-1 One Report 2568 ของ ADVANC",
+      "date": "2026-03-10",
+      "page": 63,
+      "url": "https://hub.optiwise.io/storage/196/annual-report/2025/advanc-ar2025-th.pdf#page=63"
+    },
+    "advanc-onereport-2568-p162-2": {
+      "id": "advanc-onereport-2568-p162-2",
+      "title": "แบบ 56-1 One Report 2568 ของ ADVANC",
+      "date": "2026-03-10",
+      "page": 162,
+      "url": "https://hub.optiwise.io/storage/196/annual-report/2025/advanc-ar2025-th.pdf#page=162"
+    },
+    "trinity-advanc-2026-11-04-p1-5": {
+      "id": "trinity-advanc-2026-11-04-p1-5",
+      "title": "บทวิเคราะห์ Trinity (Stock Comment): ADVANC กำไร 3Q26 (4 พ.ย. 2569)",
+      "date": "2026-11-04",
+      "page": 1,
+      "url": "https://www.trinitythai.com/Upload/Research/ADVANC_1793755842_83339.pdf#page=1"
+    },
+    "trinity-advanc-2026-11-04-p1-1": {
+      "id": "trinity-advanc-2026-11-04-p1-1",
+      "title": "บทวิเคราะห์ Trinity (Stock Comment): ADVANC กำไร 3Q26 (4 พ.ย. 2569)",
+      "date": "2026-11-04",
+      "page": 1,
+      "url": "https://www.trinitythai.com/Upload/Research/ADVANC_1793755842_83339.pdf#page=1"
+    },
+    "trinity-advanc-2026-11-04-p1-2": {
+      "id": "trinity-advanc-2026-11-04-p1-2",
+      "title": "บทวิเคราะห์ Trinity (Stock Comment): ADVANC กำไร 3Q26 (4 พ.ย. 2569)",
+      "date": "2026-11-04",
+      "page": 1,
+      "url": "https://www.trinitythai.com/Upload/Research/ADVANC_1793755842_83339.pdf#page=1"
+    },
+    "trinity-advanc-2026-11-04-p1-3": {
+      "id": "trinity-advanc-2026-11-04-p1-3",
+      "title": "บทวิเคราะห์ Trinity (Stock Comment): ADVANC กำไร 3Q26 (4 พ.ย. 2569)",
+      "date": "2026-11-04",
+      "page": 1,
+      "url": "https://www.trinitythai.com/Upload/Research/ADVANC_1793755842_83339.pdf#page=1"
+    },
+    "trinity-advanc-2026-11-04-p1-6": {
+      "id": "trinity-advanc-2026-11-04-p1-6",
+      "title": "บทวิเคราะห์ Trinity (Stock Comment): ADVANC กำไร 3Q26 (4 พ.ย. 2569)",
+      "date": "2026-11-04",
+      "page": 1,
+      "url": "https://www.trinitythai.com/Upload/Research/ADVANC_1793755842_83339.pdf#page=1"
+    },
+    "advanc-onereport-2568-p82-1": {
+      "id": "advanc-onereport-2568-p82-1",
+      "title": "แบบ 56-1 One Report 2568 ของ ADVANC",
+      "date": "2026-03-10",
+      "page": 82,
+      "url": "https://hub.optiwise.io/storage/196/annual-report/2025/advanc-ar2025-th.pdf#page=82"
+    },
+    "advanc-onereport-2568-p84-13": {
+      "id": "advanc-onereport-2568-p84-13",
+      "title": "แบบ 56-1 One Report 2568 ของ ADVANC",
+      "date": "2026-03-10",
+      "page": 84,
+      "url": "https://hub.optiwise.io/storage/196/annual-report/2025/advanc-ar2025-th.pdf#page=84"
+    },
+    "advanc-onereport-2568-p66-3": {
+      "id": "advanc-onereport-2568-p66-3",
+      "title": "แบบ 56-1 One Report 2568 ของ ADVANC",
+      "date": "2026-03-10",
+      "page": 66,
+      "url": "https://hub.optiwise.io/storage/196/annual-report/2025/advanc-ar2025-th.pdf#page=66"
+    },
+    "advanc-onereport-2568-p130-1": {
+      "id": "advanc-onereport-2568-p130-1",
+      "title": "แบบ 56-1 One Report 2568 ของ ADVANC",
+      "date": "2026-03-10",
+      "page": 130,
+      "url": "https://hub.optiwise.io/storage/196/annual-report/2025/advanc-ar2025-th.pdf#page=130"
+    },
+    "advanc-onereport-2568-p129-11": {
+      "id": "advanc-onereport-2568-p129-11",
+      "title": "แบบ 56-1 One Report 2568 ของ ADVANC",
+      "date": "2026-03-10",
+      "page": 129,
+      "url": "https://hub.optiwise.io/storage/196/annual-report/2025/advanc-ar2025-th.pdf#page=129"
+    },
+    "advanc-onereport-2568-p126-3": {
+      "id": "advanc-onereport-2568-p126-3",
+      "title": "แบบ 56-1 One Report 2568 ของ ADVANC",
+      "date": "2026-03-10",
+      "page": 126,
+      "url": "https://hub.optiwise.io/storage/196/annual-report/2025/advanc-ar2025-th.pdf#page=126"
+    },
+    "advanc-onereport-2568-p130-4": {
+      "id": "advanc-onereport-2568-p130-4",
+      "title": "แบบ 56-1 One Report 2568 ของ ADVANC",
+      "date": "2026-03-10",
+      "page": 130,
+      "url": "https://hub.optiwise.io/storage/196/annual-report/2025/advanc-ar2025-th.pdf#page=130"
+    },
+    "advanc-onereport-2568-p129-15": {
+      "id": "advanc-onereport-2568-p129-15",
+      "title": "แบบ 56-1 One Report 2568 ของ ADVANC",
+      "date": "2026-03-10",
+      "page": 129,
+      "url": "https://hub.optiwise.io/storage/196/annual-report/2025/advanc-ar2025-th.pdf#page=129"
+    },
+    "advanc-onereport-2568-p153-1": {
+      "id": "advanc-onereport-2568-p153-1",
+      "title": "แบบ 56-1 One Report 2568 ของ ADVANC",
+      "date": "2026-03-10",
+      "page": 153,
+      "url": "https://hub.optiwise.io/storage/196/annual-report/2025/advanc-ar2025-th.pdf#page=153"
+    },
+    "advanc-onereport-2568-p13-7": {
+      "id": "advanc-onereport-2568-p13-7",
+      "title": "แบบ 56-1 One Report 2568 ของ ADVANC",
+      "date": "2026-03-10",
+      "page": 13,
+      "url": "https://hub.optiwise.io/storage/196/annual-report/2025/advanc-ar2025-th.pdf#page=13"
+    },
+    "advanc-onereport-2568-p12-6": {
+      "id": "advanc-onereport-2568-p12-6",
+      "title": "แบบ 56-1 One Report 2568 ของ ADVANC",
+      "date": "2026-03-10",
+      "page": 12,
+      "url": "https://hub.optiwise.io/storage/196/annual-report/2025/advanc-ar2025-th.pdf#page=12"
+    }
+  },
+  "reviewed_by": "ทีม PerfectFamily",
+  "reviewed_at": "2026-12-13T10:57:12+00:00",
+  "research_date": "2026-11-04",
+  "business_model": {
+    "items": [
+      {
+        "text": "เอไอเอสทำธุรกิจโทรศัพท์เคลื่อนที่และธุรกิจอินเทอร์เน็ตความเร็วสูงเป็นหลัก",
+        "citationIds": [
+          "advanc-onereport-2568-p13-7"
+        ]
+      },
+      {
+        "text": "ร่วมมือกับ Singtel ซึ่งเป็นผู้ถือหุ้นที่มีประสบการณ์ในธุรกิจโทรคมนาคมและดิจิทัลเซอร์วิสในเอเชีย เพื่อขยายฐานลูกค้าและรับมือกับการเปลี่ยนแปลงของตลาดโลก",
+        "citationIds": [
+          "advanc-onereport-2568-p53-2",
+          "advanc-onereport-2568-p52-10"
+        ]
+      },
+      {
+        "text": "หัวข้อสำคัญที่รายงานระบุไว้ ได้แก่ บริการโทรศัพท์เคลื่อนที่ บริการอินเทอร์เน็ตความเร็วสูง บริการลูกค้าองค์กร และการยกระดับประสิทธิภาพการดำเนินงาน",
+        "citationIds": [
+          "advanc-onereport-2568-p12-6"
+        ]
+      }
+    ]
+  },
+  "revenue_drivers": {
+    "items": [
+      {
+        "text": "รายได้จากการให้บริการหลักเพิ่มขึ้น 6.7% จากความต้องการด้านการเชื่อมต่อข้อมูลที่แข็งแกร่งทั้งธุรกิจโทรศัพท์เคลื่อนที่และอินเทอร์เน็ตความเร็วสูง รวมถึงการเติบโตของบริการลูกค้าองค์กร และรายได้โรมมิ่งคลื่นความถี่ 700MHz กับ NT",
+        "citationIds": [
+          "advanc-onereport-2568-p127-15",
+          "advanc-onereport-2568-p127-11",
+          "advanc-onereport-2568-p128-3"
+        ]
+      },
+      {
+        "text": "รายได้จากธุรกิจโทรศัพท์เคลื่อนที่คิดเป็น 62.54% ของรายได้จากการดำเนินงานรวม",
+        "citationIds": [
+          "advanc-onereport-2568-p21-8"
+        ]
+      },
+      {
+        "text": "รายได้จากการขายซิมและอุปกรณ์คิดเป็น 19.56% ของรายได้จากการดำเนินงานรวม",
+        "citationIds": [
+          "advanc-onereport-2568-p21-8"
+        ]
+      },
+      {
+        "text": "รายได้จากบริการอื่นเพิ่มขึ้น 11% จากรายได้โรมมิ่งคลื่นความถี่ 700MHz กับ NT ที่สูงขึ้น",
+        "citationIds": [
+          "advanc-onereport-2568-p127-15"
+        ]
+      }
+    ]
+  },
+  "actual_results": {
+    "items": [
+      {
+        "text": "รายได้รวม 226,264 ล้านบาท, กำไรก่อนดอกเบี้ย ภาษี และค่าเสื่อมราคา (EBITDA) 123,269 ล้านบาท, และกำไรสุทธิ 47,886 ล้านบาท ในปี 2568",
+        "citationIds": [
+          "advanc-onereport-2568-p7-2"
+        ]
+      },
+      {
+        "text": "อัตราการจ่ายเงินปันผลปี 2568 อยู่ที่ร้อยละ 95 ของกำไรสุทธิ",
+        "citationIds": [
+          "advanc-onereport-2568-p153-1"
+        ]
+      },
+      {
+        "text": "สรุปจากบทวิเคราะห์ Trinity (ผลจริง 3Q26): กำไรสุทธิ 3Q26 อยู่ที่ 13,504 ล้านบาท เพิ่มขึ้น 12% YoY แต่ลดลง 1.5% QoQ โดยกำไรที่เติบโต YoY ได้รับประโยชน์จากค่าตัดจำหน่ายสินทรัพย์สิทธิการใช้ที่ลดลง ส่วนกำไรที่ลดลง QoQ เกิดจากค่าเสื่อมราคาและต้นทุนโครงข่ายที่เพิ่มขึ้นจากการลงทุน รวมถึงค่าใช้จ่ายในการบริหารที่สูงขึ้นจากการปรับปรุงระบบ IT",
+        "citationIds": [
+          "trinity-advanc-2026-11-04-p1-1"
+        ]
+      },
+      {
+        "text": "สรุปจากบทวิเคราะห์ Trinity (ผลจริง 3Q26): ธุรกิจ Mobile มีรายได้ 3Q26 ที่ 34,273 ล้านบาท เพิ่มขึ้น 4.4% YoY แต่ทรงตัว QoQ โดยมีผู้ใช้บริการรวม 47.16 ล้านเลขหมาย เพิ่มขึ้นสุทธิ 52,800 เลขหมาย QoQ จากการเน้นลูกค้าคุณภาพและมาตรการลงทะเบียนซิมที่เข้มงวดขึ้น",
+        "citationIds": [
+          "trinity-advanc-2026-11-04-p1-2"
+        ]
+      },
+      {
+        "text": "สรุปจากบทวิเคราะห์ Trinity (ผลจริง 3Q26): ธุรกิจ Fixed Broadband มีรายได้ 3Q26 ที่ 8,638 ล้านบาท เพิ่มขึ้น 5.5% YoY และ 0.8% QoQ โดยจำนวนผู้ใช้บริการเพิ่มขึ้นสุทธิ 45,500 ราย QoQ มาอยู่ที่ 5.39 ล้านราย การรวมระบบธุรกิจ AIS Fibre และ 3BB คาดว่าจะแล้วเสร็จภายในสิ้นปี 2026 ซึ่งจะช่วยเพิ่มประสิทธิภาพการขายและการบริหารต้นทุนในระยะยาว",
+        "citationIds": [
+          "trinity-advanc-2026-11-04-p1-3"
+        ]
+      }
+    ]
+  },
+  "forecast_results": {
+    "items": [
+      {
+        "text": "บทวิเคราะห์ประมาณการว่าผลประกอบการ 4Q26 จะยังคงได้รับแรงหนุนจากความต้องการบริการโทรคมนาคมที่แข็งแกร่ง และการเข้าสู่ช่วง High Season ของยอดขายโทรศัพท์มือถือ โดยเฉพาะสมาร์ทโฟนรุ่นใหม่ที่ยังมีความต้องการสูง รวมถึงรายได้ธุรกิจ Broadband ที่คาดว่าจะเติบโตต่อเนื่องจากการขยายฐานลูกค้าและการนำเสนอบริการเสริม",
+        "citationIds": [
+          "trinity-advanc-2026-11-04-p1-5"
+        ]
+      }
+    ]
+  },
+  "assumptions": {
+    "items": [
+      {
+        "text": "บทวิเคราะห์ประมาณการว่าแนวโน้มผลประกอบการ 4Q26 ยังได้รับแรงหนุนจากความต้องการบริการโทรคมนาคมที่แข็งแกร่ง และการเข้าสู่ High Season ของยอดขายโทรศัพท์มือถือ",
+        "citationIds": [
+          "trinity-advanc-2026-11-04-p1-5"
+        ]
+      },
+      {
+        "text": "ความต้องการสมาร์ทโฟนรุ่นใหม่ยังอยู่ในระดับสูง ขณะที่รายได้ธุรกิจ Broadband มีโอกาสเติบโตต่อเนื่องจากการขยายฐานลูกค้าและการนำเสนอบริการเสริม",
+        "citationIds": [
+          "trinity-advanc-2026-11-04-p1-5"
+        ]
+      },
+      {
+        "text": "การรวมระบบธุรกิจ AIS Fibre และ 3BB มีความคืบหน้าอย่างมาก และคาดว่าจะแล้วเสร็จภายในสิ้นปี 2026 ซึ่งจะช่วยเพิ่มประสิทธิภาพการขายและการบริหารต้นทุนในระยะยาว",
+        "citationIds": [
+          "trinity-advanc-2026-11-04-p1-3"
+        ]
+      },
+      {
+        "text": "กำไรสุทธิอาจทรงตัวหรืออ่อนตัวเล็กน้อย QoQ จากค่าใช้จ่ายในการปรับปรุงระบบ IT (IT Modernization) ซึ่งคาดว่าจะเพิ่มขึ้นใน 4Q26 รวมถึงค่าเสื่อมราคาจากการลงทุนโครงข่าย และต้นทุนการพัฒนาธุรกิจใหม่ โดยเฉพาะ Virtual Bank ที่ยังอยู่ในช่วงเริ่มต้น",
+        "citationIds": [
+          "trinity-advanc-2026-11-04-p1-6"
+        ]
+      }
+    ]
+  },
+  "key_risks": {
+    "items": [
+      {
+        "text": "เอ็นที ยื่นคำเสนอข้อพิพาทให้คณะอนุญาโตตุลาการมีคำชี้ขาดให้เอไอเอสชำระผลประโยชน์ตอบแทนเพิ่มเติมจากรายได้ค่าเช่าเคเบิ้ลใยแก้วและค่าเช่าวงจร เป็นเงิน 1,121.91 ล้านบาท พร้อมภาษีมูลค่าเพิ่มและดอกเบี้ย",
+        "citationIds": [
+          "advanc-onereport-2568-p162-2"
+        ]
+      },
+      {
+        "text": "ความเสี่ยงด้านความมั่นคงปลอดภัยทางไซเบอร์ อาจส่งผลกระทบต่อโครงสร้างพื้นฐานสำคัญของประเทศ ทำให้บริษัทต้องเพิ่มการป้องกันและมีค่าใช้จ่ายเพิ่มขึ้น",
+        "citationIds": [
+          "advanc-onereport-2568-p82-1"
+        ]
+      },
+      {
+        "text": "อุตสาหกรรมโทรคมนาคมมีการเปลี่ยนแปลงทางเทคโนโลยีที่รวดเร็วและมีมูลค่าการลงทุนสูง ทำให้บริษัทต้องบริหารจัดการต้นทุนการลงทุน",
+        "citationIds": [
+          "advanc-onereport-2568-p84-13"
+        ]
+      },
+      {
+        "text": "การแข่งขันในอุตสาหกรรมโทรคมนาคมมีความรุนแรง",
+        "citationIds": [
+          "advanc-onereport-2568-p84-13"
+        ]
+      }
+    ]
+  },
+  "financial_terms": {
+    "items": [
+      {
+        "text": "อัตรากำไรขั้นต้น (Gross Profit Margin) คือ อัตราส่วนกำไรขั้นต้นต่อรายได้จากการขาย แสดงถึงความสามารถในการทำกำไรจากการดำเนินงานหลักของธุรกิจ โดยปี 2568 อยู่ที่ 39.7% ซึ่งปรับตัวดีขึ้นเมื่อเทียบกับปีก่อน สอดคล้องกับการเติบโตของรายได้ที่สร้างผลกำไร",
+        "citationIds": [
+          "advanc-onereport-2568-p130-1",
+          "advanc-onereport-2568-p129-11"
+        ]
+      },
+      {
+        "text": "กำไรสุทธิ (Net Profit) คือ กำไรที่เหลือหลังจากหักค่าใช้จ่ายทั้งหมดแล้ว โดยปี 2568 อยู่ที่ 47,886 ล้านบาท เพิ่มขึ้น 37% เทียบกับปีก่อน สะท้อนผลการดำเนินงานที่แข็งแกร่ง",
+        "citationIds": [
+          "advanc-onereport-2568-p126-3",
+          "advanc-onereport-2568-p130-4"
+        ]
+      },
+      {
+        "text": "อัตรากำไรสุทธิ (Net Profit Margin) คือ อัตราส่วนกำไรสุทธิที่บริษัททำได้เทียบกับรายได้รวม โดยปี 2568 อยู่ที่ 21.2% (อัตรากำไรสุทธิปกติอยู่ที่ 20.3%) เพิ่มขึ้นจาก 16.4% ในปี 2567",
+        "citationIds": [
+          "advanc-onereport-2568-p129-15",
+          "advanc-onereport-2568-p130-4"
+        ]
+      },
+      {
+        "text": "กำไรปกติ (Normalized Profit) คือ กำไรที่ปรับปรุงรายการพิเศษออกไป เพื่อให้เห็นผลการดำเนินงานที่แท้จริง โดยปี 2568 อยู่ที่ 46,020 ล้านบาท เพิ่มขึ้น 32% เทียบกับปีก่อน",
+        "citationIds": [
+          "advanc-onereport-2568-p126-3",
+          "advanc-onereport-2568-p130-4"
+        ]
+      }
+    ]
+  }
+}

@@ -1,0 +1,337 @@
+{
+  "companyId": "bjc",
+  "ticker": "BJC",
+  "approval_status": "approved",
+  "generatedAt": "2026-12-13T10:48:12+00:00",
+  "model": "google/gemini-2.5-flash-lite (AI Gateway)",
+  "needsWriting": [],
+  "citations": {
+    "bjc-onereport-2568-p16-3": {
+      "id": "bjc-onereport-2568-p16-3",
+      "title": "แบบ 56-1 One Report 2568 ของ BJC",
+      "date": "2026-04-03",
+      "page": 16,
+      "url": "https://bjc.listedcompany.com/misc/one-report/20260403-bjc-one-report2025-th.pdf#page=16"
+    },
+    "bjc-onereport-2568-p123-9": {
+      "id": "bjc-onereport-2568-p123-9",
+      "title": "แบบ 56-1 One Report 2568 ของ BJC",
+      "date": "2026-04-03",
+      "page": 123,
+      "url": "https://bjc.listedcompany.com/misc/one-report/20260403-bjc-one-report2025-th.pdf#page=123"
+    },
+    "bjc-onereport-2568-p67-3": {
+      "id": "bjc-onereport-2568-p67-3",
+      "title": "แบบ 56-1 One Report 2568 ของ BJC",
+      "date": "2026-04-03",
+      "page": 67,
+      "url": "https://bjc.listedcompany.com/misc/one-report/20260403-bjc-one-report2025-th.pdf#page=67"
+    },
+    "bjc-onereport-2568-p67-2": {
+      "id": "bjc-onereport-2568-p67-2",
+      "title": "แบบ 56-1 One Report 2568 ของ BJC",
+      "date": "2026-04-03",
+      "page": 67,
+      "url": "https://bjc.listedcompany.com/misc/one-report/20260403-bjc-one-report2025-th.pdf#page=67"
+    },
+    "bjc-onereport-2568-p121-4": {
+      "id": "bjc-onereport-2568-p121-4",
+      "title": "แบบ 56-1 One Report 2568 ของ BJC",
+      "date": "2026-04-03",
+      "page": 121,
+      "url": "https://bjc.listedcompany.com/misc/one-report/20260403-bjc-one-report2025-th.pdf#page=121"
+    },
+    "bjc-onereport-2568-p121-6": {
+      "id": "bjc-onereport-2568-p121-6",
+      "title": "แบบ 56-1 One Report 2568 ของ BJC",
+      "date": "2026-04-03",
+      "page": 121,
+      "url": "https://bjc.listedcompany.com/misc/one-report/20260403-bjc-one-report2025-th.pdf#page=121"
+    },
+    "bjc-onereport-2568-p122-4": {
+      "id": "bjc-onereport-2568-p122-4",
+      "title": "แบบ 56-1 One Report 2568 ของ BJC",
+      "date": "2026-04-03",
+      "page": 122,
+      "url": "https://bjc.listedcompany.com/misc/one-report/20260403-bjc-one-report2025-th.pdf#page=122"
+    },
+    "bjc-onereport-2568-p122-9": {
+      "id": "bjc-onereport-2568-p122-9",
+      "title": "แบบ 56-1 One Report 2568 ของ BJC",
+      "date": "2026-04-03",
+      "page": 122,
+      "url": "https://bjc.listedcompany.com/misc/one-report/20260403-bjc-one-report2025-th.pdf#page=122"
+    },
+    "bjc-onereport-2568-p68-1": {
+      "id": "bjc-onereport-2568-p68-1",
+      "title": "แบบ 56-1 One Report 2568 ของ BJC",
+      "date": "2026-04-03",
+      "page": 68,
+      "url": "https://bjc.listedcompany.com/misc/one-report/20260403-bjc-one-report2025-th.pdf#page=68"
+    },
+    "trinity-bjc-2026-11-16-p1-5": {
+      "id": "trinity-bjc-2026-11-16-p1-5",
+      "title": "บทวิเคราะห์ Trinity: BJC ประกาศกำไร 3Q26 (16 พ.ย. 2569)",
+      "date": "2026-11-16",
+      "page": 1,
+      "url": "https://www.trinitythai.com/Upload/Research/BJCTha_1794820933_83465.pdf#page=1"
+    },
+    "trinity-bjc-2026-11-16-p1-7": {
+      "id": "trinity-bjc-2026-11-16-p1-7",
+      "title": "บทวิเคราะห์ Trinity: BJC ประกาศกำไร 3Q26 (16 พ.ย. 2569)",
+      "date": "2026-11-16",
+      "page": 1,
+      "url": "https://www.trinitythai.com/Upload/Research/BJCTha_1794820933_83465.pdf#page=1"
+    },
+    "bjc-onereport-2568-p105-5": {
+      "id": "bjc-onereport-2568-p105-5",
+      "title": "แบบ 56-1 One Report 2568 ของ BJC",
+      "date": "2026-04-03",
+      "page": 105,
+      "url": "https://bjc.listedcompany.com/misc/one-report/20260403-bjc-one-report2025-th.pdf#page=105"
+    },
+    "bjc-onereport-2568-p117-2": {
+      "id": "bjc-onereport-2568-p117-2",
+      "title": "แบบ 56-1 One Report 2568 ของ BJC",
+      "date": "2026-04-03",
+      "page": 117,
+      "url": "https://bjc.listedcompany.com/misc/one-report/20260403-bjc-one-report2025-th.pdf#page=117"
+    },
+    "bjc-onereport-2568-p107-4": {
+      "id": "bjc-onereport-2568-p107-4",
+      "title": "แบบ 56-1 One Report 2568 ของ BJC",
+      "date": "2026-04-03",
+      "page": 107,
+      "url": "https://bjc.listedcompany.com/misc/one-report/20260403-bjc-one-report2025-th.pdf#page=107"
+    },
+    "bjc-onereport-2568-p113-4": {
+      "id": "bjc-onereport-2568-p113-4",
+      "title": "แบบ 56-1 One Report 2568 ของ BJC",
+      "date": "2026-04-03",
+      "page": 113,
+      "url": "https://bjc.listedcompany.com/misc/one-report/20260403-bjc-one-report2025-th.pdf#page=113"
+    },
+    "trinity-bjc-2026-11-16-p1-4": {
+      "id": "trinity-bjc-2026-11-16-p1-4",
+      "title": "บทวิเคราะห์ Trinity: BJC ประกาศกำไร 3Q26 (16 พ.ย. 2569)",
+      "date": "2026-11-16",
+      "page": 1,
+      "url": "https://www.trinitythai.com/Upload/Research/BJCTha_1794820933_83465.pdf#page=1"
+    },
+    "trinity-bjc-2026-11-16-p1-3": {
+      "id": "trinity-bjc-2026-11-16-p1-3",
+      "title": "บทวิเคราะห์ Trinity: BJC ประกาศกำไร 3Q26 (16 พ.ย. 2569)",
+      "date": "2026-11-16",
+      "page": 1,
+      "url": "https://www.trinitythai.com/Upload/Research/BJCTha_1794820933_83465.pdf#page=1"
+    },
+    "bjc-onereport-2568-p120-3": {
+      "id": "bjc-onereport-2568-p120-3",
+      "title": "แบบ 56-1 One Report 2568 ของ BJC",
+      "date": "2026-04-03",
+      "page": 120,
+      "url": "https://bjc.listedcompany.com/misc/one-report/20260403-bjc-one-report2025-th.pdf#page=120"
+    },
+    "bjc-onereport-2568-p123-1": {
+      "id": "bjc-onereport-2568-p123-1",
+      "title": "แบบ 56-1 One Report 2568 ของ BJC",
+      "date": "2026-04-03",
+      "page": 123,
+      "url": "https://bjc.listedcompany.com/misc/one-report/20260403-bjc-one-report2025-th.pdf#page=123"
+    }
+  },
+  "reviewed_by": "ทีม PerfectFamily",
+  "reviewed_at": "2026-12-13T10:57:12+00:00",
+  "research_date": "2026-11-16",
+  "business_model": {
+    "items": [
+      {
+        "text": "บริษัทมีรายได้จาก 3 กลุ่มธุรกิจหลัก ได้แก่ ธุรกิจค้าปลีกสมัยใหม่, ธุรกิจค้าส่งและสนับสนุนการค้าปลีกแบบดั้งเดิม, และธุรกิจอื่น ๆ",
+        "citationIds": [
+          "bjc-onereport-2568-p16-3"
+        ]
+      },
+      {
+        "text": "ธุรกิจค้าปลีกสมัยใหม่มีการขยายเครือข่ายร้านค้าอย่างต่อเนื่องในปี 2568 โดยเปิดสาขาใหม่ในประเทศไทย เช่น บิ๊กซี ไฮเปอร์มาร์เก็ต, บิ๊กซี มาร์เก็ต, ฟู้ดเพลส, บิ๊กซี ฮ่องกง, บิ๊กซี มินิ, บิ๊กซีดีโป้, บิ๊กซี ฟู้ดเซอร์วิส, ร้านขายยาเพรียว, ร้านกาแฟวาวี และร้านหนังสือเอเซียบุ๊คส์",
+        "citationIds": [
+          "bjc-onereport-2568-p123-9"
+        ]
+      },
+      {
+        "text": "ธุรกิจในกลุ่มส่วนผสมในอาหารและเบเกอรี่ ประกอบด้วย กลุ่มสารให้ความคงตัวในอาหาร, กลุ่มสินค้าจุลินทรีย์และโพรไบโอติก, และกลุ่มธุรกิจเบเกอรี่",
+        "citationIds": [
+          "bjc-onereport-2568-p67-3"
+        ]
+      },
+      {
+        "text": "บริษัท บีเจซี สเปเชียลตี้ส์ จำกัด (BJCS) เป็นผู้นำด้านการจัดจำหน่ายวัตถุดิบสำหรับอุตสาหกรรมอาหาร เครื่องดื่ม เครื่องสำอาง และเคมีอุตสาหกรรม",
+        "citationIds": [
+          "bjc-onereport-2568-p67-2"
+        ]
+      }
+    ]
+  },
+  "revenue_drivers": {
+    "items": [
+      {
+        "text": "รายได้จากการขายธุรกิจบรรจุภัณฑ์แก้วในปี 2568 อยู่ที่ 11,822 ล้านบาท ลดลง 9.2% จากปีก่อน",
+        "citationIds": [
+          "bjc-onereport-2568-p121-4"
+        ]
+      },
+      {
+        "text": "รายได้จากการขายธุรกิจบรรจุภัณฑ์กระป๋องอะลูมิเนียมในปี 2568 อยู่ที่ 11,852 ล้านบาท ลดลง 3.9% จากปีก่อน เนื่องจากความต้องการในตลาดกาแฟภายในประเทศชะลอตัว",
+        "citationIds": [
+          "bjc-onereport-2568-p121-6"
+        ]
+      },
+      {
+        "text": "รายได้จากการขายกลุ่มสินค้าและบริการทางเวชภัณฑ์และเทคนิคในปี 2568 อยู่ที่ 8,706 ล้านบาท ลดลง 6.1% จากปีก่อน",
+        "citationIds": [
+          "bjc-onereport-2568-p122-4"
+        ]
+      },
+      {
+        "text": "รายได้อื่นในปี 2568 อยู่ที่ 12,275 ล้านบาท ลดลง 3.7% จากปีก่อน โดยหลักจากรายได้ค่าเช่าและรายได้บริการที่ลดลง",
+        "citationIds": [
+          "bjc-onereport-2568-p122-9"
+        ]
+      }
+    ]
+  },
+  "actual_results": {
+    "items": [
+      {
+        "text": "ปี 2568 บริษัทมีรายได้รวมตามงบการเงินรวม 166,623 ล้านบาท ลดลง 4,302 ล้านบาท หรือ 2.5% จากปีก่อน",
+        "citationIds": [
+          "bjc-onereport-2568-p120-3"
+        ]
+      },
+      {
+        "text": "กลุ่มสารให้ความคงตัวในอาหารยังคงรักษาฐานตลาดและระดับยอดขายได้ใกล้เคียงกับปีก่อน แม้จะเผชิญการแข่งขันด้านราคาจากผู้ผลิตในจีน มาเลเซีย และอินโดนีเซีย",
+        "citationIds": [
+          "bjc-onereport-2568-p67-3"
+        ]
+      },
+      {
+        "text": "กลุ่มสินค้าจุลินทรีย์และโพรไบโอติกมีอัตราการเติบโตที่โดดเด่น จากความต้องการผลิตภัณฑ์เพื่อสุขภาพและจำนวนคู่แข่งที่มีความเชี่ยวชาญเฉพาะด้านค่อนข้างจำกัด",
+        "citationIds": [
+          "bjc-onereport-2568-p67-3"
+        ]
+      },
+      {
+        "text": "กลุ่มธุรกิจเบเกอรี่มีผลประกอบการต่ำกว่าประมาณการ แต่ยังเติบโตจากปีก่อน 8% จากผลกระทบของกำลังซื้อที่ชะลอตัวและต้นทุนวัตถุดิบหลักที่สูงขึ้น",
+        "citationIds": [
+          "bjc-onereport-2568-p67-3"
+        ]
+      },
+      {
+        "text": "ธุรกิจเคมีภัณฑ์อุตสาหกรรมในเวียดนามเผชิญความท้าทายจากความผันผวนของอัตราแลกเปลี่ยนและการแข่งขันด้านราคาที่รุนแรงจากสินค้านำเข้าต้นทุนต่ำ แม้ปริมาณการจำหน่ายจะเติบโต แต่กำไรโดยรวมได้รับแรงกดดัน",
+        "citationIds": [
+          "bjc-onereport-2568-p68-1"
+        ]
+      },
+      {
+        "text": "กำไรสุทธิส่วนที่เป็นของผู้ถือหุ้นของบริษัทอยู่ที่ 2,809 ล้านบาท ลดลง 1,188 ล้านบาท หรือ 29.7% จากปีก่อน",
+        "citationIds": [
+          "bjc-onereport-2568-p123-1"
+        ]
+      }
+    ]
+  },
+  "forecast_results": {
+    "items": [
+      {
+        "text": "บทวิเคราะห์ประมาณการว่ากำไรปี 2026 จะอยู่ที่ 7,709 ล้านบาท เพิ่มขึ้น 92.2% เมื่อเทียบกับปีก่อนหน้า",
+        "citationIds": [
+          "trinity-bjc-2026-11-16-p1-5",
+          "trinity-bjc-2026-11-16-p1-7"
+        ]
+      },
+      {
+        "text": "ยอดขายปี 2026 ประมาณการไว้ที่ 161,795 ล้านบาท",
+        "citationIds": [
+          "trinity-bjc-2026-11-16-p1-7"
+        ]
+      },
+      {
+        "text": "คาดว่ากำไร 4Q26 จะฟื้นตัวได้เนื่องจากเป็นช่วง high season ที่ผู้บริโภคมักมีการจับจ่ายสูงกว่าช่วงอื่น",
+        "citationIds": [
+          "trinity-bjc-2026-11-16-p1-5"
+        ]
+      }
+    ]
+  },
+  "assumptions": {
+    "items": [
+      {
+        "text": "บทวิเคราะห์ประมาณการว่ายอดขายสาขาเดิม (SSSG) ของร้านสะดวกซื้อ (CVS) จะฟื้นตัวได้ดีขึ้นทั้งในไทยและเวียดนาม",
+        "citationIds": [
+          "trinity-bjc-2026-11-16-p1-5"
+        ]
+      },
+      {
+        "text": "บทวิเคราะห์ประมาณการว่าการรับรู้ผลประกอบการของ MMVN จะเต็มไตรมาส",
+        "citationIds": [
+          "trinity-bjc-2026-11-16-p1-5"
+        ]
+      },
+      {
+        "text": "บทวิเคราะห์ประมาณการว่ากำไรสุทธิปี 2027 จะอยู่ที่ 5,456 ล้านบาท",
+        "citationIds": [
+          "trinity-bjc-2026-11-16-p1-7"
+        ]
+      }
+    ]
+  },
+  "key_risks": {
+    "items": [
+      {
+        "text": "ความเสี่ยงจากการเปลี่ยนแปลงสภาพภูมิอากาศที่ส่งผลต่อความถี่และความรุนแรงของภัยธรรมชาติ เช่น น้ำท่วม ภัยแล้ง คลื่นความร้อน และสภาพอากาศแปรปรวน",
+        "citationIds": [
+          "bjc-onereport-2568-p105-5"
+        ]
+      },
+      {
+        "text": "ความเสี่ยงจากความไม่แน่นอนของเศรษฐกิจโลกและเศรษฐกิจไทย รวมถึงสถานการณ์ภูมิรัฐศาสตร์ และการหยุดชะงักของห่วงโซ่อุปทาน",
+        "citationIds": [
+          "bjc-onereport-2568-p117-2"
+        ]
+      },
+      {
+        "text": "ความเสี่ยงจากการดำเนินธุรกิจของคู่ค้าที่ไม่สอดคล้องกับหลักการ ESG ซึ่งอาจส่งผลกระทบต่อภาพลักษณ์ของบริษัทและโอกาสทางธุรกิจ",
+        "citationIds": [
+          "bjc-onereport-2568-p107-4"
+        ]
+      }
+    ]
+  },
+  "financial_terms": {
+    "items": [
+      {
+        "text": "อัตรากำไรขั้นต้น (Gross Profit Margin) คือ อัตราส่วนของกำไรขั้นต้นต่อรายได้จากการขาย แสดงถึงความสามารถในการทำกำไรของบริษัทจากการขายสินค้าหรือบริการ",
+        "citationIds": [
+          "trinity-bjc-2026-11-16-p1-4"
+        ]
+      },
+      {
+        "text": "SG&A/Sales คือ ค่าใช้จ่ายในการขายและบริหารต่อยอดขาย แสดงถึงประสิทธิภาพในการควบคุมค่าใช้จ่ายในการดำเนินงานของบริษัท",
+        "citationIds": [
+          "trinity-bjc-2026-11-16-p1-4"
+        ]
+      },
+      {
+        "text": "SSSG (Same-Store Sales Growth) คือ การเติบโตของยอดขายจากสาขาเดิม แสดงถึงการเติบโตของยอดขายของธุรกิจค้าปลีก",
+        "citationIds": [
+          "trinity-bjc-2026-11-16-p1-3"
+        ]
+      },
+      {
+        "text": "EPS (Earnings Per Share) คือ กำไรต่อหุ้น แสดงถึงความสามารถในการทำกำไรของบริษัทต่อหุ้นสามัญแต่ละหุ้น",
+        "citationIds": [
+          "trinity-bjc-2026-11-16-p1-7"
+        ]
+      }
+    ]
+  }
+}
