@@ -41,105 +41,91 @@ function optionLabel(key, value) {
   return o ? o[1].split(" · ")[0] : "";
 }
 
-// ---------- #/onboarding: ทีละข้อ ข้ามได้ทุกข้อ ----------
-function onboardingPage() {
+// ---------- Welcome (ผู้ใช้ครั้งแรก, #/onboarding เมื่อกลับมาแก้): 2 คำถาม ทีละหน้าจอ ข้ามได้ ----------
+// เลือกแล้วไปข้อถัดไปทันที ไม่มีปุ่มยืนยัน คำตอบแค่ปรับลำดับและระดับการนำเสนอ ข้อมูลทุกอย่างยังเปิดดูได้เหมือนเดิม
+const STAGES = {
+  new: { label: "ยังไม่ค่อยรู้เรื่องหุ้น", note: "ยังไม่เคยลงทุน หรือยังไม่คุ้นคำอย่างกำไรสุทธิและ P/E", experience: "none", level: "beginner" },
+  some: { label: "พอรู้พื้นฐาน", note: "เข้าใจกำไร งบการเงิน และ P/E คร่าว ๆ", experience: "fund", level: "basics" },
+  follow: { label: "อ่านงบและบทวิเคราะห์เองได้", note: "เคยลงทุนหุ้นเอง เทียบผลจริงกับประมาณการได้", experience: "stock", level: "basics" },
+};
+const GOAL_CHOICES = [
+  ["understand", "เข้าใจบริษัทจากแบรนด์ที่ใช้ทุกวัน"], ["start", "วางแผนเริ่มลงทุนด้วยเงินน้อย"],
+  ["research", "ฝึกอ่านบทวิเคราะห์แบบนักวิเคราะห์"], ["follow", "ติดตามหุ้นที่สนใจ"],
+];
+function profileStage(p) {
+  const q = p || readProfile();
+  return ({ none: "new", fund: "some", stock: "follow" })[q.experience] || "new";
+}
+function welcomeNeeded() { return !readProfile().done; }
+
+function welcomeScreen(onDone, editing) {
   const draft = readProfile();
   let step = 0;
-  const finish = () => { draft.done = true; saveProfile(draft); location.hash = "#/onboarding/done"; };
+  document.body.dataset.welcome = "1";
+  const leave = () => { delete document.body.dataset.welcome; onDone(); };
+  const finish = () => { draft.done = true; saveProfile(draft); leave(); };
+  const skip = () => { const q = readProfile(); q.done = true; saveProfile(q); leave(); };
   const render = () => {
-    const q = ONBOARD_QUESTIONS[step];
-    const chosen = () => q.multi ? (draft[q.key] || []) : draft[q.key];
+    const first = step === 0;
+    const current = first ? profileStage(draft.experience ? draft : {}) : (draft.goals || [])[0];
+    const options = first
+      ? Object.entries(STAGES).map(([value, o]) => [value, o.label, o.note])
+      : GOAL_CHOICES.map(([value, label]) => [value, label, ""]);
     const pick = value => {
-      if (q.multi) {
-        const set = new Set(draft[q.key] || []);
-        set.has(value) ? set.delete(value) : set.add(value);
-        draft[q.key] = [...set];
-      } else draft[q.key] = value;
-      render();
-      const again = view.querySelector(`.choice[data-value="${value}"]`); if (again) again.focus();
+      if (first) { const st = STAGES[value]; draft.experience = st.experience; draft.level = st.level; step = 1; render(); }
+      else { draft.goals = [value]; finish(); }
     };
-    const next = () => { if (step < ONBOARD_QUESTIONS.length - 1) { step += 1; render(); } else finish(); };
-    page("ปรับหุ้นใกล้ตัวให้เหมาะกับคุณ", `ข้อ ${step + 1} จาก ${ONBOARD_QUESTIONS.length} · ไม่ต้องตอบก็ได้ กดข้ามได้ทุกข้อ`,
-      el("div", { class: "panel" },
-        el("fieldset", { class: "onboard" }, el("legend", {}, q.title),
-          q.options.map(([value, label]) => {
-            const on = q.multi ? chosen().includes(value) : chosen() === value;
-            return el("button", { type: "button", class: on ? "choice on" : "choice", "aria-pressed": on ? "true" : "false", "data-value": value,
-              onclick: () => pick(value) }, on ? `✓ ${label}` : label);
-          })),
-        el("div", { class: "actions" },
-          step > 0 ? el("button", { type: "button", class: "secondary", onclick: () => { step -= 1; render(); } }, "← ย้อนกลับ") : null,
-          el("button", { type: "button", onclick: next }, step < ONBOARD_QUESTIONS.length - 1 ? "ถัดไป →" : "เสร็จแล้ว →"),
-          el("button", { type: "button", class: "link", onclick: () => { delete draft[q.key]; next(); } }, "ข้ามข้อนี้"),
-          el("button", { type: "button", class: "link", onclick: finish }, "ข้ามทั้งหมด"))),
-      el("p", { class: "note" }, "คำตอบเก็บไว้ในเบราว์เซอร์นี้เท่านั้น ไม่ส่งขึ้นเซิร์ฟเวอร์และไม่นับเป็นสถิติ ใช้แค่เลือกเนื้อหาและวิธีอธิบายให้ ข้อเท็จจริงและที่มาเหมือนกันทุกคน แก้หรือลบได้ที่พื้นที่ของฉัน"));
+    view.className = "welcome";
+    view.replaceChildren(
+      el("aside", { class: "wl-side", "aria-hidden": "true" },
+        el("span", { class: "wl-tri" }),
+        el("p", {}, "หุ้นอยู่ใกล้กว่าที่คิด"),
+        el("div", { class: "wl-logos" }, ["cpall", "advanc", "bjc", "osp", "mint"].map(id => logoPlate(id, "", "wl"))),
+        el("small", {}, "7-Eleven · AIS · Big C · M-150 · Swensen's")),
+      el("p", { class: "wl-step" }, el("i", { class: first ? "on" : "on" }), el("i", { class: first ? "" : "on" }), `${step + 1} จาก 2`),
+      el("h1", { tabindex: "-1" }, first ? "คุณรู้จักการลงทุนในหุ้นแค่ไหน" : "วันนี้อยากได้อะไรจากหุ้นใกล้ตัว"),
+      el("p", { class: "wl-lead" }, first ? "เลือกข้อที่ใกล้ที่สุด เราจะเรียงเนื้อหาและเลือกคำอธิบายให้พอดีกับคุณ ข้อมูลทุกอย่างยังเปิดดูได้เหมือนเดิม" : "เลือกหนึ่งข้อ เราจะเสนอขั้นต่อไปที่ตรงกับเป้าหมายนี้"),
+      el("div", { class: "wl-options", role: "group", "aria-label": first ? "ระดับความรู้" : "เป้าหมาย" },
+        options.map(([value, label, note]) => {
+          const on = (editing || step === 1 || draft.experience) && (first ? (draft.experience && value === current) : value === current);
+          return el("button", { type: "button", class: "wl-opt" + (on ? " on" : ""), "aria-pressed": on ? "true" : "false", onclick: () => pick(value) },
+            el("span", { class: "wl-t" }, el("strong", {}, label), note ? el("span", {}, note) : null), svgIcon("arrow"));
+        })),
+      el("div", { class: "wl-foot" },
+        step > 0 ? el("button", { type: "button", class: "link", onclick: () => { step = 0; render(); } }, "ย้อนกลับ") : null,
+        el("button", { type: "button", class: "link", onclick: skip }, editing ? "ยกเลิก" : "ข้ามไปเลือกแบรนด์"),
+        el("span", { class: "note" }, "คำตอบเก็บในเบราว์เซอร์นี้เท่านั้น เปลี่ยนได้ที่พื้นที่ของฉัน")));
+    // focus the heading, not an option: a ring on the first option would look like it is already chosen
+    const h = view.querySelector("h1"); if (h) h.focus({ preventScroll: true });
+    window.scrollTo(0, 0);
   };
   render();
 }
+function onboardingPage() {
+  welcomeScreen(() => { location.hash = "#/"; }, true);
+}
 
-// ---------- คำแนะนำเส้นทางจากคำตอบ (ไม่ใช่คำแนะนำการลงทุน) ----------
-function profileRecommendations(p) {
-  const recs = [];
-  const add = (href, label, why) => { if (!recs.some(r => r[0] === href)) recs.push([href, label, why]); };
-  const goals = p.goals || [];
-  if ((p.level || "beginner") === "beginner") {
-    add("#/card/cpall", "อ่านการ์ด CPALL แบบมือใหม่", "เริ่มจากบริษัททำธุรกิจอะไร รายได้มาจากไหน มีคำอธิบายง่าย ๆ ทุกหัวข้อ");
-    add("#/learn/actual-vs-forecast", "บทเรียน: ผลจริงกับประมาณการ", "เข้าใจความต่างระหว่างสิ่งที่เกิดแล้วกับสิ่งที่คาดการณ์");
-  } else {
-    add("#/practice/cpall-2026-forecast", "ฝึกคิด: ผลจริงกับประมาณการ", "ลองวิเคราะห์เองแล้วเทียบกับเหตุผลของนักวิเคราะห์");
-    add("#/evolution", "บทวิเคราะห์เปลี่ยนไปอย่างไร", "เทียบสมมติฐานฉบับ พ.ค. กับ พ.ย. 2569");
-  }
-  if (goals.includes("research")) add("#/practice", "ฝึกคิด 3 โจทย์", "ฝึกอ่านบทวิเคราะห์จากข้อมูลจริง");
-  if (goals.includes("understand")) add("#/", "ค้นหุ้นจากแบรนด์ที่ใช้", "พิมพ์ชื่อแบรนด์แล้วดูว่าเป็นของบริษัทไหน");
-  if (goals.includes("follow")) add("#/workspace", "พื้นที่ของฉัน", "ติดตามหุ้นและเก็บบันทึกไว้ทบทวน");
-  if (p.account === "none") add("#/start", "ขั้นตอนเปิดบัญชี", "ดูว่าต้องเตรียมอะไรก่อน ไปเว็บทางการของ Trinity");
-  if (goals.includes("start") || p.experience === "none") add("#/budget", "Budget Explorer", "ลองคำนวณว่างบเท่านี้ซื้อได้กี่หุ้น เสียค่าธรรมเนียมเท่าไร");
-  if (p.account === "trinity" || p.account === "both") add("#/services", "บริการของ Trinity ที่ใช้ต่อได้", "ช่องทางติดต่อและบริการสำหรับลูกค้า");
-  return recs.slice(0, 4);
+// ---------- ขั้นต่อไปที่แนะนำ: หนึ่งเดียว เลือกจากสิ่งที่ทำค้างไว้ เป้าหมาย และระดับ ----------
+// Knowledge level sets how complex things are; the GOAL picks the next action.
+function recommendedStep() {
+  const p = readProfile(), stage = profileStage(p), goal = (p.goals || [])[0];
+  const cont = typeof continueStep !== "undefined" ? continueStep() : null;
+  if (cont) return { k: "ทำต่อจากครั้งก่อน", t: cont.t, why: "", href: cont.href, label: "ไปต่อ", co: cont.co };
+  const mine = (typeof readWatch !== "undefined" && readWatch()[0]) || (typeof lastCompany !== "undefined" && lastCompany()) || "cpall";
+  const brand = typeof companyOf !== "undefined" ? companyOf(mine).brand : "CPALL";
+  if (goal === "start") return { k: "ตรงกับเป้าหมายของคุณ", t: "ลองคำนวณว่างบของคุณซื้อหุ้นได้กี่หุ้น", why: "ใส่ราคาเอง เห็นค่าธรรมเนียมตามที่ Trinity ประกาศ", href: "#/budget", label: "คำนวณงบ", icon: "฿" };
+  if (goal === "research") return stage === "new"
+    ? { k: "ตรงกับเป้าหมายของคุณ", t: "ฝึกคิดแบบนักวิเคราะห์ ราว 3 นาที", why: "ยอดขายโต 5.5% แต่กำไรโต 20.2% เพราะอะไร", href: "#/practice/cpall-1q26-profit", label: "เริ่มโจทย์", co: "cpall" }
+    : { k: "ตรงกับเป้าหมายของคุณ", t: "เทียบผลจริงกับประมาณการของนักวิเคราะห์", why: "ตอบด้วยความคิดของคุณ แล้วเทียบกับเหตุผลของ Trinity", href: "#/practice/cpall-2026-forecast", label: "เริ่มโจทย์", co: "cpall" };
+  if (goal === "follow" || stage === "follow") return { k: "ตรงกับเป้าหมายของคุณ", t: `มุมมองนักวิเคราะห์และข่าวล่าสุดของ ${brand}`, why: "บทวิเคราะห์ Trinity วันที่ล่าสุด พร้อมเลขหน้าให้เปิดตรวจ", href: `#/card/${mine}/view`, label: "ดูมุมมอง", co: mine };
+  // goal "understand": stay in brand discovery
+  return { k: "ตรงกับเป้าหมายของคุณ", t: `เริ่มจาก ${brand} ดูว่าบริษัทหาเงินจากอะไร`, why: "อ่านสั้น ๆ ด้วยภาษาง่าย ทุกตัวเลขมีเลขหน้า", href: `#/card/${mine}`, label: `เปิด ${brand}`, co: mine };
 }
 
 function profileSummary(p) {
-  const parts = [
-    p.experience && optionLabel("experience", p.experience),
-    p.account && `บัญชี: ${optionLabel("account", p.account)}`,
-    `คำอธิบาย: ${LEVELS[p.level || "beginner"]}${p.level ? "" : " (ค่าเริ่มต้น)"}`,
-    (p.goals || []).length ? `เป้าหมาย: ${p.goals.map(g => optionLabel("goals", g)).join(", ")}` : null,
-  ].filter(Boolean);
-  return parts.join(" · ");
-}
-
-function recList(p) {
-  return el("div", { class: "recs" }, profileRecommendations(p).map(([href, label, why]) =>
-    el("a", { class: "panel pick", href }, el("strong", {}, label), el("span", { class: "note" }, why))));
-}
-
-function onboardingDone() {
-  const p = readProfile();
-  page("แนะนำเส้นทางสำหรับคุณ", profileSummary(p),
-    recList(p),
-    el("p", { class: "note" }, "เส้นทางนี้เลือกจากคำตอบของคุณเพื่อการเรียนรู้เท่านั้น ไม่ใช่คำแนะนำการลงทุน"),
-    el("div", { class: "actions" },
-      el("a", { class: "button", href: "#/" }, "ไปหน้าแรก →"),
-      el("a", { class: "button secondary", href: "#/onboarding" }, "แก้คำตอบ")));
-}
-
-// ---------- กล่องบนหน้าแรก: ชวนตอบ หรือแสดงเส้นทางที่แนะนำ ----------
-function profileHome() {
-  const p = readProfile();
-  if (!p.done) {
-    return el("div", { class: "panel onboard-invite" },
-      el("h2", { style: "margin-top:0" }, "ให้หุ้นใกล้ตัวแนะนำเส้นทางให้ไหม"),
-      el("p", {}, "ตอบ 4 ข้อสั้น ๆ ประมาณ 30 วินาที เพื่อเลือกระดับคำอธิบายและสิ่งที่ควรเริ่มก่อน ข้ามได้ทุกข้อ"),
-      el("div", { class: "actions" },
-        el("a", { class: "button", href: "#/onboarding" }, "เริ่มตอบ 4 ข้อ →"),
-        el("button", { type: "button", class: "link", onclick: e => {
-          const q = readProfile(); q.done = true; saveProfile(q); e.target.closest(".onboard-invite").remove();
-        } }, "ไม่ตอนนี้")));
-  }
-  return el("div", { class: "panel" },
-    el("h2", { style: "margin-top:0" }, "แนะนำสำหรับคุณ"),
-    el("p", { class: "note" }, profileSummary(p), " · ", el("a", { href: "#/onboarding" }, "แก้คำตอบ")),
-    recList(p));
+  const st = STAGES[profileStage(p)], goal = (p.goals || [])[0];
+  const g = GOAL_CHOICES.find(x => x[0] === goal);
+  return [st.label, g && g[1], `คำอธิบาย: ${LEVELS[p.level || "beginner"]}`].filter(Boolean).join(" · ");
 }
 
 // ---------- ปุ่มสลับระดับคำอธิบาย ----------
@@ -155,6 +141,8 @@ function levelSwitch() {
           if (value === explainLevel()) return;
           setLevel(value); paint();
           document.querySelectorAll("[data-guide]").forEach(node => node.replaceChildren(...guideContent(node.dataset.guide, node.dataset.term)));
+          // on a company page the level only decides whether the report's own wording is shown open
+          document.querySelectorAll("details[data-orig]").forEach(d => { d.open = value === "basics"; });
           const again = box.querySelector(`[data-level="${value}"]`); if (again) again.focus({ preventScroll: true });
         } }, label)));
   };
