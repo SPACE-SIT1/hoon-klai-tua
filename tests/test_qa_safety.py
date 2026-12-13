@@ -18,12 +18,13 @@ class QaSafetyTest(unittest.TestCase):
         self.addCleanup(patcher.stop)
 
     def test_target_price_and_rating_questions_skip_the_model(self):
+        # since 13 Dec 2569 these get Trinity's own view from poc/data/analyst_view.json (tests/test_analyst_view.py)
         for question in ("Trinity ให้ราคาเป้าหมาย CPALL เท่าไร", "นักวิเคราะห์แนะนำซื้อหรือขาย",
                          "what is the target price", "บทวิเคราะห์ให้ Buy หรือ Hold"):
             with self.subTest(question=question):
                 calls = []
                 result = ask(question, lambda q, e: calls.append(q))
-                self.assertEqual(result["status"], "refused")
+                self.assertEqual(result["status"], "answered")
                 self.assertEqual(calls, [])
 
     def test_refused_questions_skip_the_embedding_call(self):

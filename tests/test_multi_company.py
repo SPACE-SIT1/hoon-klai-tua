@@ -82,15 +82,17 @@ def ask(company, question):
 
 
 class AnalystViewPerCompanyTest(unittest.TestCase):
-    def test_bjc_target_price_is_refused_in_ask(self):
+    def test_bjc_target_price_from_its_report(self):
         body = ask("bjc", "ราคาเป้าหมายของ BJC เท่าไร")
-        self.assertEqual(body["status"], "refused")
-        self.assertIn("#/card/bjc", [n["url"] for n in body["next"]])
+        self.assertEqual(body["status"], "answered")
+        self.assertIn("22.00 บาท", body["message"])
+        self.assertEqual(body["citations"][0]["id"], "trinity-bjc-2026-11-16-view")
 
-    def test_advanc_target_price_is_refused_in_ask(self):
+    def test_advanc_has_no_rating_so_no_target_is_invented(self):
         body = ask("advanc", "ราคาเป้าหมายของ ADVANC เท่าไร")
-        self.assertEqual(body["status"], "refused")
-        self.assertIn("#/card/advanc", [n["url"] for n in body["next"]])
+        self.assertEqual(body["status"], "answered")
+        self.assertIn("NA", body["message"])
+        self.assertNotIn("ราคาเป้าหมาย 405", body["message"])
 
     def test_refusal_links_to_that_companys_card(self):
         body = ask("osp", "ควรซื้อหุ้น OSP ไหม")
