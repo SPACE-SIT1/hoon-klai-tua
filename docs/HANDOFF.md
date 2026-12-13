@@ -1,6 +1,6 @@
 # ส่งต่องานโครงการหุ้นใกล้ตัว
 
-**อัปเดตล่าสุด 14 ธันวาคม 2569** — ไฟล์นี้บอกสถานะปัจจุบันเท่านั้น ประวัติและผลทดลองเก่าอยู่ใน [archive/](archive/) ถ้าไฟล์ไหนขัดกัน ให้ถือไฟล์นี้และโค้ดบน `main` เป็นหลัก
+**อัปเดตล่าสุด 14 ธันวาคม 2569 (หลัง PR #43)** — ไฟล์นี้บอกสถานะปัจจุบันเท่านั้น ประวัติและผลทดลองเก่าอยู่ใน [archive/](archive/) ถ้าไฟล์ไหนขัดกัน ให้ถือไฟล์นี้และโค้ดบน `main` เป็นหลัก
 
 **เว็บจริง:** https://hoon-klai-tua.vercel.app (merge เข้า `main` = ขึ้นเว็บจริง กรรมการตรวจจากเว็บนี้)
 
@@ -10,24 +10,26 @@
 | --- | --- | --- |
 | 5 บริษัท | CPALL (7-Eleven), ADVANC (AIS), BJC (Big C), OSP (M-150), MINT (Swensen's) การ์ดอนุมัติโดยทีม PerfectFamily ฝึกคิด/Evolution/ข่าวล่าสุดยังเฉพาะ CPALL | `poc/companies.py`, `poc/data/cards/` |
 | เส้นทางผู้ใช้ | Welcome 2 คำถาม (ข้ามได้) → ค้นแบรนด์ → การ์ดบริษัท → ถาม AI / ฝึกคิด / บทเรียน / งบซื้อหุ้น / เปิดบัญชี Trinity ระดับความรู้กำหนดความซับซ้อน เป้าหมายกำหนดขั้นต่อไป ข้อมูลทุกส่วนยังเปิดดูได้ | `poc/web/app.js`, `poc/web/profile.js`, `poc/web/ui/home.js` |
-| ถาม AI (RAG) | ค้นผสม BM25 + embedding จากฐานความรู้ JSON ตอบพร้อมเลขหน้า ตรวจรหัสอ้างอิง กันคำแนะนำส่วนบุคคล (ควรซื้อไหม ฯลฯ) | `poc/qa.py`, `poc/retrieve.py`, `poc/gemini.py` |
-| มุมมองนักวิเคราะห์ Trinity | คำแนะนำ/ราคาเป้าหมายแสดงบนการ์ดและ **AI, LINE, MCP ตอบได้** จากไฟล์เดียว พร้อมวันที่ หน้า คำเตือน (SiT อนุมัติ 13 ธ.ค.) | `poc/data/analyst_view.json` |
+| ถาม AI (RAG) | ค้นผสม BM25 + embedding จากฐานความรู้ JSON ตอบพร้อมเลขหน้า ตรวจรหัสอ้างอิง ตัดชื่อบริษัท/แบรนด์ออกจากคำค้นและให้น้ำหนักไฮไลต์ (#40) เติมปีไทยให้ช่วงเวลาแบบ 3Q/26 ก่อนส่งให้ AI (#43) | `poc/qa.py`, `poc/retrieve.py`, `poc/gemini.py` |
+| มุมมองนักวิเคราะห์ Trinity | คำแนะนำ/ราคาเป้าหมาย + เหตุผลและความเสี่ยงที่ยกจากบทวิเคราะห์ (#42) แสดงบนการ์ดและ **AI, LINE, MCP ตอบได้** ครบ 5 บริษัท จากไฟล์เดียว พร้อมวันที่ หน้า ลิงก์ PDF และคำเตือน (SiT อนุมัติ 13 ธ.ค.) | `poc/data/analyst_view.json` |
+| คำถาม "ฉันควรซื้อไหม" | ปฏิเสธพร้อมเหตุผล แล้วแสดงมุมมอง Trinity ให้ใช้ตัดสินใจเอง (#41) | `poc/qa.py` (`refusal`, `PERSONAL_ADVICE`) |
+| เพิ่มเอกสาร | คำสั่งเดียว `python3 -m poc.add_doc` ดึง PDF → สร้างชิ้น → embed → รายงานคุณภาพ (#43) ตัวอย่างแรก: OSP Opportunity Day 3Q26 (66 ชิ้น) | `poc/add_doc.py`, [ADD_DOC.md](ADD_DOC.md) |
 | ข้อความภาษาง่าย | ร่างโดย AI ติดป้าย "รอทีมตรวจ" จนกว่าทีมรับรอง | `poc/data/card_plain.json` |
 | ข่าวแจ้งตลาดฯ | ดึงจากเว็บ CP ALL อัตโนมัติ ทุก 6 ชั่วโมง | `poc/news.py` |
-| ช่องทางอื่น | LINE OA (webhook + Rich Menu), MCP endpoint `/api/mcp` | `poc/line.py`, `poc/mcp_server.py` |
+| ช่องทางอื่น | LINE OA (webhook + Rich Menu 6 ปุ่ม SiT สร้างแล้ว 14 ธ.ค.), MCP endpoint `/api/mcp` | `poc/line.py`, `poc/mcp_server.py` |
 | ใช้ผ่าน Gateway | Ask AI ใช้ Vercel AI Gateway (embedding + คำตอบ) มี fallback และจำกัดอัตราต่อเครือข่ายและต่อ session | `poc/gemini.py`, `poc/ratelimit.py` |
 | บันทึกการใช้งาน | Supabase ตาราง `events` ไม่เก็บข้อความคำถามหรือ IP หน้า `#/stats` | `poc/events.py`, `docs/supabase.sql` |
 | ตัวอย่างกดได้ | หน้า `#/demo/*` ข้อมูลสมมติ ติดป้าย "ตัวอย่าง" ชัด | `poc/web/demo.js` |
 
-ทดสอบ: `python3 -B -m unittest discover -s tests -t .` (244 ข้อ ณ 14 ธ.ค.) และ GitHub Actions `tests.yml` รันทุก PR ผลวัดคำตอบ AI อยู่ใน [RAG_EVAL.md](RAG_EVAL.md)
+ทดสอบ: `python3 -B -m unittest discover -s tests -t .` (272 ข้อ ณ 14 ธ.ค.) และ GitHub Actions `tests.yml` รันทุก PR ผลวัดคำตอบ AI อยู่ใน [RAG_EVAL.md](RAG_EVAL.md)
 
 ## กติกาที่ใช้อยู่
 
 - ทำงานบน branch → push → ตรวจบน Vercel Preview → merge เข้า `main` เมื่อ SiT ยืนยันเท่านั้น
 - คีย์ทุกตัวอยู่ใน Vercel Environment Variables หรือ Terminal เท่านั้น ห้าม commit ห้ามส่งในแชต
-- คำถามขอคำแนะนำส่วนบุคคลถูกปฏิเสธ มุมมองนักวิเคราะห์ตอบได้เมื่อมีวันที่ หน้า และคำเตือน
+- คำถามขอคำแนะนำส่วนบุคคลถูกปฏิเสธพร้อมเหตุผล แล้วแสดงมุมมอง Trinity มุมมองนักวิเคราะห์ตอบได้เมื่อมีวันที่ หน้า และคำเตือน
 - ข้อมูลที่ผู้ใช้พิมพ์ (คำตอบฝึกคิด โปรไฟล์) อยู่ในเบราว์เซอร์เท่านั้น ไม่ส่งขึ้นเซิร์ฟเวอร์
-- เพิ่มความรู้: แก้ `poc/data/*.json` → `python3 -m poc.build_kb` → `python3 -m poc.embed` (ต้องมีคีย์)
+- เพิ่มเอกสาร PDF: `python3 -m poc.add_doc` ตาม [ADD_DOC.md](ADD_DOC.md) · เพิ่มข้อความยกคำต่อคำ: แก้ `poc/data/*.json` → `python3 -m poc.build_kb` → `python3 -m poc.embed` (ต้องมีคีย์)
 - เปลี่ยนมุมมองนักวิเคราะห์: แก้ `poc/data/analyst_view.json` ไฟล์เดียว
 
 ## งานค้างและข้อจำกัด
@@ -41,8 +43,10 @@
 - ลิขสิทธิ์โลโก้แบรนด์และสิทธิ์ใช้บทวิเคราะห์ Trinity กับผู้จัด
 
 **ยังไม่ได้ทำ / ยังไม่ได้วัด**
+- รันชุดวัดผลบนเว็บจริงรอบเดียว (41 ข้อ CPALL + 13 ข้อบริษัทอื่นใน `poc/evaluate.py`) และทดสอบ B2 บนเว็บจริง วางแผนไว้ 14 ธ.ค. ~07:15 หลังโควตารีเซ็ต ผลจะบันทึกใน [RAG_EVAL.md](RAG_EVAL.md)
 - ทดสอบกับผู้ใช้จริง (ชุดทดสอบร่างไว้แล้ว) ยังไม่มีผลว่าผู้ใช้เข้าใจดีขึ้น
 - UAT Backlog ด้านฟังก์ชันและเทคนิค (P0–P3, UAT-01 Policy Review) พักไว้
+- B4 เช็กลิสต์ตัวเลข: **ตัดออก** (SiT 14 ธ.ค.) ไม่ต้องทำ
 - คำถามบางข้อได้ `insufficient_evidence` ทั้งที่มีข้อมูล แก้ด้วยการเพิ่มข้อความยกคำต่อคำใน `company_highlights*.json` (B2, 14 ธ.ค.: ค้นคำตัดชื่อบริษัท/แบรนด์หลัก, ไฮไลต์ได้น้ำหนัก x1.5, "ปีที่แล้ว" = 2568; ชุดคำถาม 13 ข้อของ 4 บริษัทอยู่ใน `poc/evaluate.py` `MULTI_CASES` และเทสต์ `test_other_companies_find_their_source_near_the_top`)
 - โควตาถาม AI 120 ครั้ง/วัน/เครือข่าย ใช้ร่วม Preview กับ Production
 
@@ -55,5 +59,7 @@
 | [PROJECT_CONTEXT.md](PROJECT_CONTEXT.md), [JUDGES_FEEDBACK.md](JUDGES_FEEDBACK.md) | ที่มาโครงการ และสิ่งที่กรรมการต้องการ |
 | [RAG_EVAL.md](RAG_EVAL.md) | ผลวัดคำตอบ AI |
 | [UAT03_EVIDENCE_LEDGER.md](UAT03_EVIDENCE_LEDGER.md) | รายการหลักฐานต่อข้อมูลในการ์ด |
-| [superpowers/plans/](superpowers/plans/) | แผนและดีไซน์ที่ใช้งานอยู่ (วันที่ในชื่อไฟล์) |
+| [ADD_DOC.md](ADD_DOC.md) | วิธีเพิ่มเอกสาร PDF ด้วย `poc.add_doc` |
+| [supabase.sql](supabase.sql) | ตาราง events และโควตาใน Supabase |
+| [superpowers/plans/2026-12-13-backend-frontend-plan.md](superpowers/plans/2026-12-13-backend-frontend-plan.md) | แผนงาน B1–B7 พร้อมสถานะล่าสุด (แผนอื่นที่ทำเสร็จแล้วอยู่ใน [archive/plans/](archive/plans/)) |
 | [archive/](archive/) | ประวัติ ไม่ใช่ระบบปัจจุบัน |

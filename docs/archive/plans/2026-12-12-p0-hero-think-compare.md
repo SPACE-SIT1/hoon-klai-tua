@@ -8,7 +8,7 @@
 
 **Tech Stack:** Python 3 WSGI (`app.py`), HTML/JS ธรรมดา (`poc/web/app.js`), `unittest`, Supabase (events), Vercel Preview
 
-**Spec:** `docs/superpowers/plans/2026-12-12-p0-p3-design.md` (อนุมัติโดย SiT 12 ธ.ค. 2569 — ข้อ 4.1 ทำจริงเฉพาะ Hero, ข้อ 5.3 โจทย์แรกตามร่าง, ข้อ 6 ไม่แสดงราคาเป้าหมาย/คำแนะนำ)
+**Spec:** `docs/archive/plans/2026-12-12-p0-p3-design.md` (อนุมัติโดย SiT 12 ธ.ค. 2569 — ข้อ 4.1 ทำจริงเฉพาะ Hero, ข้อ 5.3 โจทย์แรกตามร่าง, ข้อ 6 ไม่แสดงราคาเป้าหมาย/คำแนะนำ)
 
 ## Global Constraints
 
