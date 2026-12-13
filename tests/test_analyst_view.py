@@ -20,6 +20,22 @@ def ask(question, history=None):
                   embedder=NO_VECTOR)
 
 
+class AnalystReasonsTest(unittest.TestCase):
+    """Real knowledge bases (no fixture): the reasons come from each report's page-1 records (14 Dec 2569)."""
+
+    def test_reasons_are_quoted_from_the_same_report_page(self):
+        for company in ("cpall", "advanc", "bjc", "osp", "mint"):
+            with self.subTest(company=company):
+                view = qa.analyst_view(company)
+                self.assertTrue(view["reasons"])
+                doc = view["id"].removesuffix("-view")
+                for reason in view["reasons"]:
+                    self.assertTrue(reason["id"].startswith(doc + "-p1-"), reason["id"])
+                body = qa.analyst_answer(company)
+                self.assertIn(view["reasons"][0]["text"], body["message"])
+                self.assertIsNone(qa.TARGET_PRICE.search(" ".join(r["text"] for r in view["reasons"])))
+
+
 class AnalystViewTest(unittest.TestCase):
     def setUp(self):
         patcher = patch.object(qa, "EVIDENCE_FILE", FIXTURE_KB)

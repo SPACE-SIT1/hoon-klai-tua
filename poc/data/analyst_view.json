@@ -1,5 +1,5 @@
 {
-  "note": "มุมมองนักวิเคราะห์ Trinity ถอดจากหน้า 1 (CPALL 13 ธ.ค., ADVANC/BJC/OSP/MINT 13 ธ.ค.) ของบทวิเคราะห์โดย Claude (13 ธ.ค. 2569) SiT อนุมัติให้แสดงบนการ์ดและให้ AI ตอบ ทีมควรเทียบกับ PDF อีกครั้ง เมื่อมีบทวิเคราะห์ฉบับใหม่ให้แก้ไฟล์นี้ไฟล์เดียว",
+  "note": "มุมมองนักวิเคราะห์ Trinity ถอดจากหน้า 1 (CPALL 13 ธ.ค., ADVANC/BJC/OSP/MINT 13 ธ.ค.) ของบทวิเคราะห์โดย Claude (13 ธ.ค. 2569) SiT อนุมัติให้แสดงบนการ์ดและให้ AI ตอบ ทีมควรเทียบกับ PDF อีกครั้ง เมื่อมีบทวิเคราะห์ฉบับใหม่ให้แก้ไฟล์นี้ไฟล์เดียว reasonIds: ชิ้นข้อความหน้า 1 ของบทวิเคราะห์ฉบับเดียวกันในคลังความรู้ (เหตุผลและความเสี่ยง) แสดงคำต่อคำ (SiT 14 ธ.ค. 2569)",
   "cpall": {
     "id": "trinity-cpall-2026-11-17-view",
     "title": "บทวิเคราะห์ Trinity: CPALL ประกาศกำไร 3Q26 (17 พ.ย. 2569)",
@@ -13,7 +13,12 @@
     "method": "DCF",
     "upside": "+27%",
     "closeAtReport": "49.80",
-    "consensus": "62"
+    "consensus": "62",
+    "reasonIds": [
+      "trinity-cpall-2026-11-17-p1-2",
+      "trinity-cpall-2026-11-17-p1-6",
+      "trinity-cpall-2026-11-17-p1-7"
+    ]
   },
   "advanc": {
     "id": "trinity-advanc-2026-11-04-view",
@@ -25,7 +30,11 @@
     "rating": "NA",
     "closeAtReport": "340",
     "consensus": "405.90",
-    "consensusLabel": "Bloomberg Consensus"
+    "consensusLabel": "Bloomberg Consensus",
+    "reasonIds": [
+      "trinity-advanc-2026-11-04-p1-5",
+      "trinity-advanc-2026-11-04-p1-6"
+    ]
   },
   "bjc": {
     "id": "trinity-bjc-2026-11-16-view",
@@ -40,7 +49,11 @@
     "method": "DCF",
     "upside": "+16%",
     "closeAtReport": "19.00",
-    "consensus": "20.80"
+    "consensus": "20.80",
+    "reasonIds": [
+      "trinity-bjc-2026-11-16-p1-5",
+      "trinity-bjc-2026-11-16-p1-6"
+    ]
   },
   "osp": {
     "id": "trinity-osp-2026-11-16-view",
@@ -55,7 +68,11 @@
     "method": "DCF",
     "upside": "+15%",
     "closeAtReport": "19.10",
-    "consensus": "21.50"
+    "consensus": "21.50",
+    "reasonIds": [
+      "trinity-osp-2026-11-16-p1-4",
+      "trinity-osp-2026-11-16-p1-5"
+    ]
   },
   "mint": {
     "id": "trinity-mint-2026-11-18-view",
@@ -70,6 +87,10 @@
     "method": "EV/EBITDA เฉลี่ยที่ 7.5 เท่า",
     "upside": "+37%",
     "closeAtReport": "22.20",
-    "consensus": "30.50"
+    "consensus": "30.50",
+    "reasonIds": [
+      "trinity-mint-2026-11-18-p1-4",
+      "trinity-mint-2026-11-18-p1-7"
+    ]
   }
 }
