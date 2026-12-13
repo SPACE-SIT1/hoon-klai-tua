@@ -41,6 +41,31 @@ def grams(text):
 
 KINDS = ("research", "learning", "service")
 
+# Names the documents use for the same thing (One Report Thai wording vs. analyst English shorthand).
+# Each group: if any name is in the question, the others are added for keyword matching.
+SYNONYMS = (
+    ("sssg", "same-store-sales", "same store sales", "ยอดขายสาขาเดิม", "ยอดขายจากสาขาเดิม"),
+    ("sg&a", "ค่าใช้จ่ายในการขายและบริหาร", "ค่าใช้จ่ายขายและบริหาร"),
+    ("กำไรสุทธิ", "net profit"),
+    ("รายได้รวม", "total revenue"),
+    ("อัตรากำไรขั้นต้น", "gross margin", "gross profit margin"),
+    ("ปันผล", "dividend"),
+    ("เซเว่น", "7-11", "7-eleven", "เซเว่นอีเลฟเว่น"),
+    ("แม็คโคร", "makro", "แมคโคร"),
+    ("โลตัส", "lotus's", "lotus"),
+    ("ไตรมาส 1", "1q"), ("ไตรมาส 2", "2q"), ("ไตรมาส 3", "3q"), ("ไตรมาส 4", "4q"),
+)
+
+
+def expand(question):
+    """The question plus other names for terms in it."""
+    lowered = unicodedata.normalize("NFC", question).lower()
+    extra = []
+    for group in SYNONYMS:
+        if any(name in lowered for name in group):
+            extra += [name for name in group if name not in lowered]
+    return question if not extra else f"{question} {' '.join(extra)}"
+
 
 def _bm25(question, pool):
     bags = [grams(row["text"]) for row in pool]
