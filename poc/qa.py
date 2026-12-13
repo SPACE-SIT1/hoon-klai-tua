@@ -152,8 +152,19 @@ PERSONAL_ADVICE = re.compile(
 
 
 def analyst_view(company="cpall"):
+    """Trinity's call for a company, with the report's own reasons and risks (reasonIds) quoted word for word
+    from the same page-1 records in the knowledge base, so the "why" carries its source too (SiT, 14 Dec 2569)."""
     data = json.loads(ANALYST_VIEW_FILE.read_text(encoding="utf-8"))
-    return data.get(company)
+    view = data.get(company)
+    if not view:
+        return None
+    view = {key: value for key, value in view.items() if key != "reasonIds"}
+    ids = data[company].get("reasonIds", [])
+    if ids:
+        by_id = {r["id"]: r for r in load_records(company)}
+        view["reasons"] = [{"id": i, "text": by_id[i]["text"], "page": by_id[i].get("page"), "url": by_id[i].get("url")}
+                           for i in ids if i in by_id]
+    return view
 
 
 KEY_FIGURES_FILE = ROOT / "poc" / "data" / "key_figures.json" if "ROOT" in globals() else ANALYST_VIEW_FILE.parent / "key_figures.json"
@@ -230,9 +241,11 @@ def analyst_answer(company="cpall"):
         call = (f"นักวิเคราะห์ไม่ได้ระบุคำแนะนำและราคาเป้าหมายของ {ticker} (ระบุว่า {v['rating']}) "
                 f"ราคาปิด ณ วันที่ออกบทวิเคราะห์ {v['closeAtReport']} บาท ")
     label = v.get("consensusLabel", "Median Consensus")
+    reasons = "".join(f"\n• {r['text']}" for r in v.get("reasons", []))
     message = (
         f"ตามบทวิเคราะห์ Trinity วันที่ {v['dateThai']} (หน้า {v['page']}) {call}"
         f"และค่ากลางราคาเป้าหมายของนักวิเคราะห์ในตลาด ({label}) อยู่ที่ {v['consensus']} บาท\n\n"
+        + (f"เหตุผลและความเสี่ยงที่บทวิเคราะห์ระบุ (หน้า {v['page']}):{reasons}\n\n" if reasons else "") +
         "นี่คือความเห็นของนักวิเคราะห์ ณ วันนั้น ไม่ใช่คำแนะนำของหุ้นใกล้ตัว ราคาวันนี้อาจต่างไปแล้ว "
         "และนักวิเคราะห์อาจเปลี่ยนมุมมองได้ การลงทุนมีความเสี่ยง ควรอ่านเหตุผลและความเสี่ยงในบทวิเคราะห์ฉบับเต็มก่อนตัดสินใจเอง"
     )

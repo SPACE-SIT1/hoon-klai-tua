@@ -495,6 +495,13 @@ function analystViewBox(v, ticker = "CPALL") {
     v.upside ? el("p", { class: "up" }, "ห่างจากราคาปิด ", el("b", {}, v.upside), v.method ? ` ประเมินด้วยวิธี ${v.method}` : null)
       : el("p", { class: "up" }, `ราคาปิด ณ วันที่บทวิเคราะห์ ${v.closeAtReport} บาท`, v.rating === "NA" ? " บทนี้เป็นความเห็นสั้น ไม่ได้ให้ราคาเป้าหมาย" : null),
     v.consensus ? el("p", { class: "cons" }, `ค่ากลางราคาเป้าหมายของนักวิเคราะห์ในตลาด${v.consensusLabel ? ` (${v.consensusLabel})` : ""} ${v.consensus} บาท`) : null,
+    // the report's own reasons and risks, word for word from the same page (poc/data/analyst_view.json reasonIds)
+    Array.isArray(v.reasons) && v.reasons.length
+      ? el("details", { class: "why" },
+        el("summary", {}, "ทำไมนักวิเคราะห์มองแบบนี้ เหตุผลและความเสี่ยง"),
+        el("ul", {}, v.reasons.map(r => el("li", {}, r.text))),
+        el("p", { class: "src" }, `ยกมาจากบทวิเคราะห์ ${v.dateThai} หน้า ${v.page}`))
+      : null,
     el("p", { class: "note" }, "เป็นความเห็นของนักวิเคราะห์ Trinity ณ วันที่ออกบท ไม่ใช่คำแนะนำของหุ้นใกล้ตัว ราคาหุ้นวันนี้อาจต่างไปแล้ว และนักวิเคราะห์อาจเปลี่ยนมุมมองได้ ไม่ใช่คำแนะนำส่วนบุคคล การลงทุนมีความเสี่ยง"),
     el("p", { class: "links" }, extLink(v.url, `เปิดบทวิเคราะห์ฉบับเต็ม (PDF หน้า ${v.page})`),
       " · ", askLink(ticker.toLowerCase(), `ราคาเป้าหมายของ ${ticker} เท่าไร`, "ถาม AI เรื่องนี้")));
