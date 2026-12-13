@@ -44,6 +44,16 @@ def download(doc):
     return pdf
 
 
+def read_pdf_pymupdf(path):
+    """PyMuPDF often keeps Thai vowels and tone marks where pdfplumber scrambles them."""
+    try:
+        import fitz  # PyMuPDF
+    except ImportError:
+        sys.exit("ต้องติดตั้ง PyMuPDF ก่อน: pip3 install --user pymupdf")
+    with fitz.open(path) as pdf:
+        return [page.get_text("text", sort=True) for page in pdf]
+
+
 def save(doc, pages):
     OUT_DIR.mkdir(parents=True, exist_ok=True)
     meta = {key: doc[key] for key in ("docId", "companyId", "source", "kind", "title", "date", "url")}
@@ -54,13 +64,18 @@ def save(doc, pages):
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n", 1)[0])
     parser.add_argument("--force", action="store_true")
+    parser.add_argument("--engine", choices=("pdfplumber", "pymupdf"), default="pdfplumber")
+    parser.add_argument("--only", nargs="*", help="docId ที่จะทำ เช่น bjc-onereport-2568")
     args = parser.parse_args(argv)
+    reader = read_pdf_pymupdf if args.engine == "pymupdf" else ingest.read_pdf
     for doc in documents():
+        if args.only and doc["docId"] not in args.only:
+            continue
         if out_path(doc).exists() and not args.force:
             print(f"มีแล้ว {doc['docId']}")
             continue
         print(f"กำลังโหลด {doc['docId']} …", flush=True)
-        pages = ingest.read_pdf(download(doc))
+        pages = reader(download(doc))
         save(doc, pages)
         empty = [i for i, text in enumerate(pages, start=1) if len(text.strip()) < ingest.MIN_PAGE_TEXT]
         print(f"  ได้ {len(pages)} หน้า" + (f" (หน้าที่ไม่มีข้อความ {len(empty)} หน้า)" if empty else ""), flush=True)
