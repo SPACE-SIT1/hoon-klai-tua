@@ -107,7 +107,8 @@ class AskAPITest(unittest.TestCase):
                 with self.subTest(question=question):
                     code, response = post({"companyId": "cpall", "question": question})
                     self.assertEqual((code, response["status"]), (200, "refused"))
-                    self.assertEqual(response["citations"], [])
+                    # only Trinity's own view, quoted from analyst_view.json (14 Dec 2569), never a model answer
+                    self.assertTrue(all(c["id"].endswith("-view") for c in response["citations"]))
             answer.assert_not_called()
 
     def test_model_timeout_reports_unavailable(self):
