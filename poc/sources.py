@@ -71,6 +71,8 @@ def main(argv=None):
     for doc in documents():
         if args.only and doc["docId"] not in args.only:
             continue
+        if doc.get("extract") is False:
+            continue  # e.g. Trinity PDFs: their fonts give (cid:N) instead of text, so page 1 is transcribed by hand
         if out_path(doc).exists() and not args.force:
             print(f"มีแล้ว {doc['docId']}")
             continue

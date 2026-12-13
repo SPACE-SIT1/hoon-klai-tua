@@ -1,0 +1,138 @@
+"""Five companies (13 Dec 2569): CPALL plus ADVANC, BJC, OSP, MINT, each with its own knowledge base."""
+import json
+import unittest
+from unittest.mock import patch
+
+from poc import build_kb, line, qa
+from tests.test_line import text_event, webhook, SECRET
+from tests.test_mcp import tool
+
+NO_VECTOR = lambda text: None
+
+
+class DetectCompanyTest(unittest.TestCase):
+    def test_tickers_names_and_brands(self):
+        cases = {"Big C มีกี่สาขา": "bjc", "M-150 ส่วนแบ่งตลาด": "osp", "m 150": "osp", "AIS มีลูกค้ากี่ราย": "advanc",
+                 "3BB เน็ตบ้าน": "advanc", "ร้าน Swensen's": "mint", "โอสถสภา": "osp", "เซเว่นมีกี่สาขา": "cpall",
+                 "บิ๊กซี": "bjc", "ไมเนอร์ โรงแรม": "mint"}
+        for question, company in cases.items():
+            with self.subTest(question=question):
+                self.assertEqual(qa.detect_company(question, default=None), company)
+
+    def test_short_aliases_do_not_match_inside_words(self):
+        for question in ("พาสต้า minty", "bigcat", "chosp", "EPS คืออะไร"):
+            with self.subTest(question=question):
+                self.assertIsNone(qa.detect_company(question, default=None))
+
+    def test_default_is_cpall(self):
+        self.assertEqual(qa.detect_company("P/E คืออะไร"), "cpall")
+
+
+class KnowledgeBaseFileTest(unittest.TestCase):
+    def test_each_company_has_its_own_file(self):
+        self.assertEqual(qa.kb_file("cpall"), qa.EVIDENCE_FILE)
+        self.assertEqual(qa.kb_file("bjc").name, "bjc.json")
+        for bad in ("../x", "bjc.json", "a/b"):
+            with self.subTest(bad=bad), self.assertRaises(ValueError):
+                qa.kb_file(bad)
+
+    def test_all_five_companies_answer(self):
+        self.assertEqual(qa.qa_companies(), {"cpall", "advanc", "bjc", "osp", "mint"})
+
+    def test_company_records_belong_to_that_company_and_cite_pdf_pages(self):
+        for company in ("advanc", "bjc", "osp", "mint"):
+            with self.subTest(company=company):
+                records = qa.load_records(company)
+                self.assertGreater(len(records), 300)
+                self.assertTrue(all(r["companyId"] == company for r in records))
+                research = [r for r in records if r["kind"] == "research"]
+                self.assertTrue(all(r["url"].startswith("https://") and f"#page={r['page']}" in r["url"] for r in research))
+                self.assertTrue(any(r["source"] == "analyst" for r in research))
+
+    def test_no_target_price_in_transcribed_trinity_text(self):
+        # the rating and target live only in analyst_view.json; One Report text may say "ราคาเหมาะสม" about products
+        for company in ("advanc", "bjc", "osp", "mint"):
+            leaked = [r["id"] for r in qa.load_records(company)
+                      if r.get("source") == "analyst" and qa.TARGET_PRICE.search(r["text"])]
+            self.assertEqual(leaked, [], company)
+
+
+class CleanTextTest(unittest.TestCase):
+    def test_fake_bold_is_collapsed_but_real_double_letters_stay(self):
+        self.assertEqual(build_kb.fix_glyphs("โโคครรงงสสร้้างง"), "โครงสร้าง")
+        self.assertEqual(build_kb.fix_glyphs("ล้านบาทโโททรรศศัพพทท์"), "ล้านบาทโทรศัพท์")
+        for word in ("กรรมการ", "คณะกรรมการบริษัท", "สนนราคา", "Café Amazon"):
+            self.assertEqual(build_kb.fix_glyphs(word), word)
+
+    def test_broken_font_glyphs(self):
+        self.assertEqual(build_kb.fix_glyphs("บร�ษัท"), "บริษัท")
+        self.assertEqual(build_kb.fix_glyphs("ฟู้�ด ยั่Ȳงยืน"), "ฟู้ด ยั่งยืน")
+
+    def test_running_headers_are_dropped(self):
+        pages = [f"รายงานประจำปี 2568\nเนื้อหาหน้า {n}" for n in range(10)]
+        cleaned = build_kb.clean_pages(pages)
+        self.assertNotIn("รายงานประจำปี 2568", cleaned[0])
+        self.assertIn("เนื้อหาหน้า 0", cleaned[0])
+
+
+def ask(company, question):
+    return qa.ask({"companyId": company, "question": question},
+                  provider=lambda q, e: {"status": "insufficient_evidence", "message": "x", "citationIds": []},
+                  embedder=NO_VECTOR)
+
+
+class AnalystViewPerCompanyTest(unittest.TestCase):
+    def test_bjc_target_price_from_its_report(self):
+        body = ask("bjc", "ราคาเป้าหมายของ BJC เท่าไร")
+        self.assertEqual(body["status"], "answered")
+        self.assertIn("22.00 บาท", body["message"])
+        self.assertEqual(body["citations"][0]["id"], "trinity-bjc-2026-11-16-view")
+
+    def test_advanc_has_no_rating_so_no_target_is_invented(self):
+        body = ask("advanc", "ราคาเป้าหมายของ ADVANC เท่าไร")
+        self.assertEqual(body["status"], "answered")
+        self.assertIn("NA", body["message"])
+        self.assertNotIn("ราคาเป้าหมาย 405", body["message"])
+
+    def test_refusal_links_to_that_companys_card(self):
+        body = ask("osp", "ควรซื้อหุ้น OSP ไหม")
+        self.assertEqual(body["status"], "refused")
+        self.assertIn("#/card/osp", [n["url"] for n in body["next"]])
+
+
+class ChannelsTest(unittest.TestCase):
+    def setUp(self):
+        env = patch.dict("os.environ", {"LINE_CHANNEL_SECRET": SECRET, "LINE_CHANNEL_ACCESS_TOKEN": "tkn",
+                                        "GEMINI_API_KEY": "", "SUPABASE_URL": "", "HOON_MODEL_PATH": ""})
+        env.start()
+        self.addCleanup(env.stop)
+
+    def test_line_detects_the_company_and_links_its_card(self):
+        with patch("poc.line.send_reply") as sent, \
+             patch("poc.qa.ask", return_value={"status": "answered", "message": "ตอบ", "citations": []}) as asked:
+            self.assertEqual(webhook(text_event("Big C มีกี่สาขา")), 200)
+        self.assertEqual(asked.call_args.args[0]["companyId"], "bjc")
+
+    def test_line_reply_links_company_card(self):
+        text = line.reply_text({"status": "refused", "message": "ไม่ได้",
+                                "next": [{"title": "การ์ด", "url": "#/card/mint"}]}, "mint")
+        self.assertIn("#/card/mint", text)
+
+    def test_mcp_search_takes_a_company(self):
+        code, body = tool("search_cpall_documents", {"company": "mint", "query": "Bonchon"})
+        self.assertEqual(code, 200)
+        text = json.dumps(body, ensure_ascii=False)
+        self.assertIn("mint-", text)
+        self.assertNotIn("cpall-onereport", text)
+
+    def test_mcp_search_detects_company_from_query(self):
+        code, body = tool("search_cpall_documents", {"query": "M-150 ส่วนแบ่งตลาด"})
+        self.assertIn("osp-", json.dumps(body, ensure_ascii=False))
+
+    def test_mcp_rejects_unknown_company(self):
+        code, body = tool("search_cpall_documents", {"company": "ptt", "query": "กำไร"})
+        self.assertTrue(body.get("error") or body.get("result", {}).get("isError"))
+
+
+if __name__ == "__main__":
+    unittest.main()
