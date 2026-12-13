@@ -226,3 +226,30 @@ class SlideYearsTest(unittest.TestCase):
         from poc import gemini
         self.assertIn("3Q/26 = ไตรมาส 3 ปี 2569", gemini.ANSWER_INSTRUCTIONS)
         self.assertIn("column headers", gemini.ANSWER_INSTRUCTIONS)
+
+
+class ShortYearGlossTest(unittest.TestCase):
+    def test_slide_periods_get_thai_years(self):
+        self.assertEqual(qa.gloss_periods("Cash cycle 3Q/26 and 9M/25"),
+                         "Cash cycle 3Q/26 (ไตรมาส 3 ปี 2569) and 9M/25 (9 เดือนแรกปี 2568)")
+        self.assertEqual(qa.gloss_periods("Core NPAT Q3'26, FY26, 1H26"),
+                         "Core NPAT Q3'26 (ไตรมาส 3 ปี 2569), FY26 (ทั้งปี 2569), 1H26 (ครึ่งปีแรกของปี 2569)")
+        for plain in ("ปี 2569", "M-150", "3Q26E", "ราคา 26 บาท", "2Q/2026"):
+            with self.subTest(plain=plain):
+                self.assertEqual(qa.gloss_periods(plain), plain)
+
+    def test_model_sees_the_gloss_and_the_checker_accepts_the_thai_year(self):
+        row = {"id": "osp-x-p17-1", "docId": "osp-x", "companyId": "osp", "kind": "research", "source": "company",
+               "title": "OSP Opportunity Day 3Q26", "date": "2026-11-16", "page": 17, "url": "https://e.com/x.pdf#page=17",
+               "text": "KEY FINANCIAL RATIOS 3Q/25 2Q/26 3Q/26 9M/25 9M/26 Cash cycle (days) 76 51 44 76 44"}
+        seen = {}
+
+        def provider(question, evidence):
+            seen["text"] = evidence[0]["text"]
+            return {"status": "answered", "message": "วงจรเงินสดไตรมาส 3 ปี 2569 คือ 44 วัน", "citationIds": [row["id"]]}
+        answer = qa.generate_answer("OSP cash cycle กี่วัน", [row], provider=provider)
+        self.assertIn("3Q/26 (ไตรมาส 3 ปี 2569)", seen["text"])
+        self.assertEqual(answer["status"], "answered", answer)
+
+    def test_checker_still_rejects_the_wrong_year(self):
+        self.assertIn("2566", qa.ungrounded_numbers("ไตรมาส 3 ปี 2566 คือ 44 วัน", ["3Q/26 Cash cycle 44"], "cash cycle"))
