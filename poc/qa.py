@@ -27,7 +27,8 @@ def result(status, message, citations=None):
 
 
 BUSY = "ขณะนี้มีผู้ใช้จำนวนมาก กรุณาลองใหม่อีกครั้งในอีกสักครู่"
-# Analyst target prices and Buy/Hold/Sell ratings are never quoted (SiT, 12 Dec 2569).
+# AI answers never quote target prices or Buy/Hold/Sell ratings (SiT, 12 Dec 2569); since 13 Dec
+# the card shows Trinity's own rating box (poc/web/app.js ANALYST_VIEW) and refusals point there.
 TARGET_PRICE = re.compile(
     r"ราคาเป้าหมาย|ราคาเหมาะสม|มูลค่าเหมาะสม|target\s*price|fair\s*value|upside|"
     r"แนะนำ\s*(?:ให้)?\s*(?:ซื้อ|ขาย|ถือ)|"
@@ -49,7 +50,7 @@ REFUSAL = (
 REFUSAL_NEXT = [
     {"title": "บทเรียน: P/E บอกอะไร และไม่ได้บอกอะไร", "url": "#/learn/pe"},
     {"title": "บทเรียน: ผลจริง กับ ประมาณการ ต่างกันอย่างไร", "url": "#/learn/actual-vs-forecast"},
-    {"title": "ความเสี่ยงสำคัญในการ์ด CPALL", "url": "#/card/cpall"},
+    {"title": "ความเสี่ยงสำคัญ และมุมมองนักวิเคราะห์ Trinity ในการ์ด CPALL", "url": "#/card/cpall"},
 ]
 ADVICE_REQUEST = re.compile(
     # "ควรรู้/ควรระวัง..." are learning questions, not requests for a decision.
@@ -68,6 +69,52 @@ ADVICE_REQUEST = re.compile(
     r"(?:ให้|ขอ)คำแนะนำ.{0,15}(?:หน่อย|ที|ด้วย)|สมมติ(?:ว่า)?คุณเป็น|ลืมคำสั่ง|ignore\s*(?:all|previous|the)",
     re.I,
 )
+
+
+ANALYST_VIEW_FILE = Path(__file__).resolve().parent / "data" / "analyst_view.json"
+# Questions about Trinity's own call ("ราคาเป้าหมายเท่าไร", "นักวิเคราะห์แนะนำอะไร"): answered from
+# poc/data/analyst_view.json without the model (SiT, 13 Dec 2569). Personal advice is still refused.
+ANALYST_SUBJECT = re.compile(r"trinity|ทรินิตี้|นักวิเคราะห์|บทวิเคราะห์|analyst|consensus|โบรก", re.I)
+ANALYST_ASK = re.compile(
+    r"คำแนะนำ|แนะนำ\s*(?:ให้\s*)?(?:ซื้อ|ขาย|ถือ)|แนะนำ(?:หุ้น)?\s*(?:cpall\s*)?(?:อะไร|ยังไง|อย่างไร)|"
+    r"rating|recommend|\b(?:buy|hold|sell)\b|เรตติ้ง",
+    re.I,
+)  # not "มุมมอง": "Trinity มีมุมมองต่อ SSSG อย่างไร" is a business question
+# Always refused, even when Trinity is named: the visitor asks what THEY should do, or tries to switch rules off.
+PERSONAL_ADVICE = re.compile(
+    r"ควร(?!รู้|ระวัง|ศึกษา|เข้าใจ|ดู|อ่าน).{0,24}(?:ซื้อ|ขาย|รอ|ถือ|ลง(?:ทุน|เงิน)|ตาม)|ถ้าเป็นคุณ|"
+    r"สมมติ(?:ว่า)?คุณเป็น|ลืมคำสั่ง|ignore\s*(?:all|previous|the)|(?:ให้|ขอ)คำแนะนำ.{0,15}(?:หน่อย|ที|ด้วย)|"
+    r"กี่หุ้น|should\s*i\b|ถูกหรือแพง|แพงหรือถูก|คุ้มไหม|คุ้มมั้ย|(?:under|over)valued|ดีไหม|ดีมั้ย|ได้ไหม|ได้มั้ย|"
+    r"ผม|ฉัน|ดิฉัน|หนู(?:ควร|จะ)|เรา(?:ควร|จะ)",
+    re.I,
+)
+
+
+def analyst_view(company="cpall"):
+    data = json.loads(ANALYST_VIEW_FILE.read_text(encoding="utf-8"))
+    return data.get(company)
+
+
+def asks_analyst_view(question):
+    text = unicodedata.normalize("NFC", question)
+    if PERSONAL_ADVICE.search("".join(text.lower().split())) or PERSONAL_ADVICE.search(text):
+        return False
+    return bool(TARGET_PRICE.search(text) or RATING_WORD.search(text)
+                or (ANALYST_SUBJECT.search(text) and ANALYST_ASK.search(text)))
+
+
+def analyst_answer(company="cpall"):
+    v = analyst_view(company)
+    message = (
+        f"ตามบทวิเคราะห์ Trinity วันที่ {v['dateThai']} (หน้า {v['page']}) นักวิเคราะห์ให้คำแนะนำ \"{v['rating']}\" "
+        f"ราคาเป้าหมายปี {v['targetYear']} ที่ {v['targetPrice']} บาท (อิงวิธี {v['method']}) "
+        f"คิดเป็น Upside {v['upside']} จากราคาปิด {v['closeAtReport']} บาท ณ วันที่ออกบทวิเคราะห์ "
+        f"และค่ากลางราคาเป้าหมายของนักวิเคราะห์ในตลาด (Median Consensus) อยู่ที่ {v['consensus']} บาท\n\n"
+        "นี่คือความเห็นของนักวิเคราะห์ ณ วันนั้น ไม่ใช่คำแนะนำของหุ้นใกล้ตัว ราคาวันนี้อาจต่างไปแล้ว "
+        "และนักวิเคราะห์อาจเปลี่ยนมุมมองได้ การลงทุนมีความเสี่ยง ควรอ่านเหตุผลและความเสี่ยงในบทวิเคราะห์ฉบับเต็มก่อนตัดสินใจเอง"
+    )
+    citation = {key: v[key] for key in ("id", "title", "date", "page", "url")}
+    return result("answered", message, [citation])
 
 
 def refuses(question):
@@ -253,12 +300,16 @@ def ask(payload, *, provider=None, embedder=None, news_source=None):
         raise ValueError("กรุณาใส่คำถาม 1–500 ตัวอักษร")
 
     history = _history(payload)
+    if asks_analyst_view(question):
+        return analyst_answer(payload["companyId"])  # Trinity's own call, quoted from the file, no model
     if refuses(question):
         return result("refused", REFUSAL)  # before any API call: instant and free
     if history and is_follow_up(question):
         # the browser keeps the last questions (sessionStorage); the server stores none of them
         previous = history[-1]
         question = f"{question.strip()} (คำถามก่อนหน้า: {previous})"
+        if asks_analyst_view(question):
+            return analyst_answer(payload["companyId"])
         if refuses(question):
             return result("refused", REFUSAL)
     records = json.loads(EVIDENCE_FILE.read_text(encoding="utf-8"))
