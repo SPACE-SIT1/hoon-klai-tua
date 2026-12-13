@@ -27,3 +27,16 @@ def find(query):
                                  if brand in op["brands"]), None)
                 return {**found, "matchedBrand": brand, "operator": operator}
     return None
+
+
+def directory():
+    """Every supported company with its names, brands (and their aliases) and separately listed operators."""
+    out = []
+    for company in json.loads(COMPANIES_FILE.read_text(encoding="utf-8")):
+        out.append({
+            "companyId": company["companyId"], "ticker": company["ticker"], "name": company["name"],
+            "names": company["names"], "brands": company["brands"],
+            "operators": [{"ticker": op["ticker"], "name": op["name"], "brands": op["brands"]}
+                          for op in company.get("operators", {}).values()],
+        })
+    return out

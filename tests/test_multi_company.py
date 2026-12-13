@@ -1,7 +1,10 @@
 """Five companies (13 Dec 2569): CPALL plus ADVANC, BJC, OSP, MINT, each with its own knowledge base."""
 import json
 import unittest
+from pathlib import Path
 from unittest.mock import patch
+
+ROOT = Path(__file__).resolve().parent.parent
 
 from poc import build_kb, line, qa
 from tests.test_line import text_event, webhook, SECRET
@@ -141,7 +144,7 @@ class GatewayCardDraftTest(unittest.TestCase):
     def test_card_drafting_can_run_through_the_gateway(self):
         from poc import card, gemini
         reply = {"choices": [{"message": {"content": json.dumps({"items": [{"text": "ธุรกิจ", "citationIds": ["a"]}]})}}]}
-        with patch.dict("os.environ", {"AI_GATEWAY_API_KEY": "k"}), patch("poc.gemini._gateway_post", return_value=reply) as post:
+        with patch.dict("os.environ", {"AI_GATEWAY_API_KEY": "k", "HOON_GATEWAY_CARD_MODEL": ""}), patch("poc.gemini._gateway_post", return_value=reply) as post:
             provider = card._card_provider()
             self.assertEqual(provider("sys", "user")["items"][0]["citationIds"], ["a"])
         self.assertEqual(post.call_args.args[1]["model"], "google/gemini-2.5-flash")
@@ -192,6 +195,24 @@ class ChannelsTest(unittest.TestCase):
         self.assertTrue(body.get("error") or body.get("result", {}).get("isError"))
 
 
+class PrintedPageMappingTest(unittest.TestCase):
+    def test_all_card_citations_include_printed_page_and_matching_pdf_anchor(self):
+        for card_path in sorted((ROOT / "poc" / "data" / "cards").glob("*.json")):
+            card = json.loads(card_path.read_text(encoding="utf-8"))
+            for cid, cite in card.get("citations", {}).items():
+                if cite.get("page"):
+                    self.assertIsInstance(cite.get("printedPage"), int, f"{card_path.name}:{cid}")
+                    if "#page=" in cite.get("url", ""):
+                        self.assertTrue(cite["url"].endswith(f"#page={cite['page']}"), f"{card_path.name}:{cid}")
+
+    def test_multi_company_kb_has_printed_pages(self):
+        for company in ("advanc", "bjc", "mint", "osp"):
+            rows = json.loads((ROOT / "poc" / "data" / "kb" / f"{company}.json").read_text(encoding="utf-8"))
+            onereport = [r for r in rows if r.get("docId") == f"{company}-onereport-2568" and r.get("page", 0) >= 20]
+            self.assertTrue(onereport)
+            self.assertTrue(all(isinstance(r.get("printedPage"), int) for r in onereport), company)
+
+
 if __name__ == "__main__":
     unittest.main()
 
@@ -201,3 +222,30 @@ class MultiHighlightTest(unittest.TestCase):
         for company in ("advanc", "bjc", "osp", "mint"):
             ids = [r["id"] for r in qa.load_records(company) if "-highlight" in r["id"]]
             self.assertTrue(ids, company)
+
+
+class KeyFiguresTest(unittest.TestCase):
+    def test_every_figure_quote_is_on_the_cited_page(self):
+        data = json.loads(qa.KEY_FIGURES_FILE.read_text(encoding="utf-8"))["companies"]
+        self.assertEqual(set(data), {"cpall", "advanc", "bjc", "osp", "mint"})
+        for company, rows in data.items():
+            texts = {r["id"]: " ".join(r["text"].split()) for r in qa.load_records(company)}
+            for row in rows:
+                self.assertIn(" ".join(row["quote"].split()), texts[row["citationId"]], (company, row["label"]))
+                self.assertIn(row["value"], row["quote"], (company, row["label"]))
+
+    def test_profit_split_is_quoted_from_its_page_and_adds_up(self):
+        data = json.loads(qa.PROFIT_SPLIT_FILE.read_text(encoding="utf-8"))["companies"]
+        for company, row in data.items():
+            texts = {r["id"]: " ".join(r["text"].split()) for r in qa.load_records(company)}
+            self.assertIn(" ".join(row["quote"].split()), texts[row["citationId"]], company)
+            self.assertEqual(sum(p["pct"] for p in row["parts"]), 100, company)
+            for part in row["parts"]:
+                self.assertIn(f"ร้อยละ {part['pct']}", row["quote"], (company, part["label"]))
+        self.assertEqual(qa.profit_split("cpall")["page"], 145)
+        self.assertIsNone(qa.profit_split("osp"))
+
+    def test_api_returns_figures_with_page_links(self):
+        figures = qa.key_figures("osp")
+        self.assertTrue(figures)
+        self.assertTrue(all(f["page"] and f["url"].startswith("http") for f in figures))

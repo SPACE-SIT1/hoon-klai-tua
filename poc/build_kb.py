@@ -73,7 +73,7 @@ def analyst_records(notes, company_id="cpall", source="analyst"):
                 records.append({
                     "id": f"{doc['docId']}-p{page}-{number}", "docId": doc["docId"], "companyId": company_id,
                     "kind": "research", "source": source, "title": doc["title"], "date": doc["date"],
-                    "page": int(page), "url": f"{doc['url']}#page={page}", "text": text,
+                    "page": int(page), "printedPage": int(page), "url": f"{doc['url']}#page={page}", "text": text,
                 })
     return records
 
@@ -158,19 +158,90 @@ def clean_pages(pages):
     return cleaned
 
 
+def printed_page_map(raw_pages, meta=None):
+    """Extract 1-based PDF page -> printed page map dynamically from page text or metadata."""
+    if meta and isinstance(meta.get("printedPages"), dict):
+        return {int(k): int(v) for k, v in meta["printedPages"].items()}
+    if meta and isinstance(meta.get("printedPageOffset"), int):
+        offset = meta["printedPageOffset"]
+        return {i: i - offset for i in range(1, len(raw_pages) + 1) if i - offset >= 1}
+
+    # 1. Explicit section-footer patterns (handles per-part numbering resets)
+    anchors = {}
+    for i, text in enumerate(raw_pages, 1):
+        match = re.search(r"ส่วนที่\s*\d+\s*หน้า\s*(\d+)\s*/\s*\d+", text)
+        if match:
+            anchors[i] = int(match.group(1))
+            continue
+        match = re.search(r"ส่วนที่\s*\d+[^\n]*?\b(\d+)\s*(?:\n#MARKER:PART_|\Z)", text)
+        if match:
+            anchors[i] = int(match.group(1))
+    if len(anchors) >= max(5, len(raw_pages) // 5):
+        return anchors
+
+    # 2. Report-level header/tail page numbers (single-page or 2-page spread)
+    candidates, spreads = {}, {}
+    for i, text in enumerate(raw_pages, 1):
+        lines = [ln.strip() for ln in text.splitlines() if ln.strip()]
+        if not lines:
+            continue
+        for k in range(len(lines) - 1, max(-1, len(lines) - 4), -1):
+            if lines[k].startswith("#MARKER:PART_") and k >= 2 and lines[k - 1].isdigit() and lines[k - 2].isdigit():
+                v1, v2 = int(lines[k - 2]), int(lines[k - 1])
+                if v1 > v2 and 1 <= v1 <= len(raw_pages) + 50:
+                    candidates[i] = v1
+                    break
+        if i in candidates:
+            continue
+        spread = re.match(r"^(\d{1,3})\s+(\d{1,3})$", lines[-1])
+        if spread and int(spread.group(2)) == int(spread.group(1)) + 1:
+            spreads[i] = int(spread.group(1))
+            continue
+        if re.fullmatch(r"\d{1,3}", lines[0]) and 1 <= int(lines[0]) <= len(raw_pages) + 50:
+            candidates[i] = int(lines[0])
+
+    consistent = {
+        i: val for i, val in candidates.items()
+        if any(j in candidates and (val - candidates[j]) == (i - j) for j in (i - 1, i + 1, i - 2, i + 2))
+    }
+    result = dict(consistent)
+    for i, val in spreads.items():
+        if (any(j in spreads and (val - spreads[j]) == 2 * (i - j) for j in (i - 1, i + 1, i - 2, i + 2))
+                or any(j in consistent and val - consistent[j] == i - j for j in range(max(1, i - 4), i))
+                or any(j in consistent and consistent[j] - (val + 1) == j - i for j in range(i + 1, min(len(raw_pages), i + 4) + 1))):
+            result[i] = val
+    sorted_idx = sorted(consistent)
+    for a, b in zip(sorted_idx, sorted_idx[1:]):
+        if (a - consistent[a]) == (b - consistent[b]):
+            offset = a - consistent[a]
+            for j in range(a + 1, b):
+                result[j] = j - offset
+    if sorted_idx:
+        first = sorted_idx[0]
+        offset = first - consistent[first]
+        for j in range(max(1, first - 2), first):
+            if j not in result and str(j - offset) in raw_pages[j - 1]:
+                result[j] = j - offset
+    return result
+
+
 def source_records(body, first, last):
     meta, pages = body["meta"], clean_pages(body["pages"])
+    pmap = printed_page_map(body["pages"], meta)
     records = []
     for pdf_page in range(first, min(last, len(pages)) + 1):
         for number, chunk in enumerate(ingest.split_paragraphs(pages[pdf_page - 1]), start=1):
             if len(chunk) < 40:
                 continue
-            records.append({
+            record = {
                 "id": f"{meta['docId']}-p{pdf_page}-{number}", "docId": meta["docId"],
                 "companyId": meta["companyId"], "kind": "research", "source": meta["source"],
                 "title": meta["title"], "date": meta["date"], "page": pdf_page,
                 "url": f"{meta['url']}#page={pdf_page}", "text": chunk,
-            })
+            }
+            if pdf_page in pmap:
+                record["printedPage"] = pmap[pdf_page]
+            records.append(record)
     return records
 
 
@@ -186,12 +257,15 @@ def multi_highlight_records(company_id, items, pages):
             if " ".join(quote.split()) not in page_text:
                 raise ValueError(f"ไม่พบประโยคนี้ใน {company_id} หน้า {item['page']}: {quote[:40]}")
         base = on_page[0]
-        records.append({
+        record = {
             "id": f"{base['docId']}-p{item['page']}-highlight{number}", "docId": base["docId"],
             "companyId": company_id, "kind": base["kind"], "source": base["source"],
             "title": base["title"], "date": base["date"], "page": item["page"], "url": base["url"],
             "text": item["heading"] + ": " + " ".join(item["quotes"]),
-        })
+        }
+        if base.get("printedPage") is not None:
+            record["printedPage"] = base["printedPage"]
+        records.append(record)
     return records
 
 
