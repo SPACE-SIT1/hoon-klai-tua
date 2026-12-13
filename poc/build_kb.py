@@ -269,13 +269,20 @@ def multi_highlight_records(company_id, items, pages):
     return records
 
 
-def company_records(company_id, sources, notes, source_dir=SOURCE_DIR):
+def document_records(company_id, sources, source_dir=None):
+    """Chunks of every extracted document of one company listed in sources.json (docs/sources/<docId>.json)."""
+    source_dir = SOURCE_DIR if source_dir is None else source_dir
     records = []
     for doc in sources["documents"]:
         path = source_dir / f"{doc['docId']}.json"
         if doc["companyId"] == company_id and doc.get("extract") is not False and path.exists():
             first, last = doc.get("pages", [1, 10_000])
             records += source_records(json.loads(path.read_text(encoding="utf-8")), first, last)
+    return records
+
+
+def company_records(company_id, sources, notes, source_dir=None):
+    records = document_records(company_id, sources, source_dir)
     items = (json.loads(MULTI_HIGHLIGHTS.read_text(encoding="utf-8"))["companies"].get(company_id, [])
              if MULTI_HIGHLIGHTS.exists() else [])
     records += multi_highlight_records(company_id, items, list(records)) if items else []
@@ -305,26 +312,45 @@ def build(one_report_text, notes, previous=(), highlights=None, company_docs=Non
     return records
 
 
-def main():
-    previous = json.loads(KB_FILE.read_text(encoding="utf-8")) if KB_FILE.exists() else []
+def load_json(path, default):
+    return json.loads(path.read_text(encoding="utf-8")) if path.exists() else default
+
+
+def build_cpall(sources=None):
+    """poc/data/kb.json: the CP ALL One Report text, highlights, Trinity notes, lessons, plus any
+    CP ALL document added to sources.json (python3 -m poc.add_doc cpall <url>)."""
+    previous = load_json(KB_FILE, [])
+    sources = sources if sources is not None else load_json(SOURCES_FILE, {"documents": []})
     records = build(ONE_REPORT.read_text(encoding="utf-8"),
-                    json.loads(ANALYST_NOTES.read_text(encoding="utf-8")), previous,
+                    json.loads(ANALYST_NOTES.read_text(encoding="utf-8")), (),
                     json.loads(HIGHLIGHTS.read_text(encoding="utf-8")),
                     json.loads(COMPANY_DOCS.read_text(encoding="utf-8")))
+    records = keep_embeddings(records + document_records("cpall", sources), previous)
     KB_FILE.write_text(json.dumps(records, ensure_ascii=False) + "\n", encoding="utf-8")
-    print(f"เขียน {len(records)} รายการลง {KB_FILE}")
-    sources = json.loads(SOURCES_FILE.read_text(encoding="utf-8"))
-    notes = json.loads(TRINITY_NOTES.read_text(encoding="utf-8")) if TRINITY_NOTES.exists() else {"documents": []}
-    KB_DIR.mkdir(exist_ok=True)
-    for company_id in sorted({doc["companyId"] for doc in sources["documents"]}):
-        path = KB_DIR / f"{company_id}.json"
-        previous = json.loads(path.read_text(encoding="utf-8")) if path.exists() else []
-        rows = keep_embeddings(company_records(company_id, sources, notes), previous)
-        path.write_text(json.dumps(rows, ensure_ascii=False) + "\n", encoding="utf-8")
+    return KB_FILE, records
+
+
+def build_company(company_id, sources=None, notes=None):
+    """Rebuild one company's knowledge-base file and return (path, records); embeddings of unchanged records are kept."""
+    if company_id == "cpall":
+        return build_cpall(sources)
+    sources = sources if sources is not None else load_json(SOURCES_FILE, {"documents": []})
+    notes = notes if notes is not None else load_json(TRINITY_NOTES, {"documents": []})
+    KB_DIR.mkdir(parents=True, exist_ok=True)
+    path = KB_DIR / f"{company_id}.json"
+    rows = keep_embeddings(company_records(company_id, sources, notes), load_json(path, []))
+    path.write_text(json.dumps(rows, ensure_ascii=False) + "\n", encoding="utf-8")
+    return path, rows
+
+
+def main():
+    sources = load_json(SOURCES_FILE, {"documents": []})
+    companies = ["cpall"] + sorted({doc["companyId"] for doc in sources["documents"]} - {"cpall"})
+    for company_id in companies:
+        path, rows = build_company(company_id, sources)
         missing = sum(1 for r in rows if not r.get("embedding"))
         print(f"เขียน {len(rows)} รายการลง {path} (ยังไม่มี embedding {missing})")
     print("ต่อไปรัน: python3 -m poc.embed && for f in poc/data/kb/*.json; do python3 -m poc.embed $f; done")
-
 
 if __name__ == "__main__":
     main()
