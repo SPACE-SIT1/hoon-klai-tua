@@ -182,6 +182,27 @@ def profit_split(company="cpall"):
             "url": record.get("url"), "source": record.get("title")}
 
 
+CARD_PLAIN_FILE = KEY_FIGURES_FILE.parent / "card_plain.json"
+
+
+def card_plain(company="cpall"):
+    """Plain-language rewording of an approved card, with its review status (draft until a person checks it)."""
+    data = json.loads(CARD_PLAIN_FILE.read_text(encoding="utf-8"))
+    body = data.get("companies", {}).get(company)
+    if not body:
+        return None
+    return {"status": data.get("status", "draft"), "reviewed_by": data.get("reviewed_by"), **body}
+
+
+def headline_profit(company="cpall"):
+    """The one number every brand card shows: full-year net profit, with its period, so cards compare like with like.
+    Its label is kept word for word, so a different kind of profit (shareholders', core) stays visible."""
+    for f in key_figures(company):
+        if f["label"].startswith("กำไรสุทธิ") and f["unit"] == "ล้านบาท" and not re.search(r"Q\d|ไตรมาส", f["label"]):
+            return {**f, "period": "ปี 2568"}
+    return None
+
+
 def asks_analyst_view(question):
     text = unicodedata.normalize("NFC", question)
     if PERSONAL_ADVICE.search("".join(text.lower().split())) or PERSONAL_ADVICE.search(text):

@@ -69,7 +69,7 @@ function onboardingPage() {
           })),
         el("div", { class: "actions" },
           step > 0 ? el("button", { type: "button", class: "secondary", onclick: () => { step -= 1; render(); } }, "← ย้อนกลับ") : null,
-          el("button", { type: "button", onclick: next }, step < ONBOARD_QUESTIONS.length - 1 ? "ถัดไป →" : "เสร็จแล้ว →"),
+          el("button", { type: "button", onclick: next }, step < ONBOARD_QUESTIONS.length - 1 ? "ถัดไป" : "เสร็จแล้ว"),
           el("button", { type: "button", class: "link", onclick: () => { delete draft[q.key]; next(); } }, "ข้ามข้อนี้"),
           el("button", { type: "button", class: "link", onclick: finish }, "ข้ามทั้งหมด"))),
       el("p", { class: "note" }, "คำตอบเก็บไว้ในเบราว์เซอร์นี้เท่านั้น ไม่ส่งขึ้นเซิร์ฟเวอร์และไม่นับเป็นสถิติ ใช้แค่เลือกเนื้อหาและวิธีอธิบายให้ ข้อเท็จจริงและที่มาเหมือนกันทุกคน แก้หรือลบได้ที่พื้นที่ของฉัน"));
@@ -119,7 +119,7 @@ function onboardingDone() {
     recList(p),
     el("p", { class: "note" }, "เส้นทางนี้เลือกจากคำตอบของคุณเพื่อการเรียนรู้เท่านั้น ไม่ใช่คำแนะนำการลงทุน"),
     el("div", { class: "actions" },
-      el("a", { class: "button", href: "#/" }, "ไปหน้าแรก →"),
+      el("a", { class: "button", href: "#/" }, "ไปหน้าแรก"),
       el("a", { class: "button secondary", href: "#/onboarding" }, "แก้คำตอบ")));
 }
 
@@ -127,14 +127,13 @@ function onboardingDone() {
 function profileHome() {
   const p = readProfile();
   if (!p.done) {
-    return el("div", { class: "panel onboard-invite" },
-      el("h2", { style: "margin-top:0" }, "ให้หุ้นใกล้ตัวแนะนำเส้นทางให้ไหม"),
-      el("p", {}, "ตอบ 4 ข้อสั้น ๆ ประมาณ 30 วินาที เพื่อเลือกระดับคำอธิบายและสิ่งที่ควรเริ่มก่อน ข้ามได้ทุกข้อ"),
-      el("div", { class: "actions" },
-        el("a", { class: "button", href: "#/onboarding" }, "เริ่มตอบ 4 ข้อ →"),
-        el("button", { type: "button", class: "link", onclick: e => {
-          const q = readProfile(); q.done = true; saveProfile(q); e.target.closest(".onboard-invite").remove();
-        } }, "ไม่ตอนนี้")));
+    // a slim, skippable strip: the home page itself already says what to do first
+    return el("div", { class: "onboard-invite" },
+      el("span", {}, "อยากให้แนะนำว่าควรเริ่มตรงไหน ตอบ 4 ข้อสั้น ๆ ราว 30 วินาที"),
+      el("a", { href: "#/onboarding" }, "เริ่มตอบ"),
+      el("button", { type: "button", class: "link", onclick: e => {
+        const q = readProfile(); q.done = true; saveProfile(q); e.target.closest(".onboard-invite").remove();
+      } }, "ไม่ตอนนี้"));
   }
   return el("div", { class: "panel" },
     el("h2", { style: "margin-top:0" }, "แนะนำสำหรับคุณ"),
@@ -155,6 +154,8 @@ function levelSwitch() {
           if (value === explainLevel()) return;
           setLevel(value); paint();
           document.querySelectorAll("[data-guide]").forEach(node => node.replaceChildren(...guideContent(node.dataset.guide, node.dataset.term)));
+          // on a company page the level only decides whether the report's own wording is shown open
+          document.querySelectorAll("details[data-orig]").forEach(d => { d.open = value === "basics"; });
           const again = box.querySelector(`[data-level="${value}"]`); if (again) again.focus({ preventScroll: true });
         } }, label)));
   };

@@ -34,7 +34,7 @@ function demoAccount() {
             el("li", {}, "ซิงก์ล่าสุด (สมมติ): ", fmtTime(user.at)),
             el("li", {}, "อุปกรณ์ที่เชื่อม (สมมติ): เบราว์เซอร์นี้, iPhone ตัวอย่าง")),
           el("div", { class: "actions" },
-            el("a", { class: "button", href: "#/workspace" }, "ไปพื้นที่ของฉัน →"),
+            el("a", { class: "button", href: "#/workspace" }, "ไปพื้นที่ของฉัน"),
             el("a", { class: "button secondary", href: "#/demo/alerts" }, "ตั้งค่าการแจ้งเตือน"),
             el("button", { type: "button", class: "secondary", onclick: () => { localStorage.removeItem("hkt-demo-login"); render(); } }, "ออกจากระบบ")))
       : el("form", { class: "panel", onsubmit: e => {
@@ -219,7 +219,7 @@ function demoDashboard() {
         el("span", { class: "bar", style: `width:${Math.max(4, v / 10)}%` }), el("span", { class: "num" }, v.toLocaleString("th-TH"))))),
     el("div", { class: "panel" }, el("h2", { style: "margin-top:0" }, "หัวข้อที่ผู้ใช้ถามบ่อย (สมมติ)"),
       el("ol", { class: "items" }, ["CPALL ทำธุรกิจอะไร", "กำไรโตเพราะอะไร", "SSSG คืออะไร", "ความเสี่ยงมีอะไรบ้าง"].map(x => el("li", {}, x)))),
-    el("p", {}, "ตัวเลขจริงที่เว็บนี้เก็บอยู่ตอนนี้ (ไม่ระบุตัวตน) ดูได้ที่ ", el("a", { href: "#/stats" }, "สถิติการใช้งาน →")));
+    el("p", {}, "ตัวเลขจริงที่เว็บนี้เก็บอยู่ตอนนี้ (ไม่ระบุตัวตน) ดูได้ที่ ", el("a", { href: "#/stats" }, "สถิติการใช้งาน")));
 }
 
 // ---------- 7) Start Small / Odd Lot / ชวนเพื่อน ----------
@@ -240,7 +240,7 @@ function demoProgram() {
               onclick: () => { prog.joined = true; demoSave("hkt-demo-program", prog); render(); } }, ready ? "สมัครโปรแกรม (ตัวอย่าง)" : "สมัครไว้ก่อน (ตัวอย่าง)"))),
       el("div", { class: "panel" }, el("h2", { style: "margin-top:0" }, "Odd Lot คืออะไร"),
         el("p", {}, "การซื้อหุ้นไม่ครบ 100 หุ้น (1 หน่วยการซื้อขาย) ช่วยให้เริ่มด้วยเงินน้อยได้ แต่ต้องดูค่าธรรมเนียมขั้นต่ำด้วย"),
-        el("div", { class: "actions" }, el("a", { class: "button secondary", href: "#/budget", onclick: () => { prog.budgetSeen = true; demoSave("hkt-demo-program", prog); } }, "ลองคำนวณใน Budget Explorer →"))),
+        el("div", { class: "actions" }, el("a", { class: "button secondary", href: "#/budget", onclick: () => { prog.budgetSeen = true; demoSave("hkt-demo-program", prog); } }, "ลองคำนวณใน Budget Explorer"))),
       el("div", { class: "panel" }, el("h2", { style: "margin-top:0" }, "ชวนเพื่อนเรียนด้วยกัน (ตัวอย่าง)"),
         prog.code
           ? el("div", {}, el("p", {}, "โค้ดชวนเพื่อนของคุณ: ", el("strong", {}, prog.code)),
@@ -271,7 +271,7 @@ function demoStocks() {
       el("p", { class: "note" }, `อยากให้เพิ่มแล้ว ${votes[id] ? "1 (คุณ)" : "0"} เสียงจากเบราว์เซอร์นี้`),
       el("div", { class: "actions" }, el("button", { type: "button", class: votes[id] ? "secondary" : "", onclick: () => {
         votes[id] = !votes[id]; demoSave("hkt-demo-votes", votes); render(); } }, votes[id] ? "ยกเลิกโหวต" : "อยากให้เพิ่มตัวนี้")))),
-    el("div", { class: "actions" }, el("a", { class: "button", href: "#/card/cpall" }, "ดู CPALL ที่ใช้ได้จริง →")));
+    el("div", { class: "actions" }, el("a", { class: "button", href: "#/card/cpall" }, "ดู CPALL ที่ใช้ได้จริง")));
   render();
 }
 
@@ -308,7 +308,7 @@ function demoLevels() {
         el("p", { class: "note" }, current.who),
         el("h2", {}, current.greet),
         el("ol", { class: "items" }, current.blocks.map(([label, href]) => el("li", {}, el("a", { href }, label)))),
-        el("div", { class: "actions" }, el("a", { class: "button", href: current.cta[1] }, `${current.cta[0]} →`)),
+        el("div", { class: "actions" }, el("a", { class: "button", href: current.cta[1] }, `${current.cta[0]}`)),
         el("p", { class: "note" }, "ขั้นต่อไป: ", current.unlock)),
       el("div", { class: "box forecast" }, el("h3", {}, "เมื่อเปิดใช้จริงต้องมี"),
         el("ul", {}, el("li", {}, "สิทธิ์ใช้ข้อมูลสถานะบัญชีจาก Trinity และความยินยอมของลูกค้า"),
@@ -334,13 +334,13 @@ function demoCard(title, why, href, label) {
 }
 
 const DEMO_LIST = [
-  ["P2–P3", "4 ระดับลูกค้า + หน้าแรกเปลี่ยนตามระดับ", "Free User → Trinity Customer → Trinity Starter → Trinity Investor แต่ละระดับเห็นหน้าแรกต่างกัน", "#/demo/levels", "ลองสลับระดับ →"],
-  ["P2", "สมาชิก + ซิงก์ข้ามเครื่อง", "เข้าสู่ระบบด้วยบัญชีตัวอย่าง เห็นว่าพื้นที่ของฉันจะตามไปทุกเครื่อง", "#/demo/account", "ลองเข้าสู่ระบบ →"],
-  ["P2", "แจ้งเตือน + ความยินยอม PDPA", "เลือกช่องทางและหัวข้อ ถอนความยินยอมได้ มีบันทึกความยินยอม", "#/demo/alerts", "ตั้งค่าการแจ้งเตือน →"],
-  ["P2", "Expert Connect", "เลือกหัวข้อและเวลาเพื่อนัดคุยกับเจ้าหน้าที่", "#/demo/expert", "ลองจองเวลา →"],
-  ["P2", "คิวอนุมัติสำหรับนักวิเคราะห์", "อนุมัติหรือส่งกลับเนื้อหาก่อนขึ้นเว็บ", "#/demo/analyst", "เปิดคิวอนุมัติ →"],
-  ["P2", "เพิ่มหุ้นตัวอื่น", "ขั้นตอนเพิ่มหุ้นและโหวตหุ้นที่อยากให้มีต่อ", "#/demo/stocks", "ดูหุ้นตัวถัดไป →"],
-  ["P3", "พอร์ต + บันทึกการลงทุน", "เชื่อมพอร์ตสมมติ แล้วเห็นเหตุผลที่บันทึกไว้คู่กัน", "#/demo/portfolio", "ลองเชื่อมพอร์ต →"],
-  ["P3", "Dashboard สำหรับ Trinity", "ภาพรวมการเรียนรู้และเส้นทางสู่บริการ", "#/demo/dashboard", "ดู Dashboard →"],
-  ["P3", "Start Small / Odd Lot / ชวนเพื่อน", "เช็กความพร้อมจากสิ่งที่ทำจริง สมัครโปรแกรมและสร้างโค้ดชวนเพื่อน", "#/demo/program", "ดูโปรแกรม →"],
+  ["P2–P3", "4 ระดับลูกค้า + หน้าแรกเปลี่ยนตามระดับ", "Free User → Trinity Customer → Trinity Starter → Trinity Investor แต่ละระดับเห็นหน้าแรกต่างกัน", "#/demo/levels", "ลองสลับระดับ"],
+  ["P2", "สมาชิก + ซิงก์ข้ามเครื่อง", "เข้าสู่ระบบด้วยบัญชีตัวอย่าง เห็นว่าพื้นที่ของฉันจะตามไปทุกเครื่อง", "#/demo/account", "ลองเข้าสู่ระบบ"],
+  ["P2", "แจ้งเตือน + ความยินยอม PDPA", "เลือกช่องทางและหัวข้อ ถอนความยินยอมได้ มีบันทึกความยินยอม", "#/demo/alerts", "ตั้งค่าการแจ้งเตือน"],
+  ["P2", "Expert Connect", "เลือกหัวข้อและเวลาเพื่อนัดคุยกับเจ้าหน้าที่", "#/demo/expert", "ลองจองเวลา"],
+  ["P2", "คิวอนุมัติสำหรับนักวิเคราะห์", "อนุมัติหรือส่งกลับเนื้อหาก่อนขึ้นเว็บ", "#/demo/analyst", "เปิดคิวอนุมัติ"],
+  ["P2", "เพิ่มหุ้นตัวอื่น", "ขั้นตอนเพิ่มหุ้นและโหวตหุ้นที่อยากให้มีต่อ", "#/demo/stocks", "ดูหุ้นตัวถัดไป"],
+  ["P3", "พอร์ต + บันทึกการลงทุน", "เชื่อมพอร์ตสมมติ แล้วเห็นเหตุผลที่บันทึกไว้คู่กัน", "#/demo/portfolio", "ลองเชื่อมพอร์ต"],
+  ["P3", "Dashboard สำหรับ Trinity", "ภาพรวมการเรียนรู้และเส้นทางสู่บริการ", "#/demo/dashboard", "ดู Dashboard"],
+  ["P3", "Start Small / Odd Lot / ชวนเพื่อน", "เช็กความพร้อมจากสิ่งที่ทำจริง สมัครโปรแกรมและสร้างโค้ดชวนเพื่อน", "#/demo/program", "ดูโปรแกรม"],
 ];

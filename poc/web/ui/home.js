@@ -148,13 +148,29 @@ function BrandCard({ co }) {
   return html`<a class="bc" href=${`#/card/${co.companyId}`}>
     <div class="pic" style=${`background:${ui.tint || "#f3f3f8"}`}>
       <button type="button" class=${"follow" + (on ? " on" : "")} aria-pressed=${on ? "true" : "false"}
-        aria-label=${on ? `เลิกติดตาม ${co.ticker}` : `ติดตาม ${co.ticker}`} onClick=${toggle}><${Icon} d=${ICON_BOOKMARK} /></button>
+        aria-label=${on ? `ติดตาม ${co.ticker} อยู่ กดเพื่อเลิกติดตาม` : `ติดตาม ${co.ticker}`} onClick=${toggle}><${Icon} d=${ICON_BOOKMARK} /><span>${on ? "ติดตามอยู่" : "ติดตาม"}</span></button>
       <${Logo} co=${co} />
     </div>
     <h3>${mainBrand(co)}</h3>
     <div class="co">${ui.short || co.name} · ${co.ticker}</div>
-    ${f ? html`<div class="fig"><span class="fl">${f.label}</span><span class="fv"><b>${f.value}</b> ${f.unit} ${f.change ? html`<span class=${changeClass(f.change)}>${f.change}</span>` : null}</span></div>` : null}
+    ${f ? html`<div class="fig"><span class="fl">${f.label}${/ปี \d{4}/.test(f.label) ? "" : ` ${f.period}`}</span><span class="fv"><b>${f.value}</b> ${f.unit} ${f.change ? html`<span class=${changeClass(f.change)}>${f.change}</span>` : null}</span></div>` : null}
   </a>`;
+}
+
+// Categories scroll sideways on a phone: a fade and an arrow show there is more (UXS-02)
+function Cats({ cat, setCat }) {
+  const row = useRef(null);
+  const [more, setMore] = useState(false);
+  const check = () => { const r = row.current; if (r) setMore(r.scrollLeft + r.clientWidth < r.scrollWidth - 4); };
+  useEffect(() => { check(); addEventListener("resize", check); return () => removeEventListener("resize", check); }, []);
+  return html`<div class=${"cats-wrap" + (more ? " has-more" : "")}>
+    <nav class="cats" ref=${row} aria-label="หมวดแบรนด์" onScroll=${check}>
+      ${CATS.map(c => html`<button type="button" class=${"cat" + (cat === c.id ? " on" : "")} aria-pressed=${cat === c.id ? "true" : "false"}
+        onFocus=${e => e.currentTarget.scrollIntoView({ block: "nearest", inline: "nearest" })} onClick=${() => setCat(c.id)}>
+        <${Icon} d=${c.icon} />${c.label}</button>`)}
+    </nav>
+    ${more ? html`<button type="button" class="cats-more" aria-label="ดูหมวดอื่นเพิ่ม" onClick=${() => row.current.scrollBy({ left: 200, behavior: "smooth" })}><${Icon} d=${ICON_ARROW} /></button>` : null}
+  </div>`;
 }
 
 function Slot({ node }) {
@@ -169,7 +185,7 @@ function Home({ deps }) {
   const [extras, setExtras] = useState({});
   useEffect(() => {
     deps.getJSON("/api/brands").then(r => setDirectory(r.ok && Array.isArray(r.body) ? r.body : []));
-    setExtras({ profile: deps.profileHome(), news: deps.whatsNew() });
+    setExtras({ profile: deps.profileHome(), news: deps.whatsNew(), cont: deps.continueCard() });
   }, []);
   const shown = directory.filter(co => cat === "all" || (CO_UI[co.companyId] || {}).cat === cat);
   const byId = Object.fromEntries(directory.map(co => [co.companyId, co]));
@@ -178,19 +194,20 @@ function Home({ deps }) {
   return html`<div class="home3">
     <section class="hero3">
       <h1>หุ้นอยู่ใกล้กว่าที่คิด</h1>
-      <p class="lead">เริ่มจากแบรนด์ที่คุณใช้ทุกวัน แล้วดูว่าบริษัทเบื้องหลังทำเงินอย่างไร</p>
+      <p class="lead">พิมพ์ชื่อแบรนด์ที่คุณใช้ทุกวัน แล้วดูว่าบริษัทเบื้องหลังทำเงินอย่างไร อธิบายด้วยภาษาง่าย ทุกตัวเลขมีเลขหน้าจากรายงานจริงให้เปิดตรวจ</p>
       <${Search} directory=${directory} deps=${deps} />
+      <p class="trust3">ข้อมูลจาก One Report ปี 2568 ของบริษัท และบทวิเคราะห์ Trinity · ไม่ต้องสมัครสมาชิก · ไม่แนะนำซื้อขาย</p>
     </section>
 
-    <nav class="cats" aria-label="หมวดแบรนด์">
-      ${CATS.map(c => html`<button type="button" class=${"cat" + (cat === c.id ? " on" : "")} aria-pressed=${cat === c.id ? "true" : "false"} onClick=${() => setCat(c.id)}>
-        <${Icon} d=${c.icon} />${c.label}</button>`)}
-    </nav>
+    ${extras.cont ? html`<section class="sec3 cont3"><h2>ทำต่อจากครั้งก่อน</h2><${Slot} node=${extras.cont} /></section>` : null}
+
+    <${Cats} cat=${cat} setCat=${setCat} />
 
     <section class="brand-grid3" aria-label="แบรนด์">
       ${directory.length ? shown.map(co => html`<${BrandCard} key=${co.companyId} co=${co} />`)
         : html`<p class="note">กำลังโหลดแบรนด์…</p>`}
     </section>
+    <p class="fig-note">ตัวเลขบนการ์ดคือกำไรสุทธิปี 2568 จาก One Report ของแต่ละบริษัท ชื่อกำไรต่างกันเล็กน้อยตามที่บริษัทรายงาน เช่น BJC ใช้กำไรส่วนที่เป็นของผู้ถือหุ้นบริษัท และ MINT ใช้กำไรสุทธิจากการดำเนินงาน</p>
 
     <section class="sec3">
       <h2>ถามจากรายงานจริงได้เลย</h2>
@@ -214,8 +231,8 @@ function Home({ deps }) {
       </a>
     </section>
 
-    <${Slot} node=${extras.profile} />
     <${Slot} node=${extras.news} />
+    <${Slot} node=${extras.profile} />
   </div>`;
 }
 

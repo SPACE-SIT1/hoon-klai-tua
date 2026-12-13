@@ -63,8 +63,7 @@ def brands(environ):
     """Brands, company names and one headline figure per company, for the search box and brand cards."""
     out = []
     for company in companies.directory():
-        figures = qa.key_figures(company["companyId"])
-        out.append({**company, "figure": figures[0] if figures else None})
+        out.append({**company, "figure": qa.headline_profit(company["companyId"])})
     return 200, out
 
 
@@ -86,6 +85,9 @@ def get_card(environ):
     split = qa.profit_split(company)
     if split:
         extra["profit_split"] = split
+    plain = qa.card_plain(company)
+    if plain:
+        extra["plain"] = plain
     return 200, {**published, **extra}
 
 
