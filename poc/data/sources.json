@@ -1,0 +1,29 @@
+{
+  "note": "เอกสารสาธารณะของบริษัทที่เพิ่มหลัง CPALL (13 ธ.ค. 2569) ดาวน์โหลดและถอดข้อความบนเครื่องทีมด้วย python3 -m poc.sources ผลอยู่ที่ docs/sources/<docId>.json",
+  "documents": [
+    {"docId": "advanc-onereport-2568", "companyId": "advanc", "source": "company", "kind": "one_report",
+     "title": "แบบ 56-1 One Report 2568 ของ ADVANC", "date": "2026-03-10",
+     "url": "https://hub.optiwise.io/th/documents/208434/advanc-ar2025-th.pdf"},
+    {"docId": "bjc-onereport-2568", "companyId": "bjc", "source": "company", "kind": "one_report",
+     "title": "แบบ 56-1 One Report 2568 ของ BJC", "date": "2026-04-03",
+     "url": "https://bjc.listedcompany.com/misc/one-report/20260403-bjc-one-report2025-th.pdf"},
+    {"docId": "osp-onereport-2568", "companyId": "osp", "source": "company", "kind": "one_report",
+     "title": "แบบ 56-1 One Report 2568 ของ OSP", "date": "2026-03-01",
+     "url": "https://hub.optiwise.io/th/documents/209149/osp-one-report2025-th.pdf"},
+    {"docId": "mint-onereport-2568", "companyId": "mint", "source": "company", "kind": "one_report",
+     "title": "แบบ 56-1 One Report 2568 ของ MINT", "date": "2026-03-01",
+     "url": "https://mint.listedcompany.com/misc/one-report/mint-one-report-2025-th.pdf"},
+    {"docId": "trinity-advanc-2026-11-04", "companyId": "advanc", "source": "analyst", "kind": "trinity",
+     "title": "บทวิเคราะห์ Trinity: ADVANC กำไร 3Q26 (4 พ.ย. 2569)", "date": "2026-11-04",
+     "url": "https://www.trinitythai.com/Upload/Research/ADVANC_1793755842_83339.pdf"},
+    {"docId": "trinity-bjc-2026-11-16", "companyId": "bjc", "source": "analyst", "kind": "trinity",
+     "title": "บทวิเคราะห์ Trinity: BJC ประกาศกำไร 3Q26 (16 พ.ย. 2569)", "date": "2026-11-16",
+     "url": "https://www.trinitythai.com/Upload/Research/BJCTha_1794820933_83465.pdf"},
+    {"docId": "trinity-osp-2026-11-16", "companyId": "osp", "source": "analyst", "kind": "trinity",
+     "title": "บทวิเคราะห์ Trinity: OSP ประกาศกำไร 3Q26 (16 พ.ย. 2569)", "date": "2026-11-16",
+     "url": "https://www.trinitythai.com/Upload/Research/OSPTha_1794820683_89739.pdf"},
+    {"docId": "trinity-mint-2026-11-18", "companyId": "mint", "source": "analyst", "kind": "trinity",
+     "title": "บทวิเคราะห์ Trinity: MINT (18 พ.ย. 2569)", "date": "2026-11-18",
+     "url": "https://www.trinitythai.com/Upload/Research/MINTTh_1794964559_89862.pdf"}
+  ]
+}
