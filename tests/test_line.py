@@ -76,10 +76,16 @@ class WebhookTest(unittest.TestCase):
             self.assertEqual(webhook(text_event("EPS คืออะไร")), 503)
 
     def test_advice_question_is_refused_in_line_too(self):
-        self.assertEqual(webhook(text_event("ราคาเป้าหมายของ CPALL เท่าไร")), 200)
+        self.assertEqual(webhook(text_event("ควรซื้อหุ้น CPALL ตอนนี้เลยไหม")), 200)
         token, text = self.sent.call_args.args[:2]
         self.assertEqual(token, "tok")
         self.assertIn("ไม่บอกว่าหุ้นถูกหรือแพง", text)
+
+    def test_target_price_question_gets_trinitys_view_in_line(self):
+        self.assertEqual(webhook(text_event("ราคาเป้าหมายของ CPALL เท่าไร")), 200)
+        text = self.sent.call_args.args[1]
+        self.assertIn("63.00 บาท", text)
+        self.assertIn("17 พ.ย. 2569", text)
 
     def test_question_is_answered_from_the_same_engine(self):
         with patch("poc.qa.ask", return_value={"status": "answered", "message": "ตอบ", "citations": []}) as ask:

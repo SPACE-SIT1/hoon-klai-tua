@@ -65,7 +65,8 @@ def get_card(environ):
         published = None
     if published is None:
         return 404, {"status": "pending_review", "message": "การ์ดนี้ยังรอทีมตรวจและอนุมัติ"}
-    return 200, published
+    view = qa.analyst_view(published.get("companyId"))
+    return 200, {**published, "analyst_view": view} if view else published
 
 
 SLOW_DOWN = "มีการถามจากเครือข่ายนี้ถี่เกินไป กรุณารอสักครู่แล้วลองใหม่"

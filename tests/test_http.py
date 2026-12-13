@@ -92,7 +92,7 @@ class RouterTest(unittest.TestCase):
         app = call("GET", "/app.js")[1].decode("utf-8")
         self.assertIn("มุมมองนักวิเคราะห์ Trinity", app)
         self.assertIn("ไม่ใช่คำแนะนำของหุ้นใกล้ตัว", app)
-        self.assertIn("17 พ.ย. 2569", app)
+        self.assertIn("analystViewBox(c.analyst_view)", app)
         self.assertIn("hkt-profile", app)
         # switching level must not reload the card (would re-count card_open and lose scroll)
         self.assertNotIn("levelSwitch(() =>", app)

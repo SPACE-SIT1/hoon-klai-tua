@@ -173,35 +173,29 @@ async function cardPage(companyId) {
       el("div", { class: "box risk" }, el("h3", {}, "ความเสี่ยงสำคัญ"), guide("key_risks"), items(c.key_risks, cites)),
       el("h2", {}, "ศัพท์ที่ควรรู้"), guide("financial_terms"), items(c.financial_terms, cites)),
     companyId === "cpall" ? newsBox() : null,
-    companyId === "cpall" ? analystViewBox() : null,
+    analystViewBox(c.analyst_view),
     el("div", { class: "actions" },
       el("a", { class: "button", href: "#/practice" }, "ลองฝึกคิดจากการ์ดนี้ →"),
       el("a", { class: "button secondary", href: "#/ask" }, "มีคำถามต่อ? ถาม AI"),
       el("a", { class: "button secondary", href: "#/evolution" }, "บทวิเคราะห์เปลี่ยนไปอย่างไร")));
 }
 
-// ---------- มุมมองนักวิเคราะห์ Trinity: ข้อมูลจากหน้า 1 ของบทวิเคราะห์ (SiT อนุมัติให้แสดง 13 ธ.ค. 2569) ----------
-// แสดงเฉพาะบนการ์ด เป็นข้อมูลของ Trinity ไม่ใช่คำแนะนำของระบบ; AI / LINE / MCP ยังไม่ตอบเรื่องคำแนะนำหรือราคาเป้าหมาย
-const ANALYST_VIEW = {
-  docId: "trinity-cpall-2026-11-17", date: "17 พ.ย. 2569", page: 1,
-  url: "https://www.trinitythai.com/Upload/Research/CPALLT_1794887823_62026.pdf",
-  rating: "ซื้อ", target: "63.00 บาท (ปี 2027, อิงวิธี DCF)", upside: "+27%",
-  closeAtReport: "49.80 บาท", consensus: "62 บาท"
-};
-
-function analystViewBox() {
-  const v = ANALYST_VIEW;
+// ---------- มุมมองนักวิเคราะห์ Trinity (SiT อนุมัติ 13 ธ.ค. 2569) ----------
+// ข้อมูลมาจาก poc/data/analyst_view.json ผ่าน /api/card (ไฟล์เดียวกับที่ ถาม AI / LINE / MCP ใช้ตอบ)
+function analystViewBox(v) {
+  if (!v) return null;
   const row = (k, val) => el("li", {}, el("strong", {}, k + ": "), val);
   return el("div", { class: "box analyst", role: "note", "aria-label": "มุมมองนักวิเคราะห์ Trinity" },
     el("h3", {}, "มุมมองนักวิเคราะห์ Trinity (คำแนะนำ / ราคาเป้าหมาย)"),
-    el("p", { class: "src-label" }, `จากบทวิเคราะห์วันที่ ${v.date} · หน้า ${v.page} · เป็นความเห็นของนักวิเคราะห์ ไม่ใช่คำแนะนำของหุ้นใกล้ตัว`),
+    el("p", { class: "src-label" }, `จากบทวิเคราะห์วันที่ ${v.dateThai} · หน้า ${v.page} · เป็นความเห็นของนักวิเคราะห์ ไม่ใช่คำแนะนำของหุ้นใกล้ตัว`),
     el("ul", {},
       row("คำแนะนำ", v.rating),
-      row("ราคาเป้าหมาย", v.target),
-      row("Upside/Downside", `${v.upside} (เทียบราคาปิด ${v.closeAtReport} ณ วันที่บทวิเคราะห์)`),
-      row("ค่ากลางราคาเป้าหมายของนักวิเคราะห์ในตลาด (Median Consensus)", v.consensus)),
+      row("ราคาเป้าหมาย", `${v.targetPrice} บาท (ปี ${v.targetYear}, อิงวิธี ${v.method})`),
+      row("Upside/Downside", `${v.upside} (เทียบราคาปิด ${v.closeAtReport} บาท ณ วันที่บทวิเคราะห์)`),
+      row("ค่ากลางราคาเป้าหมายของนักวิเคราะห์ในตลาด (Median Consensus)", `${v.consensus} บาท`)),
     el("p", { class: "note" }, "ราคาเป้าหมายเป็นการคาดการณ์ ณ วันที่ออกบทวิเคราะห์ ราคาหุ้นวันนี้อาจต่างไปแล้ว และนักวิเคราะห์อาจเปลี่ยนมุมมองได้ การลงทุนมีความเสี่ยง ควรอ่านบทวิเคราะห์ฉบับเต็มและตัดสินใจตามเป้าหมายและความเสี่ยงของตัวเอง"),
-    el("p", {}, el("a", { href: v.url, target: "_blank", rel: "noopener" }, `เปิดบทวิเคราะห์ฉบับเต็ม (PDF หน้า ${v.page}) ↗`)));
+    el("p", {}, el("a", { href: v.url, target: "_blank", rel: "noopener" }, `เปิดบทวิเคราะห์ฉบับเต็ม (PDF หน้า ${v.page}) ↗`),
+      " · ถาม AI ได้ เช่น \"ราคาเป้าหมายของ CPALL เท่าไร\""));
 }
 
 // ---------- ข่าวแจ้งตลาดฯ ล่าสุด: แหล่งข้อมูลที่อัปเดตเอง (/api/news) ----------
@@ -315,7 +309,7 @@ async function evolutionPage() {
     ? el("div", { class: "box" }, el("p", { class: "src-label" }, info.label), el("p", {}, s.text, " ",
         citeLink({ url: s.url, page: s.page, title: "บทวิเคราะห์ Trinity" })))
     : el("div", { class: "box" }, el("p", { class: "src-label" }, info.label), el("p", { class: "note" }, "— ไม่ได้กล่าวถึงในฉบับนี้ —"));
-  page(d.title, "เทียบบทวิเคราะห์ฉบับเก่ากับฉบับใหม่ ให้เห็นว่าอะไรเปลี่ยน พร้อมเลขหน้าของทั้งสองฉบับ ไม่มีราคาเป้าหมายหรือคำแนะนำซื้อขาย",
+  page(d.title, "เทียบบทวิเคราะห์ฉบับเก่ากับฉบับใหม่ ให้เห็นว่าอะไรเปลี่ยน พร้อมเลขหน้าของทั้งสองฉบับ (ดูคำแนะนำและราคาเป้าหมายล่าสุดได้ที่การ์ด CPALL)",
     el("p", { class: "badge warn" }, d.review),
     ...d.rows.map(r => el("div", { class: "panel" }, el("h2", { style: "margin-top:0" }, r.topic),
       el("div", { class: "compare" }, side(r.before, d.before), side(r.after, d.after)),
@@ -932,7 +926,7 @@ async function statusPage() {
     group("ยังไม่มีในต้นแบบนี้", "risk", [
       ["Login / สมาชิกจริง และเก็บข้อมูลข้ามเครื่อง", "มีแค่ตัวอย่าง"], ["เชื่อมบัญชีหรือพอร์ตจริง", "มีแค่ตัวอย่างพอร์ตสมมติ"], ["ราคาหุ้นสด"],
       ["แจ้งเตือนทางอีเมลหรือ LINE จริง", "มีแค่ตัวอย่างหน้าตั้งค่า ต้องขอความยินยอมตาม PDPA ก่อน"],
-      ["ราคาเป้าหมายและคำแนะนำของนักวิเคราะห์", "แสดงบนการ์ดตามบทวิเคราะห์ Trinity ล่าสุด พร้อมวันที่และหน้า ส่วน AI ยังไม่ตอบเรื่องนี้"]]),
+      ["ราคาเป้าหมายและคำแนะนำของนักวิเคราะห์", "แสดงบนการ์ด และ ถาม AI / LINE / MCP ตอบได้ ตามบทวิเคราะห์ Trinity ล่าสุด พร้อมวันที่ หน้า และคำเตือนความเสี่ยง (ยังไม่ตอบว่าผู้ใช้ควรซื้อหรือไม่)"]]),
     nextButton("#/", "กลับไปลองใช้ →"));
 }
 
@@ -964,7 +958,7 @@ function mcpPage() {
     ["search_cpall_documents", "ค้นข้อความจาก One Report และบทวิเคราะห์ Trinity พร้อมเลขหน้าและลิงก์ต้นฉบับ"],
     ["get_research_card", "ดึง Research Card CPALL ที่ทีมตรวจแล้ว ทุกข้อมีที่มา"],
     ["get_cpall_announcements", "ข่าวแจ้งตลาดหลักทรัพย์ล่าสุดของ CP ALL ดึงจากเว็บบริษัทอัตโนมัติ พร้อมลิงก์ PDF"],
-    ["ask_cpall", "ถามเหมือนหน้า ถาม AI: ตอบจากเอกสารพร้อมที่มา ไม่ให้ราคาเป้าหมายหรือคำแนะนำซื้อขาย"]];
+    ["ask_cpall", "ถามเหมือนหน้า ถาม AI: ตอบจากเอกสารพร้อมที่มา บอกคำแนะนำและราคาเป้าหมายของ Trinity ได้ แต่ไม่บอกว่าผู้ใช้ควรซื้อหรือขาย"]];
   page("หุ้นใกล้ตัวสำหรับ AI ตัวอื่น (MCP)", "MCP คือช่องเชื่อมมาตรฐานที่ให้ผู้ช่วย AI เช่น Claude หรือ ChatGPT ต่อเข้ามาใช้ Research Engine ของเราได้ ใช้กฎเดียวกับเว็บ",
     el("div", { class: "panel" }, el("p", { class: "live-flag" }, "ใช้ได้จริงแล้ว"),
       el("p", {}, "ที่อยู่สำหรับเชื่อม (Streamable HTTP):"),
