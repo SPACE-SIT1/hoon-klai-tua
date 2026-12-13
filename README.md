@@ -4,9 +4,9 @@
 
 เป้าหมายทางธุรกิจที่ทีมเลือกสำหรับรอบสองคือ **การหาลูกค้าใหม่ให้ Trinity (Customer Acquisition)** ผ่านเส้นทางที่เริ่มจากการเรียนรู้ ผู้ใช้ต้องเลือกขั้นตอนต่อไปด้วยตนเอง การเข้าใจข้อมูลไม่ได้หมายความว่าต้องเปิดบัญชีหรือซื้อขาย
 
-## สถานะระบบ ณ 12 ธันวาคม 2569
+## สถานะระบบ ณ 14 ธันวาคม 2569
 
-**เว็บ:** https://hoon-klai-tua.vercel.app ใช้ข้อมูลจริงของ 5 บริษัท (CPALL, ADVANC, BJC, OSP, MINT; ฝึกคิด/Evolution/ข่าวล่าสุดยังเฉพาะ CPALL) ผู้ใช้เดินครบ 6 ขั้น: ค้นแบรนด์ → Research Card → ถาม AI → บทเรียน → แบบทดสอบ → บริการ Trinity (LINE เป็นภาพตัวอย่าง)
+**เว็บ:** https://hoon-klai-tua.vercel.app ใช้ข้อมูลจริงของ 5 บริษัท (CPALL, ADVANC, BJC, OSP, MINT; ฝึกคิด/Evolution/ข่าวล่าสุดยังเฉพาะ CPALL) ผู้ใช้เริ่มจาก Welcome 2 คำถาม (ข้ามได้) แล้วค้นแบรนด์ → Research Card → ถาม AI / ฝึกคิด / บทเรียน → งบซื้อหุ้นและบริการ Trinity ระดับความรู้กำหนดความซับซ้อน เป้าหมายกำหนดขั้นต่อไป ช่องทางอื่น: LINE OA จริงและ MCP endpoint
 
 ```text
 One Report 2568 (ส่วนที่ 1) ─┐
@@ -22,12 +22,13 @@ One Report 2568 (ส่วนที่ 1) ─┐
 | --- | --- | --- |
 | ถาม AI จาก One Report + บทวิเคราะห์ พร้อมเลขหน้า | **Implemented** — ชุดทดสอบ 16 ข้อ ตอบถูกทุกข้อที่ AI ตอบได้ · 12 ธ.ค. ชุด 32 ข้อบนเว็บจริง: เนื้อหาถูก 12/13, อ้างอิงถูก 13/13, ปฏิเสธถูก 16/16 | `poc/qa.py`, `poc/retrieve.py`, [ผลประเมิน](docs/RAG_EVAL.md) |
 | มุมมองนักวิเคราะห์ Trinity แสดงบน Research Card CPALL พร้อมวันที่ หน้า และคำเตือน (5 บริษัท) และ Ask AI, LINE, MCP ตอบจากไฟล์เดียวกันโดยไม่ผ่าน AI ส่วนคำถามแนว "ฉันควรซื้อไหม" ถูกปฏิเสธ | **Implemented** | `poc/qa.py`, `tests/test_analyst_view.py`, `tests/test_qa_safety.py` |
-| Research Card CPALL (ผลจริงแยกจากประมาณการ) | **Implemented** — AI ร่าง ทีม PerfectFamily ตรวจและอนุมัติ 12 ธ.ค. 2569 | `poc/data/cards/cpall.json` |
+| Research Card 5 บริษัท (ผลจริงแยกจากประมาณการ) | **Implemented** — AI ร่าง ทีม PerfectFamily ตรวจและอนุมัติ 12 ธ.ค. 2569 | `poc/data/cards/cpall.json` |
 | ฝึกคิด / Think & Compare: ตอบโจทย์ CPALL แล้วเทียบเหตุผลนักวิเคราะห์ เช็ก Rubric เอง แก้คำตอบได้ | **Implemented** — ยังไม่ได้ทดสอบกับผู้ใช้ เฉลยเป็นสรุปของทีม ยังไม่ผ่านนักวิเคราะห์ | `poc/exercise.py`, `poc/data/exercises.json` |
 | บทเรียน 4 บท แบบทดสอบ 6 ข้อ บริการ Trinity 6 รายการ | **Implemented** | `poc/learning.py`, `poc/data/*.json` |
 | จำกัดจำนวนครั้งต่อเครือข่าย: ถาม AI 8 ครั้ง/นาที 120 ครั้ง/วัน, บันทึกการใช้งาน 120 ครั้ง/นาที | **Implemented** — นับรวมใน Supabase (`rate_hit` ใน `docs/supabase.sql`) ถ้า Supabase ไม่ตอบจะนับแยกในแต่ละเครื่องแทน ปรับได้ด้วย `HOON_RATE_ASK` / `HOON_RATE_EVENT` | `poc/ratelimit.py`, `tests/test_ratelimit.py` |
 | บันทึกการใช้งาน (events) และหน้าสถิติ | **Implemented** — ทดสอบบน Preview แล้ว | `poc/events.py`, `docs/supabase.sql` |
-| หลายบริษัท, LINE จริง, ทดสอบกับผู้ใช้จริง | **Proposed** | — |
+| หลายบริษัท (5), LINE OA, MCP endpoint, ข่าวแจ้งตลาดฯ อัตโนมัติ | **Implemented** | `poc/companies.py`, `poc/line.py`, `poc/mcp_server.py`, `poc/news.py` |
+| ทดสอบกับผู้ใช้จริง | **Proposed** — ยังไม่ได้ทำ | — |
 
 ### คำสั่งที่ใช้
 
@@ -41,7 +42,7 @@ for f in poc/data/kb/*.json; do python3 -m poc.embed $f; done   # บริษ�
 python3 -m poc.card draft cpall                      # AI ร่างการ์ด (สถานะ draft ยังไม่ขึ้นเว็บ)
 python3 -m poc.card approve cpall --reviewer "ทีม PerfectFamily"
 python3 -m poc.qa "รายได้รวมปี 2568 เท่าไร"           # ดูว่าระบบหยิบหน้าไหนให้ AI และคำตอบ
-python3 -m poc.evaluate                              # วัดผล 32 คำถาม (รันในเครื่อง ไม่ต้องเปิดเซิร์ฟเวอร์)
+python3 -m poc.evaluate                              # วัดผล 41 คำถาม (รันในเครื่อง ไม่ต้องเปิดเซิร์ฟเวอร์)
 HOON_PORT=8123 python3 -m poc.server                 # เปิดเว็บบนเครื่องที่ http://127.0.0.1:8123
 ```
 
@@ -51,7 +52,7 @@ HOON_PORT=8123 python3 -m poc.server                 # เปิดเว็บ�
 
 ตั้ง `GEMINI_API_KEY` แล้วรัน `HOON_PORT=8123 python3 -m poc.server` จากโฟลเดอร์ Repository แล้วเปิด http://127.0.0.1:8123 ใน Chrome กด Ctrl+C เพื่อหยุด ถ้าไม่ตั้งคีย์ ส่วนอื่นยังใช้ได้แต่ถาม AI จะตอบไม่ได้
 
-Repository เก็บโค้ดเว็บและเอกสารเทคนิคของทีม ดู [สถานะและงานค้าง](docs/HANDOFF.md)
+Repository เก็บโค้ดเว็บและเอกสารเทคนิคของทีม ดู [สถานะและงานค้าง](docs/HANDOFF.md) (ประวัติเก่าอยู่ใน `docs/archive/`)
 
 **เริ่มอ่านตามลำดับนี้**
 
