@@ -456,7 +456,7 @@ async function cardPage(companyId, sectionId) {
       el("p", { class: "review-line" }, "ภาษาง่ายในหน้านี้ร่างโดย AI รอทีมตรวจรับรอง ตัวเลขและเลขหน้ายกจากรายงานจริง เปิดอ่านข้อความต้นฉบับได้ทุกข้อ"),
       typeof levelSwitch !== "undefined" ? levelSwitch() : null),
     anchors, ordered.map(s => s[2]), endBlock,
-    el("p", { class: "reviewed" }, `ข้อมูลในการ์ดตรวจโดย ${c.reviewed_by}${reviewed ? " เมื่อ " + reviewed : ""} · ประโยคภาษาง่ายยังรอทีมตรวจรับรอง`),
+    el("p", { class: "reviewed" }, "ข้อมูลในการ์ดอ้างอิงจากเอกสารต้นทาง พร้อมเลขหน้าให้เปิดตรวจ · ประโยคภาษาง่ายยังรอทีมตรวจรับรอง"),
     el("a", { class: "ask-float", href: `#/ask/${companyId}` }, svgIcon("chat"), "ถาม AI")));
   view.className = "wide";
 
