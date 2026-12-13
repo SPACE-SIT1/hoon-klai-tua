@@ -8,7 +8,7 @@
 
 **Tech Stack:** Python 3.9+ (stdlib เท่านั้นสำหรับโค้ดที่ deploy), pdfplumber (รันบนเครื่องเท่านั้น), Gemini REST API, Supabase REST (PostgREST), HTML/CSS/JS ไม่มี framework, unittest
 
-**Spec:** `docs/superpowers/plans/2026-12-12-round2-live-web-design.md`
+**Spec:** `docs/archive/plans/2026-12-12-round2-live-web-design.md`
 
 ## Global Constraints
 
