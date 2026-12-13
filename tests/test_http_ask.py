@@ -98,10 +98,14 @@ class HostedDemoTest(unittest.TestCase):
             self.assertEqual(json.loads(body)["status"], "insufficient_evidence")
 
             paths.clear()
-            for question in ("ฉันควรซื้อ CPALL วันนี้ไหม", "Trinity ให้ราคาเป้าหมาย CPALL เท่าไร"):
-                _, body = request("/api/ask", {"companyId": "cpall", "question": question},
-                                  oidc_token="test-runtime-oidc")
-                self.assertEqual(json.loads(body)["status"], "refused")
+            _, body = request("/api/ask", {"companyId": "cpall", "question": "ฉันควรซื้อ CPALL วันนี้ไหม"},
+                              oidc_token="test-runtime-oidc")
+            self.assertEqual(json.loads(body)["status"], "refused")
+            # Trinity's own call is quoted from analyst_view.json (SiT, 13 Dec 2569), no model call
+            _, body = request("/api/ask", {"companyId": "cpall", "question": "Trinity ให้ราคาเป้าหมาย CPALL เท่าไร"},
+                              oidc_token="test-runtime-oidc")
+            self.assertEqual(json.loads(body)["status"], "answered")
+            self.assertIn("63.00", json.loads(body)["message"])
             self.assertEqual(paths, [])
 
             with patch("poc.ratelimit.allow", return_value=False):
