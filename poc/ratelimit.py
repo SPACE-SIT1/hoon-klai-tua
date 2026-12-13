@@ -25,6 +25,7 @@ DEFAULT_LIMITS = {
     "ask": ((60, 8), (86400, 120)),
     "event": ((60, 120), (86400, 3000)),
     "line": ((60, 8), (86400, 120)),
+    "mcp": ((60, 30), (86400, 1500)),  # every MCP tool call; ask_cpall also counts against "ask"
 }
 TIMEOUT = 1.5  # inside the 30 s budget of /api/ask
 REMOTE_RETRY = 300  # after Supabase fails, use memory counts for this many seconds
