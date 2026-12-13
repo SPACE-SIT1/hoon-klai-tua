@@ -42,7 +42,13 @@ def main(argv=None):
     def save():
         # Save after every batch so a stopped run resumes where it left off.
         path.write_text(json.dumps(records, ensure_ascii=False) + "\n", encoding="utf-8")
-    count = fill(records, on_batch=save)
+    try:
+        count = fill(records, on_batch=save)
+    except gemini.QuotaError:
+        save()
+        done = sum(1 for row in records if row.get("embedding"))
+        raise SystemExit(f"โควตา Gemini วันนี้เต็ม บันทึกแล้ว {done}/{len(records)} รายการใน {path} "
+                         "พรุ่งนี้รันคำสั่งเดิมอีกครั้ง ระบบจะทำต่อจากที่ค้างไว้")
     save()
     print(f"เพิ่ม embedding {count} รายการใน {path}")
 
