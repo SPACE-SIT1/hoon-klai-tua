@@ -77,21 +77,26 @@ function welcomeScreen(onDone, editing) {
     };
     view.className = "welcome";
     view.replaceChildren(
-      el("div", { class: "wl-brand" }, el("span", { class: "logo-mark", "aria-hidden": "true" }, el("i")), "หุ้นใกล้ตัว"),
-      el("p", { class: "wl-step" }, `${step + 1} จาก 2`),
-      el("h1", {}, first ? "คุณรู้จักการลงทุนในหุ้นแค่ไหน" : "วันนี้อยากได้อะไรจากหุ้นใกล้ตัว"),
+      el("aside", { class: "wl-side", "aria-hidden": "true" },
+        el("span", { class: "wl-tri" }),
+        el("p", {}, "หุ้นอยู่ใกล้กว่าที่คิด"),
+        el("div", { class: "wl-logos" }, ["cpall", "advanc", "bjc", "osp", "mint"].map(id => logoPlate(id, "", "wl"))),
+        el("small", {}, "7-Eleven · AIS · Big C · M-150 · Swensen's")),
+      el("p", { class: "wl-step" }, el("i", { class: first ? "on" : "on" }), el("i", { class: first ? "" : "on" }), `${step + 1} จาก 2`),
+      el("h1", { tabindex: "-1" }, first ? "คุณรู้จักการลงทุนในหุ้นแค่ไหน" : "วันนี้อยากได้อะไรจากหุ้นใกล้ตัว"),
       el("p", { class: "wl-lead" }, first ? "เลือกข้อที่ใกล้ที่สุด เราจะเรียงเนื้อหาและเลือกคำอธิบายให้พอดีกับคุณ ข้อมูลทุกอย่างยังเปิดดูได้เหมือนเดิม" : "เลือกหนึ่งข้อ เราจะเสนอขั้นต่อไปที่ตรงกับเป้าหมายนี้"),
       el("div", { class: "wl-options", role: "group", "aria-label": first ? "ระดับความรู้" : "เป้าหมาย" },
         options.map(([value, label, note]) => {
           const on = (editing || step === 1 || draft.experience) && (first ? (draft.experience && value === current) : value === current);
           return el("button", { type: "button", class: "wl-opt" + (on ? " on" : ""), "aria-pressed": on ? "true" : "false", onclick: () => pick(value) },
-            el("strong", {}, label), note ? el("span", {}, note) : null);
+            el("span", { class: "wl-t" }, el("strong", {}, label), note ? el("span", {}, note) : null), svgIcon("arrow"));
         })),
       el("div", { class: "wl-foot" },
         step > 0 ? el("button", { type: "button", class: "link", onclick: () => { step = 0; render(); } }, "ย้อนกลับ") : null,
         el("button", { type: "button", class: "link", onclick: skip }, editing ? "ยกเลิก" : "ข้ามไปเลือกแบรนด์"),
         el("span", { class: "note" }, "คำตอบเก็บในเบราว์เซอร์นี้เท่านั้น เปลี่ยนได้ที่พื้นที่ของฉัน")));
-    const again = view.querySelector(".wl-opt.on") || view.querySelector(".wl-opt"); if (again) again.focus({ preventScroll: true });
+    // focus the heading, not an option: a ring on the first option would look like it is already chosen
+    const h = view.querySelector("h1"); if (h) h.focus({ preventScroll: true });
     window.scrollTo(0, 0);
   };
   render();
@@ -104,11 +109,15 @@ function onboardingPage() {
 function recommendedStep() {
   const p = readProfile(), stage = profileStage(p), goal = (p.goals || [])[0];
   const cont = typeof continueStep !== "undefined" ? continueStep() : null;
-  if (cont) return { k: "ทำต่อจากครั้งก่อน", t: cont.t, why: "", href: cont.href, label: "ไปต่อ" };
-  if (goal === "start") return { k: "ขั้นต่อไปสำหรับคุณ", t: "ลองคำนวณว่างบของคุณซื้อหุ้นได้กี่หุ้น", why: "ใส่ราคาเอง เห็นค่าธรรมเนียมตามที่ Trinity ประกาศ", href: "#/budget", label: "คำนวณงบ" };
-  if (goal === "research" || stage === "some") return { k: "ขั้นต่อไปสำหรับคุณ", t: "ลองวิเคราะห์ผลจริงเทียบกับประมาณการ", why: "ตอบด้วยความคิดของคุณ แล้วเทียบกับเหตุผลของนักวิเคราะห์ Trinity", href: "#/practice/cpall-2026-forecast", label: "เริ่มโจทย์" };
-  if (goal === "follow" || stage === "follow") return { k: "ขั้นต่อไปสำหรับคุณ", t: "ดูมุมมองและข่าวล่าสุดของ CPALL", why: "บทวิเคราะห์ Trinity วันที่ล่าสุดและข่าวแจ้งตลาดฯ", href: "#/card/cpall/view", label: "ดูมุมมอง" };
-  return { k: "ลองคิดแบบนักวิเคราะห์", t: "ยอดขายโต 5.5% แต่กำไรโต 20.2% คุณคิดว่าเพราะอะไร", why: "ตอบสั้น ๆ ด้วยความคิดของคุณเอง แล้วดูเหตุผลจากบทวิเคราะห์ Trinity", href: "#/practice/cpall-1q26-profit", label: "เริ่มคิด", teaser: true };
+  if (cont) return { k: "ทำต่อจากครั้งก่อน", t: cont.t, why: "", href: cont.href, label: "ไปต่อ", co: cont.co };
+  // someone who follows stocks wants their own brand, so use the one they watch or read last, not always CPALL
+  const mine = (typeof readWatch !== "undefined" && readWatch()[0]) || (typeof lastCompany !== "undefined" && lastCompany()) || "cpall";
+  const brand = typeof companyOf !== "undefined" ? companyOf(mine).brand : "CPALL";
+  if (goal === "start") return { k: "ขั้นต่อไปสำหรับคุณ", t: "ลองคำนวณว่างบของคุณซื้อหุ้นได้กี่หุ้น", why: "ใส่ราคาเอง เห็นค่าธรรมเนียมตามที่ Trinity ประกาศ", href: "#/budget", label: "คำนวณงบ", icon: "฿" };
+  if (stage === "follow" || (goal === "follow" && stage !== "new")) return { k: "ขั้นต่อไปสำหรับคุณ", t: `ดูมุมมองนักวิเคราะห์และข่าวล่าสุดของ ${brand}`, why: "บทวิเคราะห์ Trinity วันที่ล่าสุด พร้อมเลขหน้าให้เปิดตรวจ", href: `#/card/${mine}/view`, label: "ดูมุมมอง", co: mine };
+  if (stage === "some") return { k: "ขั้นต่อไปสำหรับคุณ", t: "ลองวิเคราะห์ผลจริงเทียบกับประมาณการ", why: "ตอบด้วยความคิดของคุณ แล้วเทียบกับเหตุผลของนักวิเคราะห์ Trinity", href: "#/practice/cpall-2026-forecast", label: "เริ่มโจทย์", co: "cpall" };
+  // a beginner starts with the shortest exercise, whatever goal they picked
+  return { k: "ลองคิดแบบนักวิเคราะห์ · ราว 3 นาที", t: "ยอดขายโต 5.5% แต่กำไรโต 20.2% คุณคิดว่าเพราะอะไร", why: "ตอบสั้น ๆ ด้วยความคิดของคุณเอง แล้วดูเหตุผลจากบทวิเคราะห์ Trinity", href: "#/practice/cpall-1q26-profit", label: "เริ่มคิด", teaser: true, co: "cpall" };
 }
 
 function profileSummary(p) {

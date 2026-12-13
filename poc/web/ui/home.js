@@ -183,14 +183,20 @@ function Slot({ node }) {
   return html`<div ref=${ref}></div>`;
 }
 
-function Next({ step, line }) {
+function Next({ step, line, directory }) {
   if (!step) return null;
-  return html`<section class="next3" aria-label="ขั้นต่อไป">
-    <p class="k">${step.k}</p>
-    ${step.teaser ? html`<${Teaser} />` : html`<h2>${step.t}</h2>
-      ${step.why ? html`<p>${step.why}</p>` : null}
-      <a class="button" href=${step.href}>${step.label}</a>`}
-    ${line ? html`<p class="mine">${line} · <a href="#/onboarding">เปลี่ยนคำตอบ</a></p>` : null}
+  const co = step.co && directory.find(d => d.companyId === step.co);
+  return html`<section class=${"next3" + (step.teaser ? " has-form" : "")} aria-label="ขั้นต่อไป">
+    <div class="n-text">
+      <p class="k">${step.k}</p>
+      ${step.teaser ? null : html`<h2>${step.t}</h2>${step.why ? html`<p class="why">${step.why}</p>` : null}`}
+      ${step.teaser ? html`<h2>${step.t}</h2><p class="why">${step.why}</p>` : null}
+      ${step.teaser ? null : html`<a class="button yellow" href=${step.href}>${step.label}<${Icon} d=${ICON_ARROW} /></a>`}
+      ${line ? html`<p class="mine">${line} · <a href="#/onboarding">เปลี่ยนคำตอบ</a></p>` : null}
+    </div>
+    ${step.teaser ? html`<${Teaser} />` : html`<div class="n-art" aria-hidden="true">
+      ${co ? html`<${Logo} co=${co} size="lg" />` : html`<span class="n-ic">${step.icon || html`<${Icon} d=${ICON_ARROW} />`}</span>`}
+      <span class="n-tri"></span></div>`}
   </section>`;
 }
 
@@ -210,13 +216,14 @@ function Home({ deps }) {
       <p class="trust3">ข้อมูลจาก One Report ปี 2568 และบทวิเคราะห์ Trinity · ไม่ต้องสมัครสมาชิก · ไม่แนะนำซื้อขาย</p>
     </section>
 
+    <${Next} step=${extras.step} line=${extras.line} directory=${directory} />
+
     <section class="brand-grid3" aria-label="แบรนด์">
       ${directory.length ? directory.map(co => html`<${BrandCard} key=${co.companyId} co=${co} />`)
         : html`<p class="note">กำลังโหลดแบรนด์…</p>`}
     </section>
     <p class="fig-note">ตัวเลขบนการ์ดคือกำไรสุทธิปี 2568 จาก One Report ของแต่ละบริษัท ชื่อกำไรต่างกันเล็กน้อยตามที่บริษัทรายงาน เช่น BJC ใช้กำไรส่วนที่เป็นของผู้ถือหุ้นบริษัท และ MINT ใช้กำไรสุทธิจากการดำเนินงาน</p>
 
-    <${Next} step=${extras.step} line=${extras.line} />
     <${Slot} node=${extras.news} />
   </div>`;
 }

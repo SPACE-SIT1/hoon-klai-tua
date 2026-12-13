@@ -177,6 +177,7 @@ async function brandDirectory() {
   if (!brandsCache) brandsCache = getJSON("/api/brands").then(r => (r.ok && Array.isArray(r.body) ? r.body : []));
   return brandsCache;
 }
+const TINTS = { cpall: "#e5f1eb", advanc: "#eef5dd", bjc: "#eaf3d7", osp: "#fff4c8", mint: "#fdeaea" };
 const SQUARE_LOGOS = new Set(["bjc", "osp"]);
 function logoPlate(companyId, alt, size) {
   const plate = el("span", { class: `plate${SQUARE_LOGOS.has(companyId) ? " sq" : ""}${size ? " " + size : ""}` });
@@ -442,9 +443,9 @@ async function cardPage(companyId, sectionId) {
     } }, label)));
 
   document.title = `${brand.brand} · ${c.ticker} · หุ้นใกล้ตัว`;
-  page(null, null, el("div", { class: "cp one" },
+  page(null, null, el("div", { class: "cp one", style: `--tint:${TINTS[companyId] || "#f3f3f8"}` },
     el("a", { class: "back", href: "#/" }, svgIcon("back"), "สำรวจแบรนด์"),
-    el("div", { class: "idrow" }, logoPlate(companyId, brand.brand, "id"),
+    el("div", { class: "idrow co-hero", style: `--tint:${TINTS[companyId] || "#f3f3f8"}` }, logoPlate(companyId, brand.brand, "id"),
       el("div", { class: "who" }, el("h1", {}, brand.brand),
         el("p", { class: "belongs" }, "เป็นธุรกิจของ ", el("b", {}, brand.short || (co ? co.name : brand.ticker)), " · หุ้น ", el("b", {}, c.ticker),
           siblings.length ? ` · บริษัทเดียวกันยังมี ${siblings.join(", ")}` : null)),
@@ -930,7 +931,7 @@ function askHistory() {
 function examplesFor(co) {
   const stage = typeof profileStage !== "undefined" ? profileStage() : "new";
   if (stage !== "new") return co.examples;
-  return [`${co.brand} หารายได้จากอะไรบ้าง`, `กำไรของ ${co.ticker} มาจากไหน`, `ความเสี่ยงของ ${co.ticker} คืออะไร`];
+  return [`${co.brand} หารายได้จากอะไรบ้าง`, `กำไรของ ${co.brand} มาจากไหน`, `ความเสี่ยงของ ${co.brand} คืออะไร`];
 }
 function chatBox(co) {
   const status = el("p", { class: "status", role: "status" });
