@@ -167,6 +167,21 @@ def key_figures(company="cpall"):
     return out
 
 
+PROFIT_SPLIT_FILE = KEY_FIGURES_FILE.parent / "profit_split.json"
+
+
+def profit_split(company="cpall"):
+    """Profit share by business line, quoted from a One Report page, or None when not checked yet."""
+    row = json.loads(PROFIT_SPLIT_FILE.read_text(encoding="utf-8")).get("companies", {}).get(company)
+    if not row:
+        return None
+    record = {r["id"]: r for r in load_records(company)}.get(row["citationId"])
+    if not record:
+        return None
+    return {"title": row["title"], "parts": row["parts"], "page": record.get("page"),
+            "url": record.get("url"), "source": record.get("title")}
+
+
 def asks_analyst_view(question):
     text = unicodedata.normalize("NFC", question)
     if PERSONAL_ADVICE.search("".join(text.lower().split())) or PERSONAL_ADVICE.search(text):

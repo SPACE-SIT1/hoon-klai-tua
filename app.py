@@ -83,6 +83,9 @@ def get_card(environ):
         extra["key_figures"] = figures
     if view:
         extra["analyst_view"] = view
+    split = qa.profit_split(company)
+    if split:
+        extra["profit_split"] = split
     return 200, {**published, **extra}
 
 

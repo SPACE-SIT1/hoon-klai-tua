@@ -205,6 +205,17 @@ class KeyFiguresTest(unittest.TestCase):
                 self.assertIn(" ".join(row["quote"].split()), texts[row["citationId"]], (company, row["label"]))
                 self.assertIn(row["value"], row["quote"], (company, row["label"]))
 
+    def test_profit_split_is_quoted_from_its_page_and_adds_up(self):
+        data = json.loads(qa.PROFIT_SPLIT_FILE.read_text(encoding="utf-8"))["companies"]
+        for company, row in data.items():
+            texts = {r["id"]: " ".join(r["text"].split()) for r in qa.load_records(company)}
+            self.assertIn(" ".join(row["quote"].split()), texts[row["citationId"]], company)
+            self.assertEqual(sum(p["pct"] for p in row["parts"]), 100, company)
+            for part in row["parts"]:
+                self.assertIn(f"ร้อยละ {part['pct']}", row["quote"], (company, part["label"]))
+        self.assertEqual(qa.profit_split("cpall")["page"], 145)
+        self.assertIsNone(qa.profit_split("osp"))
+
     def test_api_returns_figures_with_page_links(self):
         figures = qa.key_figures("osp")
         self.assertTrue(figures)
