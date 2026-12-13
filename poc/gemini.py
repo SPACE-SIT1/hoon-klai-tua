@@ -203,3 +203,25 @@ def gateway_embed(texts, task, *, credential=None):
     }, timeout=QUERY_EMBED_TIMEOUT if task == "RETRIEVAL_QUERY" else TIMEOUT, credential=credential)
     rows = sorted(output.get("data", []), key=lambda row: row.get("index", 0))
     return [row["embedding"] for row in rows]
+
+
+GATEWAY_CARD_MODEL = "gemini-2.5-flash"
+
+
+def gateway_generate_json(system, user, max_tokens=1024, timeout=TIMEOUT, thinking=None, model=None):
+    """generate_json through Vercel AI Gateway (team machine, free Gateway credit); same JSON out."""
+    credential = os.environ.get("AI_GATEWAY_API_KEY")
+    if not credential:
+        return None
+    model = model or os.environ.get("HOON_GATEWAY_CARD_MODEL") or GATEWAY_CARD_MODEL
+    output = _gateway_post("chat/completions", {
+        "model": f"google/{model}",
+        "messages": [{"role": "system", "content": system}, {"role": "user", "content": user}],
+        "temperature": 0,
+        "max_completion_tokens": max_tokens,
+        "response_format": {"type": "json_object"},
+    }, timeout=timeout, credential=credential)
+    try:
+        return parse_response(output["choices"][0]["message"]["content"])
+    except (KeyError, IndexError, TypeError, AttributeError, ValueError):
+        return None
