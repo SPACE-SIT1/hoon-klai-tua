@@ -21,3 +21,17 @@ class StaticFilesTest(unittest.TestCase):
         self.assertIn('class="topnav"', page)
         self.assertIn('class="bottomnav"', page)
         self.assertIn("/ui/ui.css", page)
+
+
+class BrandsApiTest(unittest.TestCase):
+    def test_brands_lists_every_company_with_a_logo_and_a_cited_figure(self):
+        import app
+        from pathlib import Path
+        status, body = app.brands({"QUERY_STRING": ""})
+        self.assertEqual(status, 200)
+        self.assertEqual({c["companyId"] for c in body}, {"cpall", "advanc", "bjc", "osp", "mint"})
+        web = Path(app.__file__).resolve().parent / "poc" / "web"
+        for company in body:
+            self.assertTrue((web / "img" / "brands" / f"{company['companyId']}.png").is_file(), company["companyId"])
+            self.assertTrue(company["brands"])
+            self.assertIn("page", company["figure"])

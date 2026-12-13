@@ -59,6 +59,15 @@ def search(environ):
     return 200, {"company": found}
 
 
+def brands(environ):
+    """Brands, company names and one headline figure per company, for the search box and brand cards."""
+    out = []
+    for company in companies.directory():
+        figures = qa.key_figures(company["companyId"])
+        out.append({**company, "figure": figures[0] if figures else None})
+    return 200, out
+
+
 def get_card(environ):
     try:
         published = card.published(_query(environ, "company"))
@@ -222,6 +231,7 @@ def stats(environ):
 
 ROUTES = {
     ("GET", "/api/search"): search,
+    ("GET", "/api/brands"): brands,
     ("GET", "/api/card"): get_card,
     ("POST", "/api/ask"): ask,
     ("GET", "/api/lessons"): lambda environ: (200, learning.lessons()),

@@ -1,13 +1,161 @@
 import { html, render, useState, useEffect, useRef } from "/ui/lib.js";
 
-const BRANDS = [
-  { id: "cpall", mark: "CP", name: "7-Eleven", ticker: "CPALL", desc: "ร้านสะดวกซื้อ แม็คโคร โลตัส ธุรกิจค้าปลีกที่คุณแวะทุกวัน" },
-  { id: "advanc", mark: "AIS", name: "AIS", ticker: "ADVANC", desc: "เครือข่ายมือถือและอินเทอร์เน็ตบ้าน ที่คุณใช้เติมเงินทุกเดือน" },
-  { id: "bjc", mark: "BJ", name: "Big C", ticker: "BJC", desc: "ห้างบิ๊กซีและร้านสินค้าอุปโภคบริโภคใกล้บ้าน" },
-  { id: "osp", mark: "OS", name: "M-150", ticker: "OSP", desc: "เครื่องดื่มบำรุงกำลังและเบบี้มายด์ จากโอสถสภา" },
-  { id: "mint", mark: "MN", name: "Swensen's", ticker: "MINT", desc: "ไอศกรีมและร้านอาหาร พร้อมโรงแรมทั่วโลกของไมเนอร์" },
+// Presentation only: which shelf a company sits on, its logo plate and tint. Facts come from /api/brands.
+const CO_UI = {
+  cpall: { cat: "store", tint: "#e5f1eb", short: "บมจ. ซีพี ออลล์" },
+  advanc: { cat: "mobile", tint: "#eef5dd", short: "บมจ. แอดวานซ์ อินโฟร์ เซอร์วิส" },
+  bjc: { cat: "mall", tint: "#eaf3d7", short: "บมจ. เบอร์ลี่ ยุคเกอร์", square: true },
+  osp: { cat: "drink", tint: "#fff4c8", short: "บมจ. โอสถสภา", square: true },
+  mint: { cat: "food", tint: "#fdeaea", short: "บมจ. ไมเนอร์ อินเตอร์เนชั่นแนล" },
+};
+const CATS = [
+  { id: "all", label: "ทั้งหมด", icon: "M4 4h6.5v6.5H4zM13.5 4H20v6.5h-6.5zM4 13.5h6.5V20H4zM13.5 13.5H20V20h-6.5z" },
+  { id: "store", label: "ร้านสะดวกซื้อ", icon: "M4 9l1.5-5h13L20 9M4 9h16v1.5a2.7 2.7 0 01-5.3 0 2.7 2.7 0 01-5.4 0 2.7 2.7 0 01-5.3 0zM5.5 12.5V20h13v-7.5M10 20v-4.5h4V20" },
+  { id: "mobile", label: "มือถือและเน็ต", icon: "M8.5 2.5h7a1.5 1.5 0 011.5 1.5v16a1.5 1.5 0 01-1.5 1.5h-7A1.5 1.5 0 017 20V4a1.5 1.5 0 011.5-1.5zM11 18.5h2" },
+  { id: "mall", label: "ห้างและช้อปปิ้ง", icon: "M5 8h14l-1 12.5H6zM9 10V6.5a3 3 0 016 0V10" },
+  { id: "drink", label: "เครื่องดื่ม", icon: "M10 2.5h4v3l1.5 2.5V20a1.5 1.5 0 01-1.5 1.5h-4A1.5 1.5 0 018.5 20V8L10 5.5zM8.5 11h7v5h-7" },
+  { id: "food", label: "ร้านอาหาร", icon: "M7.5 10.5a4.5 4.5 0 119 0M6.5 10.5h11L12 21.5z" },
 ];
-const QUICK = ["7-Eleven", "AIS", "Big C", "M-150", "Swensen's"];
+const EXAMPLES = [
+  { co: "cpall", q: "ทำไมกำไร 7-Eleven โตเร็วกว่ายอดขาย" },
+  { co: "advanc", q: "AIS มีรายได้จากอะไรบ้าง" },
+  { co: "osp", q: "M-150 กำไรเพิ่มขึ้นเพราะอะไร" },
+  { co: "bjc", q: "Big C มีกี่สาขา" },
+];
+const ASK_PREFILL = "hkt-ask-prefill";
+
+const norm = s => String(s || "").normalize("NFC").toLowerCase().replace(/[\s\-_.']+/g, "");
+const Icon = ({ d, cls = "ic" }) => html`<svg class=${cls} viewBox="0 0 24 24" aria-hidden="true"><path d=${d} /></svg>`;
+const ICON_SEARCH = "M10.5 4a6.5 6.5 0 110 13 6.5 6.5 0 010-13zM15.5 15.5L21 21";
+const ICON_CHAT = "M4 5.5h16v11H10l-5 4v-4H4z";
+const ICON_ARROW = "M5 12h14M13 6l6 6-6 6";
+const ICON_BOOKMARK = "M6.5 3.5h11v17l-5.5-4-5.5 4z";
+
+function mainBrand(co) { return Object.keys(co.brands)[0]; }
+
+// Suggestions for what was typed: brands first, then companies/tickers, then "ask the reports".
+export function suggest(directory, query) {
+  const q = norm(query);
+  if (!q) return [];
+  const hits = [];
+  for (const co of directory) {
+    for (const [brand, aliases] of Object.entries(co.brands)) {
+      const keys = [brand, ...aliases].map(norm);
+      if (keys.some(k => k.includes(q))) {
+        const op = co.operators.find(o => o.brands.includes(brand));
+        hits.push({ kind: "brand", co, brand, op, rank: keys.some(k => k.startsWith(q)) ? 0 : 1 });
+      }
+    }
+    if ([co.ticker, ...co.names].map(norm).some(k => k.includes(q))) hits.push({ kind: "company", co, rank: 0 });
+  }
+  hits.sort((a, b) => a.rank - b.rank);
+  return hits.slice(0, 6);
+}
+
+function Logo({ co, size }) {
+  const ui = CO_UI[co.companyId] || {};
+  const [broken, setBroken] = useState(false);
+  return html`<span class=${"plate" + (ui.square && !broken ? " sq" : "") + (size ? " " + size : "")}>
+    ${broken ? html`<b class="plate-name">${mainBrand(co)}</b>`
+      : html`<img src=${`/img/brands/${co.companyId}.png`} alt=${mainBrand(co)} loading="lazy" onError=${() => setBroken(true)} />`}
+  </span>`;
+}
+
+function changeClass(change) {
+  const c = String(change || "").trim();
+  return /^[+▲]/.test(c) ? "chg up" : /^[−\-▼]/.test(c) ? "chg dn" : "chg";
+}
+
+function Search({ directory, deps }) {
+  const [q, setQ] = useState("");
+  const [open, setOpen] = useState(false);
+  const [at, setAt] = useState(0);
+  const [miss, setMiss] = useState(false);
+  const box = useRef(null);
+  const form = useRef(null);
+  useEffect(() => {
+    const away = e => { if (form.current && !form.current.contains(e.target)) setOpen(false); };
+    document.addEventListener("pointerdown", away);
+    return () => document.removeEventListener("pointerdown", away);
+  }, []);
+  const items = suggest(directory, q);
+  const rows = q.trim() ? [...items, { kind: "ask", co: items[0] && items[0].co }] : [];
+
+  function go(row) {
+    if (!row) return;
+    if (row.kind === "ask") {
+      sessionStorage.setItem(ASK_PREFILL, q.trim().slice(0, 300));
+      location.hash = row.co ? `#/ask/${row.co.companyId}` : "#/ask";
+      return;
+    }
+    deps.getJSON(`/api/search?q=${encodeURIComponent(q.trim() || row.co.ticker)}&sessionId=${deps.session()}`);
+    location.hash = `#/card/${row.co.companyId}`;
+  }
+  function submit(e) {
+    e.preventDefault();
+    if (!q.trim()) { box.current && box.current.focus(); return; }
+    if (items.length) go(open ? rows[at] : items[0]);
+    else { setMiss(true); setOpen(true); }
+  }
+  function key(e) {
+    if (!rows.length) return;
+    if (e.key === "ArrowDown") { e.preventDefault(); setOpen(true); setAt((at + 1) % rows.length); }
+    else if (e.key === "ArrowUp") { e.preventDefault(); setAt((at - 1 + rows.length) % rows.length); }
+    else if (e.key === "Escape") setOpen(false);
+  }
+  const label = row => row.kind === "brand"
+    ? html`<span class="t"><b>${row.brand}</b><small>${row.op ? `ดำเนินงานโดย ${row.op.ticker} ในกลุ่ม ${row.co.ticker}` : `เป็นธุรกิจของ ${CO_UI[row.co.companyId]?.short || row.co.name}`}</small></span>`
+    : row.kind === "company" ? html`<span class="t"><b>${row.co.name}</b><small>หุ้น ${row.co.ticker}</small></span>`
+    : html`<span class="t"><b>${q.trim()}</b><small>ถามจากรายงานด้วย AI · ตอบพร้อมเลขหน้า</small></span>`;
+
+  return html`<form ref=${form} class="search1" role="search" onSubmit=${submit} onFocusout=${e => { if (!e.currentTarget.contains(e.relatedTarget)) setOpen(false); }}>
+    <${Icon} d=${ICON_SEARCH} cls="lead-ic" />
+    <input ref=${box} type="search" value=${q} maxlength="100" autocomplete="off"
+      placeholder=${matchMedia("(max-width: 52rem)").matches ? "เช่น เซเว่น, AIS, CPALL" : "ค้นหาแบรนด์ สินค้า บริษัท หรือชื่อหุ้น"} aria-label="ค้นหาแบรนด์ สินค้า บริษัท หรือชื่อหุ้น"
+      role="combobox" aria-expanded=${open && rows.length ? "true" : "false"} aria-controls="search-list"
+      aria-activedescendant=${open && rows.length ? `sr-${at}` : null}
+      onInput=${e => { setQ(e.target.value); setAt(0); setMiss(false); setOpen(true); }} onKeyDown=${key} onFocus=${() => setOpen(true)} />
+    <button type="submit">ค้นหา</button>
+    ${open && rows.length ? html`<div class="dd" id="search-list" role="listbox" aria-label="ผลการค้นหา">
+      ${miss ? html`<p class="dd-miss">ยังไม่มีบริษัทนี้ ตอนนี้มี 5 บริษัท ลองถามจากรายงานแทนได้</p>` : null}
+      ${rows.map((row, i) => html`<button type="button" id=${`sr-${i}`} role="option" aria-selected=${i === at ? "true" : "false"}
+          class=${"it" + (i === at ? " on" : "")} onMouseEnter=${() => setAt(i)} onClick=${() => go(row)}>
+        ${row.kind === "ask" ? html`<span class="ic-c"><${Icon} d=${ICON_CHAT} /></span>`
+          : row.kind === "brand" && row.brand === mainBrand(row.co) ? html`<${Logo} co=${row.co} size="xs" />`
+          : html`<span class="ic-c"><${Icon} d=${CATS.find(c => c.id === (CO_UI[row.co.companyId] || {}).cat)?.icon || CATS[0].icon} /></span>`}
+        ${label(row)}
+        ${row.kind !== "ask" ? html`<span class="tk">${row.co.ticker}</span>` : null}
+      </button>`)}
+    </div>` : null}
+  </form>`;
+}
+
+function BrandCard({ co }) {
+  const ui = CO_UI[co.companyId] || {};
+  const [on, setOn] = useState(() => {
+    try { return (JSON.parse(localStorage.getItem("hkt-watch")) || []).includes(co.companyId); } catch (_) { return false; }
+  });
+  function toggle(e) {
+    e.preventDefault(); e.stopPropagation();
+    let list = [];
+    try { list = JSON.parse(localStorage.getItem("hkt-watch")) || []; } catch (_) { list = []; }
+    if (!Array.isArray(list)) list = [];
+    const next = list.includes(co.companyId) ? list.filter(x => x !== co.companyId) : [...list, co.companyId];
+    localStorage.setItem("hkt-watch", JSON.stringify(next));
+    setOn(next.includes(co.companyId));
+  }
+  const f = co.figure;
+  return html`<a class="bc" href=${`#/card/${co.companyId}`}>
+    <div class="pic" style=${`background:${ui.tint || "#f3f3f8"}`}>
+      <button type="button" class=${"follow" + (on ? " on" : "")} aria-pressed=${on ? "true" : "false"}
+        aria-label=${on ? `เลิกติดตาม ${co.ticker}` : `ติดตาม ${co.ticker}`} onClick=${toggle}><${Icon} d=${ICON_BOOKMARK} /></button>
+      <${Logo} co=${co} />
+    </div>
+    <h3>${mainBrand(co)}</h3>
+    <div class="co">${ui.short || co.name} · ${co.ticker}</div>
+    ${f ? html`<div class="fig"><span class="fl">${f.label}</span><span class="fv"><b>${f.value}</b> ${f.unit} ${f.change ? html`<span class=${changeClass(f.change)}>${f.change}</span>` : null}</span></div>` : null}
+  </a>`;
+}
 
 function Slot({ node }) {
   const ref = useRef(null);
@@ -15,69 +163,56 @@ function Slot({ node }) {
   return html`<div ref=${ref}></div>`;
 }
 
-function SearchResult({ state }) {
-  if (!state) return null;
-  if (state.loading) return html`<div class="search-result" role="status">กำลังค้นหา…</div>`;
-  const c = state.company;
-  if (!c) {
-    return html`<div class="search-result" role="status"><p>ยังไม่มีข้อมูลหุ้นนี้ ตอนนี้รองรับ 5 บริษัท: CPALL (7-Eleven), ADVANC (AIS), BJC (Big C), OSP (M-150) และ MINT (Swensen's)</p></div>`;
-  }
-  return html`<div class="search-result" role="status">
-    ${c.operator
-      ? html`<p class="note">${c.matchedBrand} ดำเนินงานโดย ${c.operator.name} (${c.operator.ticker}) ซึ่งจดทะเบียนในตลาดหลักทรัพย์แยกต่างหาก และเป็นบริษัทย่อยที่ CPALL ถือหุ้นรวม ${c.operator.stake} ผลประกอบการจึงรวมอยู่ในงบการเงินรวมของ</p>`
-      : c.matchedBrand ? html`<p class="note">${c.matchedBrand} เป็นธุรกิจของ</p>` : null}
-    <h2>${c.name} (${c.ticker})</h2>
-    ${c.operator ? html`<p class="note">ตอนนี้ยังไม่มีการ์ดของ ${c.operator.ticker} แยกต่างหาก</p>` : null}
-    <p class="note">รู้จักแบรนด์ไม่ได้แปลว่าควรซื้อหุ้น ลองอ่านการ์ดเพื่อเข้าใจธุรกิจและความเสี่ยงก่อน</p>
-    <p style="margin-top:.7rem"><a class="button" href=${"#/card/" + c.companyId}>อ่าน Research Card →</a></p>
-  </div>`;
-}
-
 function Home({ deps }) {
-  const [q, setQ] = useState("");
-  const [state, setState] = useState(null);
+  const [directory, setDirectory] = useState([]);
+  const [cat, setCat] = useState("all");
   const [extras, setExtras] = useState({});
-  useEffect(() => { setExtras({ profile: deps.profileHome(), news: deps.whatsNew() }); }, []);
+  useEffect(() => {
+    deps.getJSON("/api/brands").then(r => setDirectory(r.ok && Array.isArray(r.body) ? r.body : []));
+    setExtras({ profile: deps.profileHome(), news: deps.whatsNew() });
+  }, []);
+  const shown = directory.filter(co => cat === "all" || (CO_UI[co.companyId] || {}).cat === cat);
+  const byId = Object.fromEntries(directory.map(co => [co.companyId, co]));
+  const ask = (co, q) => { sessionStorage.setItem(ASK_PREFILL, q); location.hash = `#/ask/${co}`; };
 
-  async function run(query) {
-    const text = query.trim();
-    if (!text) return;
-    setQ(text);
-    setState({ loading: true });
-    const result = await deps.getJSON(`/api/search?q=${encodeURIComponent(text)}&sessionId=${deps.session()}`);
-    setState({ company: result.ok && result.body && result.body.company });
-  }
-
-  return html`<div>
-    <section class="hero">
-      <h1>เข้าใจหุ้นจากแบรนด์ที่คุณใช้ทุกวัน</h1>
-      <p class="lead">พิมพ์ชื่อแบรนด์ บริษัท หรือชื่อย่อหุ้น แล้วอ่านธุรกิจจากรายงานจริง ทุกข้อมูลมีเลขหน้าให้ตรวจ</p>
-      <form class="search" onSubmit=${e => { e.preventDefault(); run(q); }}>
-        <input type="search" value=${q} onInput=${e => setQ(e.target.value)} maxlength="100"
-          placeholder="เช่น 7-Eleven, AIS, Big C, M-150" aria-label="ค้นหาแบรนด์ บริษัท หรือชื่อหุ้น" />
-        <button type="submit">ค้นหา</button>
-      </form>
-      <div class="chips">${QUICK.map(b => html`<button type="button" class="chip" onClick=${() => run(b)}>${b}</button>`)}</div>
-      <${SearchResult} state=${state} />
-      <div class="trust"><span>มีเลขหน้าอ้างอิง</span><span>ไม่แนะนำซื้อขาย</span><span>ตรวจโดยทีม</span></div>
+  return html`<div class="home3">
+    <section class="hero3">
+      <h1>หุ้นอยู่ใกล้กว่าที่คิด</h1>
+      <p class="lead">เริ่มจากแบรนด์ที่คุณใช้ทุกวัน แล้วดูว่าบริษัทเบื้องหลังทำเงินอย่างไร</p>
+      <${Search} directory=${directory} deps=${deps} />
     </section>
 
-    <div class="section-title"><h2>เลือกบริษัทที่อยากรู้จัก</h2><p class="note">5 บริษัท พร้อมการ์ดวิจัย</p></div>
-    <div class="brand-grid">
-      ${BRANDS.map(b => html`<a class="brand-card" data-co=${b.id} href=${"#/card/" + b.id}>
-        <div class="brand-top"><span class="brand-mark" aria-hidden="true">${b.mark}</span>
-          <div><div class="brand-name">${b.name}</div><div class="brand-ticker">${b.ticker}</div></div></div>
-        <p class="brand-desc">${b.desc}</p>
-        <span class="brand-go">อ่านการ์ดวิจัย →</span>
-      </a>`)}
-    </div>
+    <nav class="cats" aria-label="หมวดแบรนด์">
+      ${CATS.map(c => html`<button type="button" class=${"cat" + (cat === c.id ? " on" : "")} aria-pressed=${cat === c.id ? "true" : "false"} onClick=${() => setCat(c.id)}>
+        <${Icon} d=${c.icon} />${c.label}</button>`)}
+    </nav>
 
-    <div class="section-title"><h2>เริ่มเรียนรู้ใน 3 ขั้น</h2></div>
-    <div class="steps3">
-      <a class="step-card" href="#/card/cpall"><span class="step-n">1</span><div><strong>อ่านการ์ด</strong><span class="d">สรุปธุรกิจ ผลจริง และความเสี่ยง จากรายงานบริษัท</span></div></a>
-      <a class="step-card" href="#/ask"><span class="step-n">2</span><div><strong>ถาม AI</strong><span class="d">ถามเพิ่มได้ ตอบพร้อมเลขหน้า ถ้าข้อมูลไม่พอจะบอกตรง ๆ</span></div></a>
-      <a class="step-card" href="#/practice"><span class="step-n">3</span><div><strong>ฝึกคิด</strong><span class="d">ลองวิเคราะห์เอง แล้วเทียบกับนักวิเคราะห์</span></div></a>
-    </div>
+    <section class="brand-grid3" aria-label="แบรนด์">
+      ${directory.length ? shown.map(co => html`<${BrandCard} key=${co.companyId} co=${co} />`)
+        : html`<p class="note">กำลังโหลดแบรนด์…</p>`}
+    </section>
+
+    <section class="sec3">
+      <h2>ถามจากรายงานจริงได้เลย</h2>
+      <p class="note">ตัวอย่างคำถาม AI ตอบพร้อมเลขหน้าให้เปิดตรวจเอง</p>
+      <div class="qs">
+        ${EXAMPLES.map(x => html`<button type="button" class="q" onClick=${() => ask(x.co, x.q)}>
+          ${byId[x.co] ? html`<${Logo} co=${byId[x.co]} size="av" />` : null}<span>${x.q}</span></button>`)}
+      </div>
+    </section>
+
+    <section class="band3">
+      <div>
+        <h2>อ่านตัวเลขแล้ว ลองคิดแบบนักวิเคราะห์ดูไหม</h2>
+        <p>ตอบสั้นๆ ด้วยความคิดของคุณเอง แล้วเปิดดูเหตุผลจากบทวิเคราะห์ Trinity ไม่ต้องสมัครสมาชิก</p>
+        <a class="button yellow" href="#/practice">ดูโจทย์ทั้งหมด</a>
+      </div>
+      <a class="teaser" href="#/practice/cpall-1q26-profit">
+        <span class="k">CPALL · ไตรมาส 1/2569 · ใช้เวลาราว 3 นาที</span>
+        <strong>ยอดขายโต 5.5% แต่กำไรโต 20.2% คุณคิดว่าเพราะอะไร</strong>
+        <span class="go">ตอบด้วยความคิดของคุณ <${Icon} d=${ICON_ARROW} /></span>
+      </a>
+    </section>
 
     <${Slot} node=${extras.profile} />
     <${Slot} node=${extras.news} />

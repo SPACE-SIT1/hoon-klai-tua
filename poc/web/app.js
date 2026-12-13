@@ -698,6 +698,9 @@ function askPage(companyId) {
       co.id === "cpall" ? el("a", { class: "button", href: "#/practice" }, "ไปฝึกคิดจาก CPALL →") : null,
       el("a", { class: co.id === "cpall" ? "button secondary" : "button", href: "#/learn" }, "ไปบทเรียน →")));
   showContext();
+  // a question picked elsewhere (home search, examples, company page) is asked straight away
+  const prefill = sessionStorage.getItem("hkt-ask-prefill");
+  if (prefill) { sessionStorage.removeItem("hkt-ask-prefill"); ask(prefill.slice(0, 300)); }
 }
 
 let lessonCache = null;
