@@ -6,7 +6,7 @@ from unittest.mock import patch
 from app import app
 
 
-def request(path, payload=None):
+def request(path, payload=None, *, oidc_token=None):
     body = json.dumps(payload).encode() if payload is not None else b""
     environ = {
         "PATH_INFO": path,
@@ -15,6 +15,8 @@ def request(path, payload=None):
         "CONTENT_LENGTH": str(len(body)),
         "wsgi.input": io.BytesIO(body),
     }
+    if oidc_token:
+        environ["HTTP_X_VERCEL_OIDC_TOKEN"] = oidc_token
     headers = []
     response = b"".join(app(environ, lambda status, values: headers.extend([status, values])))
     return headers[0], response
@@ -58,3 +60,61 @@ class HostedDemoTest(unittest.TestCase):
         sent = json.loads(urlopen.call_args.args[0].data)
         evidence = json.loads(sent["contents"][0]["parts"][0]["text"])["evidence"]
         self.assertEqual([item["id"] for item in evidence], ["A-1", "A-2", "B-3"])
+
+    def test_production_uses_gateway_for_both_model_calls_and_checks_citations(self):
+        paths = []
+        cited_ids = ["A-2"]
+
+        def gateway(request, timeout):
+            self.assertEqual(request.get_header("Authorization"), "Bearer test-runtime-oidc")
+            sent = json.loads(request.data)
+            path = request.full_url.removeprefix("https://ai-gateway.vercel.sh/v1")
+            paths.append(path)
+            if path == "/embeddings":
+                self.assertEqual(sent["model"], "google/gemini-embedding-001")
+                self.assertEqual(sent["dimensions"], 768)
+                self.assertEqual(sent["providerOptions"]["google"]["taskType"], "RETRIEVAL_QUERY")
+                self.assertLessEqual(timeout, 5)
+                return io.BytesIO(json.dumps({"data": [{"index": 0, "embedding": [0.1] * 768}]}).encode())
+            self.assertEqual(path, "/chat/completions")
+            self.assertEqual(sent["model"], "google/gemini-2.5-flash-lite")
+            self.assertEqual(sent["response_format"]["type"], "json_schema")
+            evidence = json.loads(sent["messages"][1]["content"])["evidence"]
+            self.assertEqual({row["id"] for row in evidence}, {"A-1", "A-2", "B-3"})
+            answer = {"status": "answered", "message": "กระทบช่องทางขายหลัก", "citationIds": cited_ids}
+            return io.BytesIO(json.dumps({"choices": [{"message": {"content": json.dumps(answer)}}]}).encode())
+
+        env = {"VERCEL_ENV": "production", "AI_GATEWAY_API_KEY": "test-key",
+               "GEMINI_API_KEY": "test-direct-key", "HOON_GEMINI_ANSWER_MODEL": ""}
+        payload = {"companyId": "cpall", "question": "ผลต่อธุรกิจคืออะไร"}
+        with patch.dict("os.environ", env), patch("poc.gemini.urlopen", gateway):
+            status, body = request("/api/ask", payload, oidc_token="test-runtime-oidc")
+            self.assertEqual((status, json.loads(body)["status"]), ("200 OK", "answered"))
+            self.assertEqual(json.loads(body)["citations"][0]["id"], "A-2")
+            self.assertEqual(paths, ["/embeddings", "/chat/completions"])
+
+            cited_ids[:] = ["unknown-id"]
+            _, body = request("/api/ask", payload, oidc_token="test-runtime-oidc")
+            self.assertEqual(json.loads(body)["status"], "insufficient_evidence")
+
+            paths.clear()
+            for question in ("ฉันควรซื้อ CPALL วันนี้ไหม", "Trinity ให้ราคาเป้าหมาย CPALL เท่าไร"):
+                _, body = request("/api/ask", {"companyId": "cpall", "question": question},
+                                  oidc_token="test-runtime-oidc")
+                self.assertEqual(json.loads(body)["status"], "refused")
+            self.assertEqual(paths, [])
+
+            with patch("poc.ratelimit.allow", return_value=False):
+                status, body = request("/api/ask", payload, oidc_token="test-runtime-oidc")
+            self.assertEqual((status, json.loads(body)["status"]), ("429 Too Many Requests", "rate_limited"))
+            self.assertEqual(paths, [])
+
+    def test_local_development_keeps_the_existing_provider(self):
+        env = {"VERCEL_ENV": "development", "AI_GATEWAY_API_KEY": "test-gateway-key", "GEMINI_API_KEY": "test"}
+        payload = {"companyId": "cpall", "question": "ผลต่อธุรกิจคืออะไร"}
+        with patch.dict("os.environ", env), patch("poc.gemini.embed", return_value=[]) as embed, \
+                patch("poc.gemini.answer", return_value={"status": "insufficient_evidence"}) as answer:
+            status, body = request("/api/ask", payload)
+        self.assertEqual((status, json.loads(body)["status"]), ("200 OK", "insufficient_evidence"))
+        embed.assert_called_once()
+        answer.assert_called_once()

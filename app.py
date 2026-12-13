@@ -1,4 +1,5 @@
 """WSGI entrypoint: every API of the six-step journey plus the static web files."""
+from functools import partial
 from http import HTTPStatus
 import json
 import os
@@ -76,8 +77,17 @@ def ask(environ):
     payload = _json_body(environ)
     if not ratelimit.allow("ask", environ):
         return 429, qa.result("rate_limited", SLOW_DOWN)
+    credential = None
+    if os.environ.get("VERCEL_ENV") in ("production", "preview"):
+        # Vercel provides fresh OIDC credentials in the function's request header.
+        credential = environ.get("HTTP_X_VERCEL_OIDC_TOKEN") or os.environ.get("AI_GATEWAY_API_KEY")
     try:
-        result = qa.ask(payload, provider=_provider(), news_source=_news_records)
+        result = qa.ask(
+            payload,
+            provider=partial(gemini.gateway_answer, credential=credential) if credential else _provider(),
+            embedder=partial(gemini.gateway_embed, credential=credential) if credential else None,
+            news_source=_news_records,
+        )
     except (ValueError, RecursionError) as error:
         raise BadRequest(str(error))
     events.record("ai_question", payload.get("sessionId"), {"status": result["status"]})
