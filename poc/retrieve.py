@@ -5,10 +5,12 @@ Thai has no spaces between words, so scoring uses overlapping character
 Filtering by company happens before ranking, so another company's text can
 never reach the model.
 """
+import json
 import math
 import re
 import unicodedata
 from collections import Counter
+from pathlib import Path
 
 # Question words that carry no topic; removed before matching.
 STOPWORDS = (
@@ -22,11 +24,46 @@ STOPWORDS = (
 )
 
 
+COMPANIES_FILE = Path(__file__).resolve().parent / "data" / "companies.json"
+
+
+# Companies whose flagship brand stands for the whole company in questions ("M-150 กำไรเท่าไร" means
+# Osotspa's profit; AIS is ADVANC). Not CPALL or MINT: 7-Eleven, Makro and Swensen's pick a business line.
+BRAND_IS_COMPANY = ("advanc", "bjc", "osp")
+
+
+def _name_pattern():
+    """Every ticker and company name of the five companies, plus the flagship brand of BRAND_IS_COMPANY.
+
+    Records are already filtered to the asked company, so these names carry no topic: "M-150 กำไรสุทธิ"
+    matched a subsidiary list ("PT. M-150 INDONESIA") instead of the profit sentence (B2, 14 Dec 2569).
+    Short ASCII names ("ais", "osp", "mint") are removed only as whole words, never inside one."""
+    names = set()
+    for company in json.loads(COMPANIES_FILE.read_text(encoding="utf-8")):
+        names.update([company["ticker"], *company["names"]])
+        if company["companyId"] in BRAND_IS_COMPANY:
+            names.update(next(iter(company["brands"].values()), []))
+    names = sorted((unicodedata.normalize("NFC", n).lower() for n in names), key=len, reverse=True)
+    parts = [rf"(?<![a-z0-9]){re.escape(n)}(?![a-z0-9])" if n.isascii() else re.escape(n) for n in names]
+    return re.compile("|".join(parts))
+
+
+NAMES = _name_pattern()
+
+
 def _clean(text):
     text = unicodedata.normalize("NFC", text).lower()
     for word in STOPWORDS:
         text = text.replace(word, " ")
     return re.sub(r"[\s\W_]+", " ", text).strip()
+
+
+def strip_names(question):
+    """The question without company and brand names, for keyword matching only (the model still sees them).
+    A question that is nothing but a name keeps it, so there is still something to match."""
+    lowered = unicodedata.normalize("NFC", question).lower()
+    stripped = NAMES.sub(" ", lowered)
+    return stripped if _clean(stripped) else question
 
 
 def grams(text):
@@ -49,7 +86,8 @@ SYNONYMS = (
     ("sssg", "same-store-sales", "same store sales", "ยอดขายสาขาเดิม", "ยอดขายจากสาขาเดิม"),
     ("sg&a", "ค่าใช้จ่ายในการขายและบริหาร", "ค่าใช้จ่ายขายและบริหาร"),
     ("กำไรสุทธิ", "net profit"),
-    ("รายได้รวม", "total revenue"),
+    ("รายได้รวม", "รวมรายได้", "total revenue"),
+    ("รายได้จากการขาย", "ยอดขายรวม", "sales revenue"),
     ("อัตรากำไรขั้นต้น", "gross margin", "gross profit margin"),
     ("ปันผล", "dividend"),
     ("เซเว่น", "7-11", "7-eleven", "เซเว่นอีเลฟเว่น"),
@@ -70,6 +108,9 @@ def _ad(year):
 YEAR = re.compile(r"(?<!\d)((?:25|20)\d\d)(?!\d)")
 SHORT_QUARTER = re.compile(r"\b([1-4])q(\d\d)\b", re.I)
 OFF_PERIOD = 0.6  # a passage about another year or quarter than the one asked is usually the wrong one
+# Highlight records quote a page's headline numbers word for word (company_highlights*.json, checked by
+# build_kb). Long table chunks that repeat "กำไรสุทธิ" across many years outscored them (B2, 14 Dec 2569).
+HIGHLIGHT_BOOST = 1.5
 
 
 def periods(text):
@@ -81,11 +122,19 @@ def periods(text):
     return years, quarters
 
 
+# The latest full year in the knowledge base (One Report 2568 of every company). "ปีที่แล้ว" asked in
+# 2569 means 2568, and naming the year lets the period check prefer that year's pages (B2, 14 Dec 2569).
+LATEST_YEAR = "2568"
+LAST_YEAR = re.compile(r"ปีที่แล้ว|ปีก่อน|ปีล่าสุด|ปีที่ผ่านมา|last\s+year|latest\s+year", re.I)
+
+
 def expand(question):
     """The question plus other names for terms in it, and its periods as the analysts write them
     ("ไตรมาส 1 ปี 2569" -> 1Q26): One Report uses Thai years, Trinity writes 1Q26."""
     lowered = unicodedata.normalize("NFC", question).lower()
     extra = [f"{q}q{_ad(y) % 100:02d}" for q, y in QUARTER.findall(lowered)]
+    if LAST_YEAR.search(lowered) and not YEAR.search(lowered):
+        extra.append(f"ปี {LATEST_YEAR}")
 
     for group in SYNONYMS:
         if any(name in lowered for name in group):
@@ -112,6 +161,8 @@ def _bm25(question, pool):
             if (asked_quarters and quarters and not asked_quarters & quarters) or \
                     (asked_years and years and not asked_years & years):
                 score *= OFF_PERIOD
+        if "-highlight" in row.get("id", ""):
+            score *= HIGHLIGHT_BOOST
         scores.append(score / math.sqrt(1 + len(row["text"]) / 200))
     return scores
 
@@ -131,7 +182,7 @@ def search(question, records, company_id, limit=4, query_vector=None, kinds=KIND
     ]
     if not pool:
         return []
-    lexical = _bm25(question, pool)
+    lexical = _bm25(strip_names(question), pool)
     if query_vector is not None and any(not row.get("embedding") for row in pool):
         # A knowledge base still being embedded (free-tier quota) would sink every row without a
         # vector, so use keywords alone until the whole pool has embeddings.
