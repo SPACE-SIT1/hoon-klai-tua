@@ -222,6 +222,27 @@ def _query_vector(question, embedder):
     return vectors[0] if vectors else None
 
 
+# A short question that leans on the one before it: "แล้วปีก่อนล่ะ", "ส่วน Makro ล่ะ", "ทำไมถึงเป็นแบบนั้น".
+FOLLOW_UP = re.compile(
+    r"^\s*(?:แล้ว|และ|ส่วน|เทียบกับ|ถ้าเทียบ|เมื่อเทียบ|then|and|what about|how about)|"
+    r"ล่ะ|หละ|แบบนั้น|อย่างนั้น|ดังกล่าว|อันนั้น|อันนี้|ตัวนั้น|ปีก่อน|ปีที่แล้ว|ไตรมาสก่อน|ไตรมาสที่แล้ว",
+    re.I,
+)
+MAX_HISTORY = 3
+
+
+def is_follow_up(question):
+    return bool(FOLLOW_UP.search(question))
+
+
+def _history(payload):
+    history = payload.get("history", [])
+    if (not isinstance(history, list) or len(history) > MAX_HISTORY
+            or not all(isinstance(h, str) and 1 <= len(h.strip()) <= 500 for h in history)):
+        raise ValueError("history ต้องเป็นคำถามก่อนหน้าไม่เกิน 3 ข้อ ข้อละไม่เกิน 500 ตัวอักษร")
+    return [h.strip() for h in history]
+
+
 def ask(payload, *, provider=None, embedder=None, news_source=None):
     if not isinstance(payload, dict):
         raise ValueError("กรุณาส่งคำถามในรูปแบบ JSON object")
@@ -231,8 +252,15 @@ def ask(payload, *, provider=None, embedder=None, news_source=None):
     if not isinstance(question, str) or not 1 <= len(question.strip()) <= 500:
         raise ValueError("กรุณาใส่คำถาม 1–500 ตัวอักษร")
 
+    history = _history(payload)
     if refuses(question):
         return result("refused", REFUSAL)  # before any API call: instant and free
+    if history and is_follow_up(question):
+        # the browser keeps the last questions (sessionStorage); the server stores none of them
+        previous = history[-1]
+        question = f"{question.strip()} (คำถามก่อนหน้า: {previous})"
+        if refuses(question):
+            return result("refused", REFUSAL)
     records = json.loads(EVIDENCE_FILE.read_text(encoding="utf-8"))
     vector = _query_vector(question.strip(), embedder or gemini.embed)
     evidence = find_evidence(question.strip(), records, payload["companyId"], query_vector=vector)
