@@ -133,6 +133,7 @@ def kb_records(body):
             "docId": "cpall-set-news", "companyId": "cpall", "kind": "research", "source": "company",
             "title": f"ข่าวแจ้งตลาดหลักทรัพย์ CP ALL ({month_label(item.get('posted'))})",
             "date": f"{item['posted']}-01" if item.get("posted") else None, "page": 1, "url": item["url"],
+            "headline": item["title"],
             "text": f"ข่าวล่าสุดของ CP ALL: เดือน {month_label(item.get('posted'))} บริษัทแจ้งตลาดหลักทรัพย์เรื่อง \"{item['title']}\" "
                     "(หัวข้อข่าวเท่านั้น รายละเอียดอยู่ในเอกสารแนบ)",
         })

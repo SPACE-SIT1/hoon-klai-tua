@@ -105,6 +105,23 @@ class NewsUseTest(unittest.TestCase):
                embedder=lambda texts: [], news_source=lambda: news.kb_records(self.body))
         self.assertIn("cpall-set-news-2026-11-1", seen.get("ids", []))
 
+    def test_news_reaches_the_answer_even_with_real_embeddings(self):
+        seen = {}
+        def provider(question, evidence):
+            seen.setdefault("ids", []).append([row["id"] for row in evidence])
+            return {"status": "insufficient", "answer": "", "citationIds": []}
+        fake_vector = lambda texts, task=None: [[0.1] * 768]  # live rows have no embedding at all
+        source = lambda: news.kb_records(self.body)
+        for question in ("CPALL มีข่าวอะไรล่าสุด", "CPALL ยุติธุรกิจ 7-Eleven ในกัมพูชาหรือไม่"):
+            qa.ask({"companyId": "cpall", "question": question}, provider=provider, embedder=fake_vector, news_source=source)
+        self.assertEqual(seen["ids"][0][0], "cpall-set-news-2026-11-1")  # newest first for "latest news"
+        self.assertIn("cpall-set-news-2026-11-1", seen["ids"][1])
+
+    def test_unrelated_questions_get_no_news(self):
+        rows = news.kb_records(self.body)
+        for question in ("SSSG ปี 2569 เป็นอย่างไร", "กำไรสุทธิ CP ALL ปี 2568 เท่าไร", "บริษัทมีความเสี่ยงอะไรบ้าง"):
+            self.assertEqual(qa.news_evidence(question, rows), [], question)
+
     def test_mcp_announcements_tool(self):
         out = mcp_server.announcements(2, source=lambda: self.body)
         self.assertEqual(out["status"], "ok")
