@@ -318,7 +318,8 @@ function originals(fields, cites) {
   const basics = typeof explainLevel !== "undefined" && explainLevel() === "basics";
   return el("details", { class: "orig", "data-orig": "1", open: basics },
     el("summary", {}, svgIcon("doc"), "ข้อความจากรายงาน (ต้นฉบับ)"),
-    fields.map(([title, field]) => [title ? el("h4", {}, title) : null,
+    // flatten: el() only unwraps one array level, a nested array would print as [object ...]
+    fields.flatMap(([title, field]) => [title ? el("h4", {}, title) : null,
       el("ul", { class: "points" }, ((field && field.items) || []).map(item => el("li", {}, item.text, " ", pageLinks(item, cites))))]));
 }
 function summaryLine(text) {
