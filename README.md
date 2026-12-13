@@ -39,6 +39,7 @@ export GEMINI_API_KEY="..."                          # คีย์จาก Goo
 python3 -m poc.sources                                # (ครั้งแรก) ดาวน์โหลด One Report ใน poc/data/sources.json แล้วดึงข้อความลง docs/sources/
 python3 -m poc.build_kb && python3 -m poc.embed      # สร้างฐานความรู้ + embedding (เฉพาะชิ้นที่ยังไม่มี)
 for f in poc/data/kb/*.json; do python3 -m poc.embed $f; done   # บริษัทอื่น: ไฟล์ละบริษัท
+python3 -m poc.add_doc osp "https://.../report.pdf" --title "ชื่อเอกสาร" --date 2026-03-01   # เพิ่ม PDF 1 ฉบับด้วยคำสั่งเดียว (ดึงข้อความ → สร้างชิ้น → embed ถ้ามีคีย์ → รายงานชิ้นที่ควรตรวจ) เติม --dry-run เพื่อทดลองโดยไม่แก้ไฟล์
 python3 -m poc.card draft cpall                      # AI ร่างการ์ด (สถานะ draft ยังไม่ขึ้นเว็บ)
 python3 -m poc.card approve cpall --reviewer "ทีม PerfectFamily"
 python3 -m poc.qa "รายได้รวมปี 2568 เท่าไร"           # ดูว่าระบบหยิบหน้าไหนให้ AI และคำตอบ
