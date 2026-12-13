@@ -139,3 +139,31 @@ def embed(texts, task):
         for text in texts
     ]}, timeout=QUERY_EMBED_TIMEOUT if task == "RETRIEVAL_QUERY" else TIMEOUT)
     return [item["values"] for item in output.get("embeddings", [])]
+
+
+GATEWAY_EMBED_URL = "https://ai-gateway.vercel.sh/v1/embeddings"
+
+
+def gateway_embed(texts, task):
+    """The same Google model (gemini-embedding-001, 768 dims) through Vercel AI Gateway.
+
+    Used only by poc.embed on the team machine when the Gemini free daily quota is used up;
+    the website still embeds questions with GEMINI_API_KEY, so vectors stay comparable."""
+    key = os.environ.get("AI_GATEWAY_API_KEY")
+    if not key or not texts:
+        return []
+    request = Request(GATEWAY_EMBED_URL, data=json.dumps({
+        "model": f"google/{EMBED_MODEL}", "input": list(texts), "dimensions": EMBED_DIMENSIONS,
+        "providerOptions": {"google": {"taskType": task}},
+    }, ensure_ascii=False).encode("utf-8"), headers={
+        "Content-Type": "application/json", "Authorization": f"Bearer {key}"}, method="POST")
+    try:
+        with urlopen(request, timeout=TIMEOUT) as response:
+            output = json.loads(response.read(8_000_001))
+    except HTTPError as error:
+        LOGGER.warning("AI Gateway request failed with HTTP %s", error.code)
+        if error.code == 429:
+            raise QuotaError("quota") from error
+        raise
+    rows = sorted(output.get("data", []), key=lambda row: row.get("index", 0))
+    return [row["embedding"] for row in rows]

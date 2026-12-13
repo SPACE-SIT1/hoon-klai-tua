@@ -109,6 +109,26 @@ class PartlyEmbeddedTest(unittest.TestCase):
         self.assertEqual(found[0]["id"], "b")
 
 
+class GatewayEmbedTest(unittest.TestCase):
+    def test_same_model_and_size_through_the_gateway(self):
+        import io
+        from poc import gemini
+        sent = {}
+        class Reply(io.BytesIO):
+            def __enter__(self): return self
+            def __exit__(self, *a): return False
+        def fake_urlopen(request, timeout):
+            sent["body"] = json.loads(request.data)
+            sent["auth"] = request.get_header("Authorization")
+            return Reply(json.dumps({"data": [{"index": 1, "embedding": [2.0]}, {"index": 0, "embedding": [1.0]}]}).encode())
+        with patch.dict("os.environ", {"AI_GATEWAY_API_KEY": "k"}), patch("poc.gemini.urlopen", fake_urlopen):
+            vectors = gemini.gateway_embed(["a", "b"], "RETRIEVAL_DOCUMENT")
+        self.assertEqual(vectors, [[1.0], [2.0]])
+        self.assertEqual(sent["body"]["model"], "google/gemini-embedding-001")
+        self.assertEqual(sent["body"]["dimensions"], 768)
+        self.assertEqual(sent["auth"], "Bearer k")
+
+
 class AskSwitchesCompanyTest(unittest.TestCase):
     def test_question_naming_another_company_uses_its_documents(self):
         seen = {}
