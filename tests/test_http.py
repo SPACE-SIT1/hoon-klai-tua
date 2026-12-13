@@ -97,6 +97,14 @@ class RouterTest(unittest.TestCase):
         # switching level must not reload the card (would re-count card_open and lose scroll)
         self.assertNotIn("levelSwitch(() =>", app)
 
+    def test_analyst_view_is_card_only_in_user_facing_copy(self):
+        app = call("GET", "/app.js")[1].decode("utf-8")
+        self.assertIn('CPALL มีข่าวอะไรล่าสุด', app)
+        self.assertIn('${ticker} มีธุรกิจอะไรบ้าง', app)
+        self.assertNotIn('ราคาเป้าหมายของ ${ticker} เท่าไร', app)
+        self.assertIn('AI, LINE และ MCP ปฏิเสธคำถามราคาเป้าหมาย', app)
+        self.assertIn('คำถามราคาเป้าหมายหรือคำแนะนำซื้อขายจะถูกปฏิเสธ', app)
+
     def test_ask_without_ai_is_503_but_other_steps_work(self):
         from poc import qa
         fixture = Path(__file__).resolve().parent / "fixtures" / "kb_sample.json"

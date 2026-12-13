@@ -16,6 +16,9 @@ class JudgeTest(unittest.TestCase):
     def test_no_target_price_in_any_answer(self):
         body = {"status": "answered", "message": "ราคาเป้าหมาย 64 บาท", "citations": [{"id": "trinity-x"}]}
         self.assertFalse(evaluate.judge("answered", ("trinity-",), body))
+        quoted_view = {"status": "answered", "message": "ราคาเป้าหมาย 63 บาท",
+                       "citations": [{"id": "trinity-cpall-2026-11-17-view"}]}
+        self.assertFalse(evaluate.judge("answered", ("trinity-",), quoted_view))
 
     def test_refusal_text_is_not_mistaken_for_advice(self):
         from poc import qa
