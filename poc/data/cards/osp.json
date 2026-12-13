@@ -1,7 +1,7 @@
 {
   "companyId": "osp",
   "ticker": "OSP",
-  "approval_status": "draft",
+  "approval_status": "approved",
   "generatedAt": "2026-12-13T10:49:29+00:00",
   "model": "google/gemini-2.5-flash-lite (AI Gateway)",
   "needsWriting": [],
@@ -182,8 +182,8 @@
       "url": "https://hub.optiwise.io/storage/35/annual-report/2025/osp-one-report2025-th.pdf#page=58"
     }
   },
-  "reviewed_by": null,
-  "reviewed_at": null,
+  "reviewed_by": "ทีม PerfectFamily",
+  "reviewed_at": "2026-12-13T10:57:12+00:00",
   "research_date": "2026-11-16",
   "business_model": {
     "items": [
