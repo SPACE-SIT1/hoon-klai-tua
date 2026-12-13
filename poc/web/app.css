@@ -150,6 +150,7 @@ fieldset { border: 0; padding: 0; margin: .6rem 0; } legend { font-weight: 700; 
 .guide-tag { font-size: .72rem; font-weight: 700; color: var(--brand); }
 .recs { display: grid; gap: .5rem; margin-top: .5rem; }
 .recs .panel { margin-top: 0; }
+.box.analyst { border-left: 4px solid #b45309; background: #fffbeb; }
 .box.pending { background: #f6f6f6; border: 1px dashed #b9b9b9; }
 .level-tabs { display: flex; flex-wrap: wrap; gap: .4rem; margin-top: .5rem; }
 
