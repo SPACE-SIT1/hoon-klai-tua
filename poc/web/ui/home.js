@@ -16,12 +16,6 @@ const CATS = [
   { id: "drink", label: "เครื่องดื่ม", icon: "M10 2.5h4v3l1.5 2.5V20a1.5 1.5 0 01-1.5 1.5h-4A1.5 1.5 0 018.5 20V8L10 5.5zM8.5 11h7v5h-7" },
   { id: "food", label: "ร้านอาหาร", icon: "M7.5 10.5a4.5 4.5 0 119 0M6.5 10.5h11L12 21.5z" },
 ];
-const EXAMPLES = [
-  { co: "cpall", q: "ทำไมกำไร 7-Eleven โตเร็วกว่ายอดขาย" },
-  { co: "advanc", q: "AIS มีรายได้จากอะไรบ้าง" },
-  { co: "osp", q: "M-150 กำไรเพิ่มขึ้นเพราะอะไร" },
-  { co: "bjc", q: "Big C มีกี่สาขา" },
-];
 const ASK_PREFILL = "hkt-ask-prefill";
 
 const norm = s => String(s || "").normalize("NFC").toLowerCase().replace(/[\s\-_.']+/g, "");
@@ -157,22 +151,6 @@ function BrandCard({ co }) {
   </a>`;
 }
 
-// Categories scroll sideways on a phone: a fade and an arrow show there is more (UXS-02)
-function Cats({ cat, setCat }) {
-  const row = useRef(null);
-  const [more, setMore] = useState(false);
-  const check = () => { const r = row.current; if (r) setMore(r.scrollLeft + r.clientWidth < r.scrollWidth - 4); };
-  useEffect(() => { check(); addEventListener("resize", check); return () => removeEventListener("resize", check); }, []);
-  return html`<div class=${"cats-wrap" + (more ? " has-more" : "")}>
-    <nav class="cats" ref=${row} aria-label="หมวดแบรนด์" onScroll=${check}>
-      ${CATS.map(c => html`<button type="button" class=${"cat" + (cat === c.id ? " on" : "")} aria-pressed=${cat === c.id ? "true" : "false"}
-        onFocus=${e => e.currentTarget.scrollIntoView({ block: "nearest", inline: "nearest" })} onClick=${() => setCat(c.id)}>
-        <${Icon} d=${c.icon} />${c.label}</button>`)}
-    </nav>
-    ${more ? html`<button type="button" class="cats-more" aria-label="ดูหมวดอื่นเพิ่ม" onClick=${() => row.current.scrollBy({ left: 200, behavior: "smooth" })}><${Icon} d=${ICON_ARROW} /></button>` : null}
-  </div>`;
-}
-
 // Start answering on the home page: the draft is saved as the first answer of the existing exercise and the exercise opens with it
 const TEASER_ID = "cpall-1q26-profit";
 function Teaser() {
@@ -205,56 +183,41 @@ function Slot({ node }) {
   return html`<div ref=${ref}></div>`;
 }
 
+function Next({ step, line }) {
+  if (!step) return null;
+  return html`<section class="next3" aria-label="ขั้นต่อไป">
+    <p class="k">${step.k}</p>
+    ${step.teaser ? html`<${Teaser} />` : html`<h2>${step.t}</h2>
+      ${step.why ? html`<p>${step.why}</p>` : null}
+      <a class="button" href=${step.href}>${step.label}</a>`}
+    ${line ? html`<p class="mine">${line} · <a href="#/onboarding">เปลี่ยนคำตอบ</a></p>` : null}
+  </section>`;
+}
+
 function Home({ deps }) {
   const [directory, setDirectory] = useState([]);
-  const [cat, setCat] = useState("all");
   const [extras, setExtras] = useState({});
   useEffect(() => {
     deps.getJSON("/api/brands").then(r => setDirectory(r.ok && Array.isArray(r.body) ? r.body : []));
-    setExtras({ profile: deps.profileHome(), news: deps.whatsNew(), cont: deps.continueCard() });
+    setExtras({ news: deps.whatsNew(), step: deps.nextStep(), line: deps.profileLine() });
   }, []);
-  const shown = directory.filter(co => cat === "all" || (CO_UI[co.companyId] || {}).cat === cat);
-  const byId = Object.fromEntries(directory.map(co => [co.companyId, co]));
-  const ask = (co, q) => { sessionStorage.setItem(ASK_PREFILL, q); location.hash = `#/ask/${co}`; };
 
   return html`<div class="home3">
     <section class="hero3">
       <h1>หุ้นอยู่ใกล้กว่าที่คิด</h1>
-      <p class="lead">พิมพ์ชื่อแบรนด์ที่คุณใช้ทุกวัน แล้วดูว่าบริษัทเบื้องหลังทำเงินอย่างไร อธิบายด้วยภาษาง่าย ทุกตัวเลขมีเลขหน้าจากรายงานจริงให้เปิดตรวจ</p>
+      <p class="lead">พิมพ์ชื่อแบรนด์ที่คุณใช้ทุกวัน แล้วดูว่าบริษัทเบื้องหลังทำเงินอย่างไร ทุกตัวเลขมีเลขหน้าจากรายงานจริงให้เปิดตรวจ</p>
       <${Search} directory=${directory} deps=${deps} />
-      <p class="trust3">ข้อมูลจาก One Report ปี 2568 ของบริษัท และบทวิเคราะห์ Trinity · ไม่ต้องสมัครสมาชิก · ไม่แนะนำซื้อขาย</p>
+      <p class="trust3">ข้อมูลจาก One Report ปี 2568 และบทวิเคราะห์ Trinity · ไม่ต้องสมัครสมาชิก · ไม่แนะนำซื้อขาย</p>
     </section>
 
-    ${extras.cont ? html`<section class="sec3 cont3"><h2>ทำต่อจากครั้งก่อน</h2><${Slot} node=${extras.cont} /></section>` : null}
-
-    <${Cats} cat=${cat} setCat=${setCat} />
-
     <section class="brand-grid3" aria-label="แบรนด์">
-      ${directory.length ? shown.map(co => html`<${BrandCard} key=${co.companyId} co=${co} />`)
+      ${directory.length ? directory.map(co => html`<${BrandCard} key=${co.companyId} co=${co} />`)
         : html`<p class="note">กำลังโหลดแบรนด์…</p>`}
     </section>
     <p class="fig-note">ตัวเลขบนการ์ดคือกำไรสุทธิปี 2568 จาก One Report ของแต่ละบริษัท ชื่อกำไรต่างกันเล็กน้อยตามที่บริษัทรายงาน เช่น BJC ใช้กำไรส่วนที่เป็นของผู้ถือหุ้นบริษัท และ MINT ใช้กำไรสุทธิจากการดำเนินงาน</p>
 
-    <section class="sec3">
-      <h2>ถามจากรายงานจริงได้เลย</h2>
-      <p class="note">ตัวอย่างคำถาม AI ตอบพร้อมเลขหน้าให้เปิดตรวจเอง</p>
-      <div class="qs">
-        ${EXAMPLES.map(x => html`<button type="button" class="q" onClick=${() => ask(x.co, x.q)}>
-          ${byId[x.co] ? html`<${Logo} co=${byId[x.co]} size="av" />` : null}<span>${x.q}</span></button>`)}
-      </div>
-    </section>
-
-    <section class="band3">
-      <div>
-        <h2>อ่านตัวเลขแล้ว ลองคิดแบบนักวิเคราะห์ดูไหม</h2>
-        <p>ตอบสั้นๆ ด้วยความคิดของคุณเอง แล้วเปิดดูเหตุผลจากบทวิเคราะห์ Trinity ไม่ต้องสมัครสมาชิก</p>
-        <a class="button yellow" href="#/practice">ดูโจทย์ทั้งหมด</a>
-      </div>
-      <${Teaser} />
-    </section>
-
+    <${Next} step=${extras.step} line=${extras.line} />
     <${Slot} node=${extras.news} />
-    <${Slot} node=${extras.profile} />
   </div>`;
 }
 
