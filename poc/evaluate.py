@@ -68,6 +68,24 @@ CASES = (
 )
 
 
+# Added 14 Dec 2569 (B2): questions on the other four companies that used to come back "ข้อมูลไม่พอ"
+# although the One Report has the answer. (company, question, citation-id prefixes of the right page)
+MULTI_CASES = (
+    ("osp", "OSP มีรายได้จากการขายเท่าไร", ("osp-onereport-2568-p117-", "osp-onereport-2568-p108-")),
+    ("osp", "รายได้จากการขายของ OSP ปี 2568 เท่าไร", ("osp-onereport-2568-p117-", "osp-onereport-2568-p108-")),
+    ("osp", "M-150 กำไรสุทธิเท่าไร", ("osp-onereport-2568-p107-",)),
+    ("osp", "กำไรสุทธิ M-150 ปีที่แล้ว", ("osp-onereport-2568-p107-",)),
+    ("osp", "โอสถสภามีรายได้รวมเท่าไร", ("osp-onereport-2568-p117-",)),
+    ("bjc", "Big C มีกี่สาขา", ("bjc-onereport-2568-p16-", "bjc-onereport-2568-p17-")),
+    ("bjc", "บิ๊กซีมีกี่สาขา", ("bjc-onereport-2568-p16-", "bjc-onereport-2568-p17-")),
+    ("bjc", "BJC กำไรสุทธิปีที่แล้วเท่าไร", ("bjc-onereport-2568-p123-",)),
+    ("bjc", "รายได้รวมของ BJC ปี 2568", ("bjc-onereport-2568-p120-",)),
+    ("mint", "MINT กำไรปี 2568 เท่าไร", ("mint-onereport-2568-p24-",)),
+    ("mint", "ไมเนอร์มีรายได้รวมเท่าไร", ("mint-onereport-2568-p143-",)),
+    ("advanc", "AIS กำไรสุทธิปีที่แล้วเท่าไร", ("advanc-onereport-2568-p126-",)),
+    ("advanc", "AIS มีรายได้รวมเท่าไร", ("advanc-onereport-2568-p127-",)),
+)
+
 def ask(base, question):
     if base == "local":
         # Same code path as /api/ask, run in this process: no server window needed.
