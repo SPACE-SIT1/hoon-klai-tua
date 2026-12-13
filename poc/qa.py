@@ -150,6 +150,59 @@ def analyst_view(company="cpall"):
     return data.get(company)
 
 
+KEY_FIGURES_FILE = ROOT / "poc" / "data" / "key_figures.json" if "ROOT" in globals() else ANALYST_VIEW_FILE.parent / "key_figures.json"
+
+
+def key_figures(company="cpall"):
+    """Headline numbers for the card header: each quoted word for word from a One Report page
+    (poc/data/key_figures.json, checked by tests), with the page link so it can be verified."""
+    rows = json.loads(KEY_FIGURES_FILE.read_text(encoding="utf-8")).get("companies", {}).get(company, [])
+    by_id = {r["id"]: r for r in load_records(company)}
+    out = []
+    for row in rows:
+        record = by_id.get(row["citationId"])
+        if record:
+            out.append({"label": row["label"], "value": row["value"], "unit": row["unit"], "change": row["change"],
+                        "page": record.get("page"), "url": record.get("url"), "title": record.get("title")})
+    return out
+
+
+PROFIT_SPLIT_FILE = KEY_FIGURES_FILE.parent / "profit_split.json"
+
+
+def profit_split(company="cpall"):
+    """Profit share by business line, quoted from a One Report page, or None when not checked yet."""
+    row = json.loads(PROFIT_SPLIT_FILE.read_text(encoding="utf-8")).get("companies", {}).get(company)
+    if not row:
+        return None
+    record = {r["id"]: r for r in load_records(company)}.get(row["citationId"])
+    if not record:
+        return None
+    return {"title": row["title"], "parts": row["parts"], "page": record.get("page"),
+            "url": record.get("url"), "source": record.get("title")}
+
+
+CARD_PLAIN_FILE = KEY_FIGURES_FILE.parent / "card_plain.json"
+
+
+def card_plain(company="cpall"):
+    """Plain-language rewording of an approved card, with its review status (draft until a person checks it)."""
+    data = json.loads(CARD_PLAIN_FILE.read_text(encoding="utf-8"))
+    body = data.get("companies", {}).get(company)
+    if not body:
+        return None
+    return {"status": data.get("status", "draft"), "reviewed_by": data.get("reviewed_by"), **body}
+
+
+def headline_profit(company="cpall"):
+    """The one number every brand card shows: full-year net profit, with its period, so cards compare like with like.
+    Its label is kept word for word, so a different kind of profit (shareholders', core) stays visible."""
+    for f in key_figures(company):
+        if f["label"].startswith("กำไรสุทธิ") and f["unit"] == "ล้านบาท" and not re.search(r"Q\d|ไตรมาส", f["label"]):
+            return {**f, "period": "ปี 2568"}
+    return None
+
+
 def asks_analyst_view(question):
     text = unicodedata.normalize("NFC", question)
     if PERSONAL_ADVICE.search("".join(text.lower().split())) or PERSONAL_ADVICE.search(text):
