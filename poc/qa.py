@@ -49,7 +49,8 @@ def detect_company(question, default="cpall"):
             key = _key(alias)
             # short ASCII aliases ("ais", "bjc", "osp", "mint") must stand alone, not sit inside a word
             if len(key) <= 4 and key.isascii():
-                found = re.search(rf"(?<![a-z0-9]){re.escape(key)}(?![a-z0-9])", unicodedata.normalize("NFC", question).lower())
+                spaced = r"[\s\-_.]*".join(map(re.escape, key))  # "big c", "m-150" spell the key "bigc", "m150"
+                found = re.search(rf"(?<![a-z0-9]){spaced}(?![a-z0-9])", unicodedata.normalize("NFC", question).lower())
             else:
                 found = key in text
             if found and len(key) > best_len and company["companyId"] in qa_companies():
