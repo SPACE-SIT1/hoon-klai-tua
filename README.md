@@ -21,7 +21,7 @@ One Report 2568 (ส่วนที่ 1) ─┐
 | ส่วน | สถานะ | หลักฐาน |
 | --- | --- | --- |
 | ถาม AI จาก One Report + บทวิเคราะห์ พร้อมเลขหน้า | **Implemented** — ชุดทดสอบ 16 ข้อ ตอบถูกทุกข้อที่ AI ตอบได้ · 12 ธ.ค. ชุด 32 ข้อบนเว็บจริง: เนื้อหาถูก 12/13, อ้างอิงถูก 13/13, ปฏิเสธถูก 16/16 | `poc/qa.py`, `poc/retrieve.py`, [ผลประเมิน](docs/RAG_EVAL.md) |
-| ตอบคำแนะนำ/ราคาเป้าหมายของ Trinity จากไฟล์ `poc/data/analyst_view.json` (ไม่ผ่าน AI) พร้อมวันที่ หน้า และคำเตือน; ปฏิเสธคำถามแนว "ฉันควรซื้อไหม" ก่อนเรียก AI และตรวจคำตอบซ้ำ แล้วชี้ไปบทเรียน P/E และการ์ด | **Implemented** — SiT อนุมัติให้แสดงมุมมองนักวิเคราะห์ 13 ธ.ค. 2569 | `poc/qa.py`, `tests/test_analyst_view.py`, `tests/test_qa_safety.py` |
+| มุมมองนักวิเคราะห์ Trinity แสดงบน Research Card CPALL พร้อมวันที่ หน้า และคำเตือน ส่วน Ask AI, LINE และ MCP ปฏิเสธคำขอราคาเป้าหมายหรือคำแนะนำซื้อ ขาย ถือ | **Implemented** | `poc/qa.py`, `tests/test_analyst_view.py`, `tests/test_qa_safety.py` |
 | Research Card CPALL (ผลจริงแยกจากประมาณการ) | **Implemented** — AI ร่าง ทีม PerfectFamily ตรวจและอนุมัติ 12 ธ.ค. 2569 | `poc/data/cards/cpall.json` |
 | ฝึกคิด / Think & Compare: ตอบโจทย์ CPALL แล้วเทียบเหตุผลนักวิเคราะห์ เช็ก Rubric เอง แก้คำตอบได้ | **Implemented** — ยังไม่ได้ทดสอบกับผู้ใช้ เฉลยเป็นสรุปของทีม ยังไม่ผ่านนักวิเคราะห์ | `poc/exercise.py`, `poc/data/exercises.json` |
 | บทเรียน 4 บท แบบทดสอบ 6 ข้อ บริการ Trinity 6 รายการ | **Implemented** | `poc/learning.py`, `poc/data/*.json` |
@@ -93,7 +93,7 @@ Phase 00–08 ทำครบในขอบเขต PoC แล้ว ณ 12 �
 
 ## ขึ้นเว็บบน Vercel
 
-1. Environment Variables (Production และ Preview): `GEMINI_API_KEY`, `SUPABASE_URL`, `SUPABASE_SERVICE_KEY` (คีย์ sb_secret) ไม่ต้องตั้งรุ่นโมเดล: ตอบคำถามใช้ `gemini-3.5-flash-lite` (เปลี่ยนได้ด้วย `HOON_GEMINI_ANSWER_MODEL`) ร่างการ์ดใช้ `gemini-3.8-flash` (`HOON_GEMINI_MODEL`)
+1. Ask AI บน Production และ Preview ใช้ Vercel AI Gateway ผ่าน Vercel OIDC หรือ `AI_GATEWAY_API_KEY` สำหรับ embedding ของคำถาม (`google/gemini-embedding-001` ขนาด 768 มิติ) และคำตอบ (`google/gemini-2.5-flash-lite` รองรับเครดิตฟรี) รุ่นตอบคำถามปรับได้ด้วย `HOON_GEMINI_ANSWER_MODEL` ใช้ `GEMINI_API_KEY` สำหรับ Gemini API โดยตรง และใช้ `SUPABASE_URL` กับ `SUPABASE_SERVICE_KEY` สำหรับสถิติและโควตาของแอป Production ใช้ 8 ครั้งต่อนาทีและ 120 ครั้งต่อวันต่อเครือข่าย
 2. Push สาขาขึ้น GitHub แล้ว Vercel สร้าง Preview ให้อัตโนมัติ ตรวจบน Preview ก่อนเสมอ
 3. Production = merge เข้า `main` ทำเมื่อทีมยืนยันแล้วเท่านั้น เพราะกรรมการตรวจจากเว็บนี้
 4. events จาก Preview ติดป้าย `preview` หน้า `#/stats` นับเฉพาะ `production`
