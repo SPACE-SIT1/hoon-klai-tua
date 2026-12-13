@@ -17,6 +17,8 @@ STOPWORDS = (
     # Every record already belongs to the asked company, so its name only adds noise
     # (it matches web links such as www.cpall.co.th).
     "cp all", "cpall", "ซีพี ออลล์", "ซีพีออลล์",
+    "advanc", "แอดวานซ์", "berli jucker", "เบอร์ลี่ ยุคเกอร์", "bjc", "osotspa", "โอสถสภา",
+    "minor international", "ไมเนอร์",
 )
 
 

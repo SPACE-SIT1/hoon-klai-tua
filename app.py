@@ -133,11 +133,13 @@ def line_webhook(environ):
             line.send_reply(item["replyToken"], SLOW_DOWN, token)
             continue
         try:
-            result = qa.ask({"companyId": "cpall", "question": str(message.get("text", ""))[:500]}, provider=_provider(), news_source=_news_records)
+            text = str(message.get("text", ""))[:500]
+            company = qa.detect_company(text)
+            result = qa.ask({"companyId": company, "question": text}, provider=_provider(), news_source=_news_records)
         except (ValueError, RecursionError) as error:
             result = qa.result("invalid_request", str(error))
         events.record("ai_question", None, {"status": result["status"], "channel": "line"})
-        line.send_reply(item["replyToken"], line.reply_text(result), token)
+        line.send_reply(item["replyToken"], line.reply_text(result, company), token)
     return 200, {}
 
 
@@ -157,11 +159,11 @@ def mcp_endpoint(environ):
         if not ratelimit.allow("mcp", environ):
             return 200, mcp_server._error(message.get("id"), -32000, SLOW_DOWN)
 
-    def ask_with_limit(question):
+    def ask_with_limit(question, company="cpall"):
         if not ratelimit.allow("ask", environ):
             return qa.result("rate_limited", SLOW_DOWN)
         try:
-            result = qa.ask({"companyId": "cpall", "question": question}, provider=_provider(), news_source=_news_records)
+            result = qa.ask({"companyId": company, "question": question}, provider=_provider(), news_source=_news_records)
         except (ValueError, RecursionError) as error:
             result = qa.result("invalid_request", str(error))
         events.record("ai_question", None, {"status": result["status"], "channel": "mcp"})
