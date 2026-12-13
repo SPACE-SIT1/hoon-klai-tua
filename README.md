@@ -6,7 +6,7 @@
 
 ## สถานะระบบ ณ 12 ธันวาคม 2569
 
-**เว็บ:** https://hoon-klai-tua.vercel.app ใช้ข้อมูลจริงของ CPALL 1 บริษัท ผู้ใช้เดินครบ 6 ขั้น: ค้นแบรนด์ → Research Card → ถาม AI → บทเรียน → แบบทดสอบ → บริการ Trinity (LINE เป็นภาพตัวอย่าง)
+**เว็บ:** https://hoon-klai-tua.vercel.app ใช้ข้อมูลจริงของ 5 บริษัท (CPALL, ADVANC, BJC, OSP, MINT; ฝึกคิด/Evolution/ข่าวล่าสุดยังเฉพาะ CPALL) ผู้ใช้เดินครบ 6 ขั้น: ค้นแบรนด์ → Research Card → ถาม AI → บทเรียน → แบบทดสอบ → บริการ Trinity (LINE เป็นภาพตัวอย่าง)
 
 ```text
 One Report 2568 (ส่วนที่ 1) ─┐
@@ -35,7 +35,9 @@ One Report 2568 (ส่วนที่ 1) ─┐
 python3 -B -m unittest discover -s tests -t .       # ทดสอบทั้งหมด (ไม่ต้องใช้ AI หรืออินเทอร์เน็ต)
 
 export GEMINI_API_KEY="..."                          # คีย์จาก Google AI Studio ห้าม commit
+python3 -m poc.sources                                # (ครั้งแรก) ดาวน์โหลด One Report ใน poc/data/sources.json แล้วดึงข้อความลง docs/sources/
 python3 -m poc.build_kb && python3 -m poc.embed      # สร้างฐานความรู้ + embedding (เฉพาะชิ้นที่ยังไม่มี)
+for f in poc/data/kb/*.json; do python3 -m poc.embed $f; done   # บริษัทอื่น: ไฟล์ละบริษัท
 python3 -m poc.card draft cpall                      # AI ร่างการ์ด (สถานะ draft ยังไม่ขึ้นเว็บ)
 python3 -m poc.card approve cpall --reviewer "ทีม PerfectFamily"
 python3 -m poc.qa "รายได้รวมปี 2568 เท่าไร"           # ดูว่าระบบหยิบหน้าไหนให้ AI และคำตอบ

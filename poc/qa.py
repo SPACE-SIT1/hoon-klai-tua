@@ -364,22 +364,24 @@ def ask(payload, *, provider=None, embedder=None, news_source=None):
         raise ValueError("กรุณาใส่คำถาม 1–500 ตัวอักษร")
 
     history = _history(payload)
+    # a question that names another of the five companies ("Big C" asked on the CPALL page) is answered for it
+    company = detect_company(question, default=payload["companyId"])
     if asks_analyst_view(question):
-        return analyst_answer(payload["companyId"])  # Trinity's own call, quoted from the file, no model
+        return analyst_answer(company)  # Trinity's own call, quoted from the file, no model
     if refuses(question):
-        return refusal(payload["companyId"])  # before any API call: instant and free
+        return refusal(company)  # before any API call: instant and free
     if history and is_follow_up(question):
         # the browser keeps the last questions (sessionStorage); the server stores none of them
         previous = history[-1]
         question = f"{question.strip()} (คำถามก่อนหน้า: {previous})"
         if asks_analyst_view(question):
-            return analyst_answer(payload["companyId"])
+            return analyst_answer(company)
         if refuses(question):
-            return refusal(payload["companyId"])
-    records = load_records(payload["companyId"])
+            return refusal(company)
+    records = load_records(company)
     vector = _query_vector(question.strip(), embedder or gemini.embed)
-    evidence = find_evidence(question.strip(), records, payload["companyId"], query_vector=vector)
-    if payload["companyId"] == "cpall" and news_source is not None:
+    evidence = find_evidence(question.strip(), records, company, query_vector=vector)
+    if company == "cpall" and news_source is not None:
         # live SET announcements (poc/news.py, cached 6 h) have no embeddings, so blending them with
         # the vector score would always sink them: rank them by keywords on their own instead
         evidence = news_evidence(question.strip(), news_source()) + evidence
