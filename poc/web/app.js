@@ -818,6 +818,7 @@ function visionPage() {
     real("Research Evolution", "เทียบบทวิเคราะห์ Trinity ฉบับ พ.ค. กับ พ.ย. 2569 ว่าอะไรเปลี่ยน พร้อมเลขหน้าทั้งสองฉบับ", "#/evolution", "ดูว่าอะไรเปลี่ยน →"),
     real("มีอะไรใหม่ตั้งแต่ครั้งก่อน", "หน้าแรกบอกว่ามีบทวิเคราะห์ โจทย์ หรือบทเรียนอะไรใหม่ตั้งแต่ครั้งก่อนที่คุณเข้ามา ไม่ต้องให้อีเมลหรือเบอร์โทร", "#/", "ดูที่หน้าแรก →"),
     real("หุ้นใกล้ตัวบน LINE", "ถามเรื่อง CPALL ใน LINE ได้เหมือนบนเว็บ ใช้ Research Engine ตัวเดียวกัน", "#/line", "ดู LINE →"),
+    real("เชื่อมกับ AI ตัวอื่นผ่าน MCP", "ให้ Claude หรือผู้ช่วย AI อื่นค้นเอกสาร ดึงการ์ด และถามเรื่อง CPALL ได้ ใช้กฎเดียวกับเว็บ", "#/mcp", "ดูวิธีเชื่อม →"),
     typeof DEMO_LIST !== "undefined" ? [
       el("h2", {}, "ตัวอย่างแผน P2–P3 · ข้อมูลสมมติ"),
       el("p", { class: "note" }, "ส่วนนี้ยังไม่ทำงานจริง ต้องรอ Trinity อนุมัติหรือให้ข้อมูล กดลองได้ทุกปุ่มเพื่อให้เห็นภาพ ไม่ส่งข้อมูลขึ้นเซิร์ฟเวอร์"),
@@ -845,6 +846,7 @@ async function statusPage() {
       ["ขั้นตอนเปิดบัญชี + ติดต่อเจ้าหน้าที่", "พาไปเว็บทางการของ Trinity ไม่ได้เปิดบัญชีแทน"],
       ["มีอะไรใหม่ตั้งแต่ครั้งก่อน", "แสดงที่หน้าแรก ไม่ส่งแจ้งเตือน"],
       ...(lineInfo.ready ? [["LINE OA", "ถามได้ใน LINE ใช้ Research Engine เดียวกับเว็บ"]] : []),
+      ["MCP สำหรับ AI ตัวอื่น", "ค้นเอกสาร ดึงการ์ด และถาม ที่ /api/mcp"],
       ["สถิติการใช้งาน", "ไม่ระบุตัวตน"]]),
     ...(lineInfo.ready ? [] : [group("พร้อมแล้ว รอเชื่อมบัญชี", "forecast", [["LINE OA", "ระบบตอบแชตพร้อม รอบัญชี LINE ของทีม"]])]),
     group("ตัวอย่างกดได้ ใช้ข้อมูลสมมติ (ยังไม่ทำงานจริง)", "forecast",
@@ -877,6 +879,27 @@ async function linePage() {
     nextButton("#/", "กลับไปลองบนเว็บ →"));
 }
 
+// ---------- MCP: ให้ AI ตัวอื่นใช้ Research Engine เดียวกับเว็บ ----------
+function mcpPage() {
+  const url = `${location.origin}/api/mcp`;
+  const tools = [
+    ["search_cpall_documents", "ค้นข้อความจาก One Report และบทวิเคราะห์ Trinity พร้อมเลขหน้าและลิงก์ต้นฉบับ"],
+    ["get_research_card", "ดึง Research Card CPALL ที่ทีมตรวจแล้ว ทุกข้อมีที่มา"],
+    ["ask_cpall", "ถามเหมือนหน้า ถาม AI: ตอบจากเอกสารพร้อมที่มา ไม่ให้ราคาเป้าหมายหรือคำแนะนำซื้อขาย"]];
+  page("หุ้นใกล้ตัวสำหรับ AI ตัวอื่น (MCP)", "MCP คือช่องเชื่อมมาตรฐานที่ให้ผู้ช่วย AI เช่น Claude หรือ ChatGPT ต่อเข้ามาใช้ Research Engine ของเราได้ ใช้กฎเดียวกับเว็บ",
+    el("div", { class: "panel" }, el("p", { class: "live-flag" }, "ใช้ได้จริงแล้ว"),
+      el("p", {}, "ที่อยู่สำหรับเชื่อม (Streamable HTTP):"),
+      el("p", {}, el("code", { class: "mcp-url" }, url)),
+      el("h2", {}, "เครื่องมือที่มี"),
+      el("ul", { class: "items" }, tools.map(([name, why]) => el("li", {}, el("code", {}, name), " — ", why)))),
+    el("div", { class: "box forecast" }, el("h3", {}, "ลองต่อกับ Claude"),
+      el("ol", {}, el("li", {}, "เปิด Settings → Connectors → Add custom connector"),
+        el("li", {}, "วางที่อยู่ด้านบน แล้วกดเพิ่ม"),
+        el("li", {}, "ถามเช่น \"ใช้หุ้นใกล้ตัวหาว่า SSSG ของ CPALL ปี 2569 เป็นอย่างไร\""))),
+    el("p", { class: "note" }, "ไม่ต้องล็อกอิน ข้อมูลเป็นเอกสารสาธารณะ จำกัดจำนวนครั้งต่อเครือข่ายเหมือนเว็บ ระบบไม่เก็บข้อความที่ส่งมา เว็บและ LINE ยังเรียก Gemini API ตามเดิม"),
+    nextButton("#/vision", "กลับไปฟีเจอร์ทั้งหมด →"));
+}
+
 // ---------- router ----------
 function renderSteps(hash) {
   // pages that belong to a step without sharing its hash
@@ -895,7 +918,7 @@ function route() {
   const pages = {
     "": home, card: () => cardPage(parts[1] || "cpall"), ask: askPage,
     learn: () => parts[1] ? lessonPage(parts[1]) : learnList(), quiz: quizPage, flashcards: flashcardPage, workspace: workspacePage, evolution: evolutionPage, start: startPage, budget: budgetPage,
-    services: servicesPage, stats: statsPage, line: linePage,
+    services: servicesPage, stats: statsPage, line: linePage, mcp: mcpPage,
     practice: () => parts[1] ? practicePage(parts[1]) : practiceList(),
     status: statusPage,
     vision: visionPage,
