@@ -41,12 +41,63 @@ def grams(text):
 
 KINDS = ("research", "learning", "service")
 
+# Names the documents use for the same thing (One Report Thai wording vs. analyst English shorthand).
+# Each group: if any name is in the question, the others are added for keyword matching.
+SYNONYMS = (
+    ("sssg", "same-store-sales", "same store sales", "ยอดขายสาขาเดิม", "ยอดขายจากสาขาเดิม"),
+    ("sg&a", "ค่าใช้จ่ายในการขายและบริหาร", "ค่าใช้จ่ายขายและบริหาร"),
+    ("กำไรสุทธิ", "net profit"),
+    ("รายได้รวม", "total revenue"),
+    ("อัตรากำไรขั้นต้น", "gross margin", "gross profit margin"),
+    ("ปันผล", "dividend"),
+    ("เซเว่น", "7-11", "7-eleven", "เซเว่นอีเลฟเว่น"),
+    ("แม็คโคร", "makro", "แมคโคร"),
+    ("โลตัส", "lotus's", "lotus"),
+    ("ไตรมาส 1", "1q"), ("ไตรมาส 2", "2q"), ("ไตรมาส 3", "3q"), ("ไตรมาส 4", "4q"),
+)
+
+
+QUARTER = re.compile(r"(?:ไตรมาส(?:ที่)?|q)\s*([1-4])\s*(?:ปี|/)?\s*((?:25|20)\d\d)", re.I)
+
+
+def _ad(year):
+    year = int(year)
+    return year - 543 if year > 2400 else year
+
+
+YEAR = re.compile(r"(?<!\d)((?:25|20)\d\d)(?!\d)")
+SHORT_QUARTER = re.compile(r"\b([1-4])q(\d\d)\b", re.I)
+OFF_PERIOD = 0.6  # a passage about another year or quarter than the one asked is usually the wrong one
+
+
+def periods(text):
+    """({years as AD}, {quarters as '1q26'}) named in a text, Thai or analyst style."""
+    lowered = unicodedata.normalize("NFC", text).lower()
+    years = {_ad(y) for y in YEAR.findall(lowered)}
+    quarters = {f"{q}q{_ad(y) % 100:02d}" for q, y in QUARTER.findall(lowered)}
+    quarters |= {f"{q}q{y}" for q, y in SHORT_QUARTER.findall(lowered)}
+    return years, quarters
+
+
+def expand(question):
+    """The question plus other names for terms in it, and its periods as the analysts write them
+    ("ไตรมาส 1 ปี 2569" -> 1Q26): One Report uses Thai years, Trinity writes 1Q26."""
+    lowered = unicodedata.normalize("NFC", question).lower()
+    extra = [f"{q}q{_ad(y) % 100:02d}" for q, y in QUARTER.findall(lowered)]
+
+    for group in SYNONYMS:
+        if any(name in lowered for name in group):
+            extra += [name for name in group if name not in lowered]
+    return question if not extra else f"{question} {' '.join(extra)}"
+
 
 def _bm25(question, pool):
-    bags = [grams(row["text"]) for row in pool]
+    # the title names the period of a report ("ประกาศกำไร 1Q26"), so it counts too
+    bags = [grams(f"{row.get('title', '')} {row['text']}") for row in pool]
     doc_freq = Counter(g for bag in bags for g in bag)
     total = len(pool)
     query = grams(question)
+    asked_years, asked_quarters = periods(question)
     scores = []
     for row, bag in zip(pool, bags):
         score = sum(
@@ -54,6 +105,11 @@ def _bm25(question, pool):
             for g, count in query.items() if g in bag
         )
         # Prefer focused passages over long ones that match by chance.
+        if asked_years or asked_quarters:
+            years, quarters = periods(f"{row.get('title', '')} {row['text']}")
+            if (asked_quarters and quarters and not asked_quarters & quarters) or \
+                    (asked_years and years and not asked_years & years):
+                score *= OFF_PERIOD
         scores.append(score / math.sqrt(1 + len(row["text"]) / 200))
     return scores
 

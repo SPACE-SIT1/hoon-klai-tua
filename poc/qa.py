@@ -81,6 +81,41 @@ def leaks(message):
     return bool(TARGET_PRICE.search(message) or RATING_WORD.search(message) or ANSWER_ADVICE.search(message))
 
 
+NUMBER = re.compile(r"\d[\d,]*(?:\.\d+)?")
+
+
+def _numbers(text):
+    found = set()
+    for raw in NUMBER.findall(text or ""):
+        value = raw.replace(",", "").rstrip(",")
+        if "." in value:
+            value = value.rstrip("0").rstrip(".")
+        found.add(value)
+        if value.isdigit() and len(value) == 4:  # the same year in the other calendar, and as 2 digits (3Q26)
+            year = int(value)
+            if 1950 <= year <= 2100:
+                found.update({str(year + 543), value[2:]})
+            elif 2493 <= year <= 2643:
+                found.update({str(year - 543), str(year - 543)[2:]})
+    return found
+
+
+def ungrounded_numbers(message, cited_texts, question):
+    """Numbers in an answer that are written in none of the cited passages (the prompt says copy, never compute)."""
+    allowed = _numbers(question)
+    for text in cited_texts:
+        allowed |= _numbers(text)
+    missing = []
+    for raw in NUMBER.findall(message):
+        normal = raw.replace(",", "").rstrip(",")
+        normal = normal.rstrip("0").rstrip(".") if "." in normal else normal
+        if normal.isdigit() and int(normal) <= 12:
+            continue  # counts and quarters: "3 ปัจจัย", "ไตรมาส 4"
+        if normal not in allowed:
+            missing.append(normal)
+    return missing
+
+
 def generate_answer(question, evidence, *, provider=None):
     if refuses(question):
         return result("refused", REFUSAL)
@@ -121,6 +156,11 @@ def generate_answer(question, evidence, *, provider=None):
                     citations.append({key: lookup[i][key] for key in CITATION_KEYS if key in lookup[i]})
                 if leaks(message):
                     return result("refused", REFUSAL)
+                cited = [f"{lookup[i].get('title', '')} {lookup[i].get('date') or ''} {lookup[i]['text']}" for i in ids]
+                missing = ungrounded_numbers(message, cited, question)
+                if missing:
+                    logging.getLogger(__name__).warning("answer had numbers not in its sources: %s", missing[:5])
+                    return result("insufficient_evidence", INSUFFICIENT)
                 return result("answered", message.strip(), citations)
     return result("unavailable", "ระบบถามตอบยังไม่พร้อมใช้งาน กรุณาลองใหม่")
 
@@ -141,11 +181,37 @@ def news_evidence(question, rows, limit=3):
     return [row for row in rows if row["id"] in hit_ids]
 
 
+CHUNK_ID = re.compile(r"^(.*-p\d+)-(\d+)$")
+NEIGHBOUR_CHARS = 350
+
+
+def with_neighbours(hits, pool):
+    """Copies of the hits with the end of the chunk before and the start of the chunk after on the same page,
+    because 700-character chunks can cut a sentence (the 12 Dec dividend answer). Citations stay the hit."""
+    by_id = {row["id"]: row for row in pool}
+    out = []
+    for hit in hits:
+        found = CHUNK_ID.match(hit["id"])
+        if not found:
+            out.append(hit)
+            continue
+        base, number = found.group(1), int(found.group(2))
+        before, after = by_id.get(f"{base}-{number - 1}"), by_id.get(f"{base}-{number + 1}")
+        text = hit["text"]
+        if before:
+            text = "…" + before["text"][-NEIGHBOUR_CHARS:] + " " + text
+        if after:
+            text = text + " " + after["text"][:NEIGHBOUR_CHARS] + "…"
+        out.append({**hit, "text": text})
+    return out
+
+
 def find_evidence(question, records, company_id, limit=6, query_vector=None):
     pool = [row for row in records if row["companyId"] == company_id]
     if len(pool) <= limit:
         return pool
-    return retrieve.search(question, pool, company_id, limit=limit, query_vector=query_vector)
+    hits = retrieve.search(retrieve.expand(question), pool, company_id, limit=limit, query_vector=query_vector)
+    return with_neighbours(hits, pool)
 
 
 def _query_vector(question, embedder):
@@ -154,6 +220,27 @@ def _query_vector(question, embedder):
     except (OSError, ValueError, KeyError, TypeError):
         return None
     return vectors[0] if vectors else None
+
+
+# A short question that leans on the one before it: "แล้วปีก่อนล่ะ", "ส่วน Makro ล่ะ", "ทำไมถึงเป็นแบบนั้น".
+FOLLOW_UP = re.compile(
+    r"^\s*(?:แล้ว|และ|ส่วน|เทียบกับ|ถ้าเทียบ|เมื่อเทียบ|then|and|what about|how about)|"
+    r"ล่ะ|หละ|แบบนั้น|อย่างนั้น|ดังกล่าว|อันนั้น|อันนี้|ตัวนั้น|ปีก่อน|ปีที่แล้ว|ไตรมาสก่อน|ไตรมาสที่แล้ว",
+    re.I,
+)
+MAX_HISTORY = 3
+
+
+def is_follow_up(question):
+    return bool(FOLLOW_UP.search(question))
+
+
+def _history(payload):
+    history = payload.get("history", [])
+    if (not isinstance(history, list) or len(history) > MAX_HISTORY
+            or not all(isinstance(h, str) and 1 <= len(h.strip()) <= 500 for h in history)):
+        raise ValueError("history ต้องเป็นคำถามก่อนหน้าไม่เกิน 3 ข้อ ข้อละไม่เกิน 500 ตัวอักษร")
+    return [h.strip() for h in history]
 
 
 def ask(payload, *, provider=None, embedder=None, news_source=None):
@@ -165,8 +252,15 @@ def ask(payload, *, provider=None, embedder=None, news_source=None):
     if not isinstance(question, str) or not 1 <= len(question.strip()) <= 500:
         raise ValueError("กรุณาใส่คำถาม 1–500 ตัวอักษร")
 
+    history = _history(payload)
     if refuses(question):
         return result("refused", REFUSAL)  # before any API call: instant and free
+    if history and is_follow_up(question):
+        # the browser keeps the last questions (sessionStorage); the server stores none of them
+        previous = history[-1]
+        question = f"{question.strip()} (คำถามก่อนหน้า: {previous})"
+        if refuses(question):
+            return result("refused", REFUSAL)
     records = json.loads(EVIDENCE_FILE.read_text(encoding="utf-8"))
     vector = _query_vector(question.strip(), embedder or gemini.embed)
     evidence = find_evidence(question.strip(), records, payload["companyId"], query_vector=vector)

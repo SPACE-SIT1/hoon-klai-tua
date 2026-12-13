@@ -524,8 +524,24 @@ async function practicePage(id) {
   render();
 }
 
+// Questions already asked in this tab, so "แล้วปีก่อนล่ะ" can be understood. Kept in sessionStorage only.
+const ASK_HISTORY = "hkt-ask-history";
+function askHistory() {
+  try {
+    const saved = JSON.parse(sessionStorage.getItem(ASK_HISTORY));
+    return Array.isArray(saved) ? saved.filter(q => typeof q === "string" && q.length <= 500).slice(-3) : [];
+  } catch (_) { return []; }
+}
+
 function askPage() {
   const status = el("p", { class: "status", role: "status" });
+  const context = el("p", { class: "note follow-up" });
+  function showContext() {
+    const last = askHistory().slice(-1)[0];
+    context.replaceChildren(...(last ? [`ถามต่อได้ เช่น "แล้วปีก่อนล่ะ" (ต่อจาก: ${last.length > 60 ? last.slice(0, 60) + "…" : last}) · `,
+      el("button", { type: "button", class: "link", onclick: () => { sessionStorage.removeItem(ASK_HISTORY); showContext(); box.focus(); } },
+        "เริ่มเรื่องใหม่")] : []));
+  }
   const output = el("div", { "aria-live": "polite" });
   const box = el("textarea", { id: "question", rows: "3", maxlength: "500", required: true });
   const send = el("button", { type: "submit" }, "ส่งคำถาม");
@@ -543,13 +559,17 @@ function askPage() {
     output.replaceChildren();
     let result;
     try {
-      result = await postJSON("/api/ask", { companyId: "cpall", question, sessionId: session() });
+      result = await postJSON("/api/ask", { companyId: "cpall", question, history: askHistory(), sessionId: session() });
     } catch (_) {
       result = { ok: false, body: null };
     }
     send.disabled = false;
     status.replaceChildren();
     const body = result.body;
+    if (body && body.status === "answered") {
+      sessionStorage.setItem(ASK_HISTORY, JSON.stringify([...askHistory(), question].slice(-3)));
+    }
+    showContext();
     if (!body || !body.status || body.status === "invalid_request" && !body.message) {
       output.replaceChildren(el("p", { class: "panel" }, errorText(result, "ระบบขัดข้อง กรุณาลองใหม่อีกครั้ง")));
       return;
@@ -575,11 +595,12 @@ function askPage() {
   page("ถาม AI จากรายงาน CPALL",
     "AI ค้นจากรายงานประจำปีของบริษัท บทวิเคราะห์ Trinity และบทเรียน แล้วตอบพร้อมเลขหน้า ถ้าข้อมูลไม่พอจะบอกตรง ๆ",
     el("form", { class: "panel", onsubmit: e => { e.preventDefault(); if (box.value.trim()) ask(box.value.trim()); } },
-      el("label", { for: "question" }, "คำถามของคุณ"), box, el("div", { class: "actions" }, send)),
+      el("label", { for: "question" }, "คำถามของคุณ"), box, context, el("div", { class: "actions" }, send)),
     el("div", { class: "chips" }, [
       "CPALL มีธุรกิจอะไรบ้าง", "ความเสี่ยงสำคัญของบริษัทคืออะไร", "SSSG คืออะไร", "บทวิเคราะห์คาดกำไรปีหน้าอย่างไร",
     ].map(q => el("button", { type: "button", class: "chip", onclick: () => ask(q) }, q))),
     status, output, nextButton("#/learn", "ไปบทเรียน →"));
+  showContext();
 }
 
 let lessonCache = null;
