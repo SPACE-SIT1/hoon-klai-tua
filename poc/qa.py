@@ -125,6 +125,22 @@ def generate_answer(question, evidence, *, provider=None):
     return result("unavailable", "ระบบถามตอบยังไม่พร้อมใช้งาน กรุณาลองใหม่")
 
 
+NEWS_QUESTION = re.compile(r"ข่าว|ล่าสุด|แจ้งตลาด|ประกาศ|เร็ว ๆ นี้|เร็วๆนี้|\bnews\b|announce|latest", re.IGNORECASE)
+
+
+def news_evidence(question, rows, limit=3):
+    """Announcement headlines that match the question; the newest ones when it asks for news in general."""
+    if not rows:
+        return []
+    if NEWS_QUESTION.search(question):
+        return rows[:limit]  # rows come newest first
+    # match the headline only, not the shared wording around it, and not on bare numbers like a year
+    words = re.sub(r"[\d/.,%]+", " ", question)
+    by_headline = [{**row, "text": row.get("headline", row["text"])} for row in rows]
+    hit_ids = {row["id"] for row in retrieve.search(words, by_headline, "cpall", limit=limit)}
+    return [row for row in rows if row["id"] in hit_ids]
+
+
 def find_evidence(question, records, company_id, limit=6, query_vector=None):
     pool = [row for row in records if row["companyId"] == company_id]
     if len(pool) <= limit:
@@ -152,10 +168,12 @@ def ask(payload, *, provider=None, embedder=None, news_source=None):
     if refuses(question):
         return result("refused", REFUSAL)  # before any API call: instant and free
     records = json.loads(EVIDENCE_FILE.read_text(encoding="utf-8"))
-    if payload["companyId"] == "cpall" and news_source is not None:
-        records += news_source()  # live SET announcements (poc/news.py), cached for 6 hours
     vector = _query_vector(question.strip(), embedder or gemini.embed)
     evidence = find_evidence(question.strip(), records, payload["companyId"], query_vector=vector)
+    if payload["companyId"] == "cpall" and news_source is not None:
+        # live SET announcements (poc/news.py, cached 6 h) have no embeddings, so blending them with
+        # the vector score would always sink them: rank them by keywords on their own instead
+        evidence = news_evidence(question.strip(), news_source()) + evidence
     return generate_answer(question.strip(), evidence, provider=provider or gemini.answer)
 
 
