@@ -1,0 +1,22 @@
+name: tests
+# Runs the whole unit suite on every push and pull request. No secrets: Gemini, Supabase and
+# CP ALL's website are never called (tests/__init__.py), so a fork or a judge can run it too.
+on:
+  push:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  unit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Unit tests (incl. retrieval eval on the 41-question set, keyword only)
+        env:
+          GEMINI_API_KEY: ""
+          SUPABASE_URL: ""
+        run: python -m unittest
