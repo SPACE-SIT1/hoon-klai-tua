@@ -1062,13 +1062,18 @@ function mcpPage() {
 
 // ---------- router ----------
 function renderSteps(hash) {
-  // which top-level menu entry a page belongs to (some pages share a step without sharing its hash)
-  const at = /^#\/onboarding/.test(hash) ? "#/" : /^#\/(quiz|flashcards)/.test(hash) ? "#/learn" : /^#\/evolution/.test(hash) ? "#/card"
-    : /^#\/(start|budget)/.test(hash) ? "#/services" : hash;
-  const key = at === "#/" || at === "#/home" ? "#/" : (at.match(/^#\/[a-z]+/) || [""])[0];
+  // which menu entry a page belongs to: brands (home + company pages), learn, ask, practice, my space
+  const at = /^#\/(onboarding|home|card|evolution|demo)/.test(hash) ? "#/"
+    : /^#\/(quiz|flashcards)/.test(hash) ? "#/learn"
+    : /^#\/(budget|start|services|status|vision|line|mcp|stats)/.test(hash) ? "#/workspace" : hash;
+  const key = at === "#/" ? "#/" : (at.match(/^#\/[a-z]+/) || [""])[0];
   document.querySelectorAll("[data-nav]").forEach(a => {
     if (a.dataset.nav === key) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current");
   });
+  // the centre "ask" button asks about the company on screen, when there is one
+  const co = (hash.match(/^#\/(?:card|ask|evolution)\/([a-z]+)/) || [])[1];
+  const ask = document.getElementById("bn-ask");
+  if (ask) ask.setAttribute("href", co ? `#/ask/${co}` : "#/ask");
 }
 
 function route() {

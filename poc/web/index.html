@@ -3,9 +3,9 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#0b7a4b">
+  <meta name="theme-color" content="#17143b">
   <title>หุ้นใกล้ตัว</title>
-  <link rel="preload" href="/fonts/NotoSansThai-thai.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/fonts/Anuphan-thai.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="/app.css">
   <link rel="stylesheet" href="/ui/ui.css">
   <script src="/demo.js" defer></script>
@@ -15,29 +15,31 @@
 <body>
   <header class="site">
     <div class="site-in">
-      <a class="logo" href="#/"><span class="logo-mark" aria-hidden="true">หก</span><span class="logo-text">หุ้นใกล้ตัว</span></a>
+      <a class="logo" href="#/" aria-label="หุ้นใกล้ตัว หน้าแรก"><span class="logo-mark" aria-hidden="true"><i></i></span><span class="logo-text">หุ้นใกล้ตัว</span></a>
       <nav class="topnav" aria-label="เมนูหลัก">
-        <a href="#/" data-nav="#/">หน้าแรก</a>
-        <a href="#/card/cpall" data-nav="#/card">การ์ดวิจัย</a>
-        <a href="#/ask" data-nav="#/ask">ถาม AI</a>
+        <a href="#/" data-nav="#/">สำรวจแบรนด์</a>
+        <a href="#/learn" data-nav="#/learn">เรียนรู้</a>
         <a href="#/practice" data-nav="#/practice">ฝึกคิด</a>
-        <a href="#/learn" data-nav="#/learn">บทเรียน</a>
-        <a href="#/services" data-nav="#/services">บริการ</a>
       </nav>
+      <div class="site-act">
+        <a class="ghost" href="#/workspace" data-nav="#/workspace">พื้นที่ของฉัน</a>
+        <a class="button pill" href="#/start">เปิดบัญชีกับ Trinity</a>
+      </div>
     </div>
   </header>
   <main id="view" tabindex="-1" aria-live="polite"></main>
   <footer class="foot">
     <p>ข้อมูลเพื่อการเรียนรู้ ไม่ใช่คำแนะนำการลงทุน · AI ตอบจากรายงานที่เผยแพร่สาธารณะเท่านั้น และไม่แนะนำซื้อขาย</p>
     <p>เว็บนี้เก็บสถิติการใช้งานแบบไม่ระบุตัวตน ได้แก่ รหัสสุ่มของเบราว์เซอร์และหน้าที่เปิด ไม่เก็บข้อความคำถาม ชื่อ อีเมล หรือ IP ใช้เพื่อปรับปรุงเนื้อหาเท่านั้น คำถามที่ถาม AI ส่งไปประมวลผลที่ Google Gemini</p>
-    <p><a href="#/workspace">พื้นที่ของฉัน</a> · <a href="#/status">อะไรใช้ได้จริง</a> · <a href="#/vision">ฟีเจอร์ทั้งหมด</a> · <a href="#/demo/account">สมาชิก (ตัวอย่าง)</a> · <a href="#/line">LINE</a> · <a href="#/mcp">MCP</a> · <a href="#/stats">สถิติการใช้งาน</a></p>
+    <p>โลโก้และเครื่องหมายการค้าเป็นของเจ้าของแต่ละราย ใช้เพื่อระบุบริษัทในการเรียนรู้เท่านั้น</p>
+    <p><a href="#/workspace">พื้นที่ของฉัน</a> · <a href="#/budget">คำนวณงบ</a> · <a href="#/services">บริการ Trinity</a> · <a href="#/status">อะไรใช้ได้จริง</a> · <a href="#/vision">ฟีเจอร์ทั้งหมด</a> · <a href="#/demo/account">สมาชิก (ตัวอย่าง)</a> · <a href="#/line">LINE</a> · <a href="#/mcp">MCP</a> · <a href="#/stats">สถิติการใช้งาน</a></p>
   </footer>
   <nav class="bottomnav" aria-label="เมนูหลัก (มือถือ)">
-    <a href="#/" data-nav="#/"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-8 9 8M5 10v10h5v-6h4v6h5V10"/></svg><span>หน้าแรก</span></a>
-    <a href="#/card/cpall" data-nav="#/card"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></svg><span>การ์ด</span></a>
-    <a href="#/ask" data-nav="#/ask"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/></svg><span>ถาม AI</span></a>
-    <a href="#/practice" data-nav="#/practice"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18h6M10 21h4M12 3a6 6 0 00-3 11v2h6v-2a6 6 0 00-3-11z"/></svg><span>ฝึกคิด</span></a>
-    <a href="#/learn" data-nav="#/learn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5c3-1 6-1 8 1 2-2 5-2 8-1v13c-3-1-6-1-8 1-2-2-5-2-8-1z"/><path d="M12 6v13"/></svg><span>บทเรียน</span></a>
+    <a href="#/" data-nav="#/"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21"/></svg><span>สำรวจ</span></a>
+    <a href="#/learn" data-nav="#/learn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5c3-1 6-1 8 1 2-2 5-2 8-1v13.5c-3-1-6-1-8 1-2-2-5-2-8-1z"/><path d="M12 6v13.5"/></svg><span>เรียนรู้</span></a>
+    <a href="#/ask" data-nav="#/ask" class="bn-ask" id="bn-ask"><span class="orb"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5h16v11H10l-5 4v-4H4z"/></svg></span><span>ถาม AI</span></a>
+    <a href="#/practice" data-nav="#/practice"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18h6M10 21h4M12 3a6 6 0 00-3.5 10.9V16h7v-2.1A6 6 0 0012 3z"/></svg><span>ฝึกคิด</span></a>
+    <a href="#/workspace" data-nav="#/workspace"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8.5" r="3.8"/><path d="M4.5 20.5a7.5 7.5 0 0115 0"/></svg><span>ของฉัน</span></a>
   </nav>
 </body>
 </html>
