@@ -77,6 +77,7 @@ function nextButton(hash, label) {
 }
 
 function page(title, lead, ...content) {
+  view.className = "";
   view.replaceChildren(...[el("h1", {}, title), lead ? el("p", { class: "lead" }, lead) : null, ...content.flat()].filter(Boolean));
   view.focus({ preventScroll: true });
   window.scrollTo(0, 0);
@@ -88,36 +89,14 @@ function errorText(result, fallback) {
 
 // ---------- pages ----------
 function home() {
-  const status = el("div", { class: "status", role: "status" });
-  const input = el("input", { type: "search", id: "q", placeholder: "เช่น 7-Eleven, AIS, Big C, M-150 หรือ Swensen's", "aria-label": "ค้นหาแบรนด์ บริษัท หรือชื่อหุ้น", maxlength: "100" });
-  async function run(query) {
-    input.value = query;
-    status.replaceChildren("กำลังค้นหา…");
-    const result = await getJSON(`/api/search?q=${encodeURIComponent(query)}&sessionId=${session()}`);
-    const company = result.ok && result.body && result.body.company;
-    if (!company) {
-      status.replaceChildren(el("p", {}, "ยังไม่มีข้อมูลหุ้นนี้ ตอนนี้รองรับ 5 บริษัท: CPALL (7-Eleven), ADVANC (AIS), BJC (Big C), OSP (M-150) และ MINT (Swensen's)"));
-      return;
-    }
-    status.replaceChildren(el("div", { class: "panel" },
-      company.operator
-        ? el("p", {}, `${company.matchedBrand} ดำเนินงานโดย ${company.operator.name} (${company.operator.ticker}) ` +
-            `ซึ่งจดทะเบียนในตลาดหลักทรัพย์แยกต่างหาก และเป็นบริษัทย่อยที่ CPALL ถือหุ้นรวม ${company.operator.stake} ` +
-            `ผลประกอบการจึงรวมอยู่ในงบการเงินรวมของ`)
-        : company.matchedBrand ? el("p", {}, `${company.matchedBrand} เป็นธุรกิจของ`) : null,
-      el("h2", { style: "margin-top:.2rem" }, `${company.name} (${company.ticker})`),
-      company.operator ? el("p", { class: "note" }, "ที่มา: ", citeLink(company.operator.source),
-        ` · ตอนนี้ยังไม่มีการ์ดของ ${company.operator.ticker} แยกต่างหาก`) : null,
-      el("p", { class: "note" }, "รู้จักแบรนด์ไม่ได้แปลว่าควรซื้อหุ้น ลองอ่านการ์ดเพื่อเข้าใจธุรกิจและความเสี่ยงก่อน"),
-      nextButton(`#/card/${company.companyId}`, "อ่าน Research Card →")));
-  }
-  page("แบรนด์ที่คุณใช้ทุกวัน เป็นของบริษัทไหน?",
-    "พิมพ์ชื่อแบรนด์ บริษัท หรือชื่อย่อหุ้น แล้วเริ่มเข้าใจธุรกิจจากรายงานจริงพร้อมเลขหน้าอ้างอิง",
-    el("form", { class: "search", onsubmit: e => { e.preventDefault(); if (input.value.trim()) run(input.value.trim()); } },
-      input, el("button", { type: "submit" }, "ค้นหา")),
-    el("div", { class: "chips" }, COMPANY_LIST.map(c => c.brand).map(q =>
-      el("button", { type: "button", class: "chip", onclick: () => run(q) }, q))),
-    status, typeof profileHome !== "undefined" ? profileHome() : null, whatsNew());
+  const view = document.getElementById("view");
+  view.className = "wide";
+  view.replaceChildren();
+  document.title = "หุ้นใกล้ตัว";
+  import("/ui/home.js").then(m => m.renderHome(view, {
+    getJSON, session, whatsNew,
+    profileHome: () => (typeof profileHome !== "undefined" ? profileHome() : null),
+  }));
 }
 
 // ---------- มีอะไรใหม่ตั้งแต่ครั้งก่อน: เทียบกับวันที่เข้ามาครั้งก่อนที่จำไว้ในเบราว์เซอร์นี้ ----------
@@ -1014,13 +993,13 @@ function mcpPage() {
 
 // ---------- router ----------
 function renderSteps(hash) {
-  // pages that belong to a step without sharing its hash
+  // which top-level menu entry a page belongs to (some pages share a step without sharing its hash)
   const at = /^#\/onboarding/.test(hash) ? "#/" : /^#\/(quiz|flashcards)/.test(hash) ? "#/learn" : /^#\/evolution/.test(hash) ? "#/card"
     : /^#\/(start|budget)/.test(hash) ? "#/services" : hash;
-  const index = STEPS.findIndex(([h]) => at === h || (h !== "#/" && at.startsWith(h.replace("/cpall", ""))));
-  document.getElementById("steps").replaceChildren(...STEPS.map(([h, label], i) => el("li", {},
-    el("a", { href: h, "aria-current": i === index ? "step" : null, class: index > i ? "done" : null },
-      el("span", { class: "n" }, i + 1), label))));
+  const key = at === "#/" || at === "#/home" ? "#/" : (at.match(/^#\/[a-z]+/) || [""])[0];
+  document.querySelectorAll("[data-nav]").forEach(a => {
+    if (a.dataset.nav === key) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current");
+  });
 }
 
 function route() {

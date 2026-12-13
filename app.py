@@ -236,21 +236,47 @@ ROUTES = {
 }
 
 
+STATIC_DIRS = ("vendor", "ui", "fonts", "img")
+STATIC_TYPES = {".js": "text/javascript", ".css": "text/css", ".woff2": "font/woff2", ".svg": "image/svg+xml",
+                ".png": "image/png", ".txt": "text/plain"}
+STATIC_CACHE = {"vendor": "public, max-age=86400", "fonts": "public, max-age=86400", "img": "public, max-age=3600"}
+
+
+def static_file(path):
+    """(bytes, content type, cache header) for files under poc/web/{vendor,ui,fonts,img}, else None."""
+    parts = path.lstrip("/").split("/")
+    if len(parts) < 2 or parts[0] not in STATIC_DIRS or any(p in ("", ".", "..") or "\\" in p for p in parts):
+        return None
+    content_type = STATIC_TYPES.get(Path(parts[-1]).suffix)
+    target = (WEB_ROOT.joinpath(*parts)).resolve()
+    if content_type is None or not target.is_relative_to(WEB_ROOT / parts[0]) or not target.is_file():
+        return None
+    return target.read_bytes(), content_type, STATIC_CACHE.get(parts[0])
+
+
 def app(environ, start_response):
     method, path = environ["REQUEST_METHOD"], environ.get("PATH_INFO", "/")
 
-    def respond(code, body=b"", content_type="application/json"):
+    def respond(code, body=b"", content_type="application/json", cache=None):
         headers = [("Content-Length", str(len(body))), ("X-Content-Type-Options", "nosniff")]
-        if code == 200 and path in CACHE_HEADERS:
-            headers.append(("Cache-Control", CACHE_HEADERS[path]))
+        cache = cache or CACHE_HEADERS.get(path)
+        if code == 200 and cache:
+            headers.append(("Cache-Control", cache))
         if body:
-            headers.append(("Content-Type", f"{content_type}; charset=utf-8"))
+            text = content_type.startswith(("text/", "application/json")) or content_type == "image/svg+xml"
+            headers.append(("Content-Type", f"{content_type}; charset=utf-8" if text else content_type))
         start_response(f"{code} {HTTPStatus(code).phrase}", headers)
         return [body]
 
     if method == "GET" and path in ASSETS:
         name, content_type = ASSETS[path]
         return respond(200, (WEB_ROOT / name).read_bytes(), content_type)
+    if method == "GET" and path.startswith(tuple(f"/{d}/" for d in STATIC_DIRS)):
+        found = static_file(path)
+        if found is None:
+            return respond(404, b"Not found", "text/plain")
+        body, content_type, cache = found
+        return respond(200, body, content_type, cache)
     handler = ROUTES.get((method, path))
     if handler is None:
         if any(route_path == path for _, route_path in ROUTES):
