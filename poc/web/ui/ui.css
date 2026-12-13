@@ -8,10 +8,11 @@
 
 :root {
   font-family: "Noto Sans Thai", "Sarabun", system-ui, sans-serif;
-  --ink: #14261f; --muted: #52645b; --line: #dfe6e0; --bg: #f6f8f4; --card: #fff;
-  --brand: #0b7a4b; --brand-ink: #075c38; --brand-soft: #e3f4ea;
-  --radius: 1rem; --shadow: 0 1px 2px rgba(20,38,31,.06), 0 6px 20px rgba(20,38,31,.06);
-  --c-cpall: #0b7a4b; --c-advanc: #2257c5; --c-bjc: #c62b2b; --c-osp: #b8520a; --c-mint: #6b3fa0;
+  --navy: #1d1a3c; --red: #d71f26; --yellow: #ffc94d; --brown: #3a2314;
+  --ink: #1d1a3c; --muted: #5a5873; --line: #d9d9e3; --bg: #f6f6f9; --card: #fff;
+  --brand: #d71f26; --brand-ink: #a9151b; --brand-soft: #fdecec;
+  --radius: .4rem; --shadow: none;
+  --c-cpall: #1d1a3c; --c-advanc: #1d1a3c; --c-bjc: #1d1a3c; --c-osp: #1d1a3c; --c-mint: #1d1a3c;
   --nav-h: 4rem;
   background: var(--bg); line-height: 1.7;
 }
@@ -200,3 +201,90 @@ fieldset label:has(input[type=radio]:focus-visible) { outline: 3px solid #1f6fd6
 fieldset label input[type=radio] { margin-top: .35rem; accent-color: var(--brand); }
 form fieldset legend { font-size: 1.05rem; }
 .score { display: inline-block; background: var(--brand-soft); color: var(--brand-ink); border-radius: 99px; padding: .3rem 1.1rem; }
+
+/* ---------- ธีม Trinity (ทิศทาง A): กรมท่า แดง เหลือง น้ำตาลเข้ม · 13 ธ.ค. 2569 ---------- */
+.site { background: #fff; backdrop-filter: none; border-bottom: 3px solid var(--yellow); }
+.logo-mark { background: var(--red); clip-path: polygon(50% 0, 100% 100%, 0 100%); border-radius: 0; width: 1.8rem; height: 1.55rem; color: transparent; font-size: 0; }
+.topnav a { border-radius: 0; padding: .5rem .7rem; }
+.topnav a:hover { background: transparent; color: var(--navy); }
+.topnav a[aria-current="page"] { background: transparent; color: var(--navy); box-shadow: inset 0 -3px 0 var(--red); }
+.bottomnav { border-top: 3px solid var(--yellow); }
+.bottomnav a[aria-current="page"] { color: var(--red); }
+
+.panel, .box, .step-card, .brand-card, .search-result { box-shadow: none; border: 1px solid var(--line); }
+button, .button { border-radius: .3rem; background: var(--red); color: #fff; }
+button:hover:not(:disabled), .button:hover { background: var(--brand-ink); }
+button.secondary, .button.secondary { background: #fff; color: var(--navy); border: 1.5px solid var(--navy); }
+button.secondary:hover:not(:disabled), .button.secondary:hover { background: #f0f0f6; }
+.chip { border-radius: .3rem; }
+.cite { border-radius: .3rem; }
+input[type=search]:focus, textarea:focus { outline: 3px solid var(--yellow); border-color: var(--navy); }
+:focus-visible { outline: 3px solid #1f6fd6; outline-offset: 2px; }
+a { color: var(--navy); }
+
+.hero { background: var(--navy); border-radius: .4rem; position: relative; overflow: hidden; outline: 4px solid var(--yellow); outline-offset: -4px; box-shadow: none; }
+.hero::after { content: ""; position: absolute; right: -4%; bottom: -16%; width: min(44%, 21rem); aspect-ratio: 1.15; background: var(--red); clip-path: polygon(50% 0, 100% 100%, 0 100%); pointer-events: none; }
+.hero > * { position: relative; z-index: 1; }
+.hero h1 { font-weight: 800; letter-spacing: -.02em; max-width: 30rem; }
+.hero .lead { color: #cfcde6; }
+.hero form.search { border-radius: .3rem; box-shadow: none; padding: .25rem; }
+.hero form.search:focus-within { outline: 3px solid var(--yellow); }
+.hero form.search button { background: var(--yellow); color: var(--brown); font-weight: 800; }
+.hero form.search button:hover:not(:disabled) { background: #f2b934; }
+.hero .chips .chip { background: transparent; border-color: rgba(255,255,255,.5); color: #fff; }
+.hero .chips .chip:hover { background: rgba(255,255,255,.12); border-color: var(--yellow); }
+.trust { color: #cfcde6; }
+.trust span::before { color: var(--yellow); }
+@media (max-width: 40rem) { .hero::after { opacity: .9; width: 55%; right: -14%; bottom: -22%; } }
+
+.brand-card { border-radius: .4rem; border-top: 4px solid var(--navy); }
+.brand-card::before { display: none; }
+.brand-card:hover { transform: none; border-color: var(--navy); border-top-color: var(--red); box-shadow: none; }
+.brand-mark { border-radius: 0; background: var(--red); clip-path: polygon(50% 0, 100% 100%, 0 100%); width: 1.6rem; height: 1.4rem; color: transparent; font-size: 0; align-self: flex-start; margin-top: .25rem; }
+.brand-ticker { color: var(--brown); background: #fff2cc; padding: 0 .5rem; border-radius: 99px; align-self: center; }
+.brand-go { color: var(--red); }
+.step-n { border-radius: 0; background: var(--navy); color: #fff; }
+.step-card { border-left: 4px solid var(--red); }
+.step-card:hover { border-color: var(--line); border-left-color: var(--red); }
+
+.co-head { background: var(--navy); border-radius: .4rem; box-shadow: none; outline: 4px solid var(--yellow); outline-offset: -4px; position: relative; overflow: hidden; }
+.co-head::after { content: ""; position: absolute; right: -3%; top: -14%; width: 10rem; aspect-ratio: 1.15; background: var(--red); clip-path: polygon(50% 0, 100% 100%, 0 100%); opacity: .95; pointer-events: none; }
+.co-head > * { position: relative; z-index: 1; }
+.co-head .brand-mark { background: var(--red); width: 2.2rem; height: 1.9rem; }
+.kpi { border-radius: .3rem; background: rgba(255,255,255,.08); border-color: rgba(255,255,255,.25); }
+.kpi:hover { background: rgba(255,255,255,.16); }
+.kpi-value { color: var(--yellow); }
+.kpi-change { border-radius: .2rem; }
+.co-head button.secondary { color: #fff; border-color: rgba(255,255,255,.7); background: transparent; }
+.co-head button.secondary:hover:not(:disabled) { background: rgba(255,255,255,.15); }
+.tabs { border-bottom: 1px solid var(--line); }
+.tab { border-radius: 0; background: transparent; color: var(--muted); }
+.tab:hover:not(:disabled) { background: transparent; color: var(--navy); }
+.tab[aria-selected="true"] { color: var(--navy); border-bottom-color: var(--red); }
+
+.progress-fill { background: var(--red); }
+.stepper li.is-now .dot { border-color: var(--red); color: var(--red); box-shadow: 0 0 0 4px var(--brand-soft); }
+.stepper li.is-done .dot, .stepper li.is-done::before, .stepper li.is-now::before { background: var(--navy); border-color: var(--navy); }
+a.pick:hover { border-color: var(--navy); }
+a.pick .n { background: #fff2cc; color: var(--brown); border-radius: .2rem; }
+a.pick.is-done .n { background: var(--navy); color: #fff; }
+.lesson-list a { border-radius: .4rem; box-shadow: none; border-color: var(--line); }
+.lesson-list a:hover { border-color: var(--navy); }
+.lesson-list .dot { border-radius: 0; background: #fff2cc; color: var(--brown); }
+.lesson-list .is-done .dot { background: var(--navy); color: #fff; }
+button.flash-card { background: #fff; border: 1px solid var(--line); border-top: 4px solid var(--red); border-radius: .4rem; box-shadow: none; }
+button.flash-card:hover:not(:disabled) { background: #fafafd; }
+.flash-q { color: var(--navy); }
+fieldset label:has(input[type=radio]) { border-radius: .3rem; }
+fieldset label:has(input[type=radio]):hover { border-color: var(--navy); }
+fieldset label:has(input[type=radio]:checked) { border-color: var(--navy); background: #fff2cc; }
+fieldset label input[type=radio] { accent-color: var(--red); }
+.score { background: #fff2cc; color: var(--brown); border-radius: .3rem; }
+.msg { border-radius: .4rem; }
+.msg.me { background: var(--navy); border-bottom-right-radius: 0; }
+.msg.ai { box-shadow: none; border-bottom-left-radius: 0; border-left: 4px solid var(--red); }
+.msg.ai.hello { background: #fff7de; border-color: var(--yellow); border-left-color: var(--red); }
+.composer { border-radius: .4rem; }
+.composer:focus-within { outline: 3px solid var(--yellow); }
+@media (max-width: 40rem) { .co-head::after { display: none; } }
+.mode a, .mode span { border-radius: .3rem; }
