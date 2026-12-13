@@ -9,7 +9,7 @@ Nothing here stores what a client sends.
 """
 import json
 
-from . import card, qa, retrieve
+from . import card, news, qa, retrieve
 
 MODERN = ("2026-07-28",)
 HANDSHAKE = ("2025-11-25", "2025-06-18", "2025-03-26", "2024-11-05")
@@ -45,6 +45,16 @@ TOOLS = [
             "company": {"type": "string", "enum": ["cpall"], "default": "cpall"}},
             "additionalProperties": False},
         "annotations": READ_ONLY,
+    },
+    {
+        "name": "get_cpall_announcements",
+        "title": "ข่าวแจ้งตลาดฯ ล่าสุดของ CPALL",
+        "description": "The newest SET announcements CP ALL posted on its investor-relations site, fetched live "
+                       "(refreshed every 6 hours): headline, month and link to CP ALL's own PDF. Headlines only, no AI.",
+        "inputSchema": {"type": "object", "properties": {
+            "limit": {"type": "integer", "minimum": 1, "maximum": 10, "default": 5}},
+            "additionalProperties": False},
+        "annotations": {**READ_ONLY, "openWorldHint": True},
     },
     {
         "name": "ask_cpall",
@@ -123,6 +133,16 @@ def research_card(company="cpall"):
             "note": "ไม่มีราคาเป้าหมายหรือคำแนะนำซื้อขาย / no target price or rating", **fields}
 
 
+def announcements(limit=5, source=None):
+    if not isinstance(limit, int) or isinstance(limit, bool) or not 1 <= limit <= 10:
+        raise RpcError(-32602, "limit must be an integer 1-10")
+    body = (source or news.latest)()
+    items = [{"title": item["title"], "month": news.month_label(item.get("posted")), "url": item["url"]}
+             for item in body.get("items", [])[:limit]]
+    return {"status": body["status"], "source": body["source"], "sourceUrl": body["sourceUrl"],
+            "fetchedAt": body.get("fetchedAt"), "items": items}
+
+
 def call_tool(name, args, ask):
     """ask(question) -> qa result dict; injected so the HTTP layer applies the rate limit and provider."""
     if not isinstance(args, dict):
@@ -134,6 +154,12 @@ def call_tool(name, args, ask):
         return _text_result(search_documents(args.get("query"), args.get("limit", 3)))
     if name == "get_research_card":
         return _text_result(research_card(args.get("company", "cpall")))
+    if name == "get_cpall_announcements":
+        unknown = set(args) - {"limit"}
+        if unknown:
+            raise RpcError(-32602, f"unknown arguments: {', '.join(sorted(unknown))}")
+        body = announcements(args.get("limit", 5))
+        return _text_result(body, is_error=body["status"] != "ok")
     if name == "ask_cpall":
         question = args.get("question")
         if not isinstance(question, str) or not 1 <= len(question.strip()) <= 500:

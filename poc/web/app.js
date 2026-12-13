@@ -172,6 +172,7 @@ async function cardPage(companyId) {
         el("h3", { style: "margin-top:.75rem" }, "สมมติฐานที่ใช้"), items(c.assumptions, cites)),
       el("div", { class: "box risk" }, el("h3", {}, "ความเสี่ยงสำคัญ"), guide("key_risks"), items(c.key_risks, cites)),
       el("h2", {}, "ศัพท์ที่ควรรู้"), guide("financial_terms"), items(c.financial_terms, cites)),
+    companyId === "cpall" ? newsBox() : null,
     el("div", { class: "box pending", role: "note", "aria-label": "มุมมองนักวิเคราะห์ รอสิทธิ์" },
       el("h3", {}, "มุมมองนักวิเคราะห์ (คำแนะนำ / ราคาเป้าหมาย)"),
       el("p", { class: "mock-flag" }, "รอสิทธิ์จาก Trinity"),
@@ -181,6 +182,40 @@ async function cardPage(companyId) {
       el("a", { class: "button", href: "#/practice" }, "ลองฝึกคิดจากการ์ดนี้ →"),
       el("a", { class: "button secondary", href: "#/ask" }, "มีคำถามต่อ? ถาม AI"),
       el("a", { class: "button secondary", href: "#/evolution" }, "บทวิเคราะห์เปลี่ยนไปอย่างไร")));
+}
+
+// ---------- ข่าวแจ้งตลาดฯ ล่าสุด: แหล่งข้อมูลที่อัปเดตเอง (/api/news) ----------
+const NEWS_SOURCE_URL = "https://www.cpall.co.th/investor/news-publications/set-annoucements/";
+
+function newsBox() {
+  const box = el("section", { class: "box news", id: "live-news", "aria-label": "ข่าวแจ้งตลาดหลักทรัพย์ล่าสุดของ CPALL" },
+    el("h3", {}, "ข่าวแจ้งตลาดหลักทรัพย์ล่าสุดของ CPALL"),
+    el("p", { class: "src-label" }, "อัปเดตอัตโนมัติจากเว็บนักลงทุนสัมพันธ์ของ CP ALL · แสดงหัวข้อและลิงก์เอกสารต้นฉบับเท่านั้น"),
+    el("p", { class: "note" }, "กำลังโหลดข่าวล่าสุด…"));
+  fillNews(box);
+  return box;
+}
+
+async function fillNews(box) {
+  let result;
+  try { result = await getJSON("/api/news"); } catch (_) { result = { ok: false, body: null }; }
+  const body = result.body || {};
+  const list = Array.isArray(body.items) ? body.items.slice(0, 5) : [];
+  const fallback = el("p", { class: "note" }, "ตอนนี้ดึงข่าวไม่ได้ ดูข่าวทั้งหมดได้ที่ ",
+    el("a", { href: NEWS_SOURCE_URL, target: "_blank", rel: "noopener" }, "เว็บไซต์ CP ALL"));
+  if (!result.ok || !list.length) { box.replaceChildren(box.firstChild, box.children[1], fallback); return; }
+  const month = posted => {
+    const [y, m] = String(posted || "").split("-").map(Number);
+    return y && m ? new Date(y, m - 1, 1).toLocaleDateString("th-TH", { month: "short", year: "numeric" }) : "";
+  };
+  const fetched = body.fetchedAt ? new Date(body.fetchedAt).toLocaleString("th-TH", { dateStyle: "medium", timeStyle: "short" }) : "";
+  box.replaceChildren(box.firstChild, box.children[1],
+    el("ul", { class: "news-list" }, list.map(item => el("li", {},
+      el("a", { href: item.url, target: "_blank", rel: "noopener" }, item.title),
+      month(item.posted) ? el("span", { class: "news-date" }, ` · ${month(item.posted)}`) : null))),
+    el("p", { class: "note" }, `ดึงล่าสุด ${fetched}${body.stale ? " (ใช้รายการเดิมเพราะดึงรอบใหม่ไม่สำเร็จ)" : ""} · `,
+      el("a", { href: NEWS_SOURCE_URL, target: "_blank", rel: "noopener" }, "ดูทั้งหมดที่ CP ALL"),
+      " · ถาม AI เรื่องข่าวเหล่านี้ได้ เช่น \"CPALL มีข่าวอะไรล่าสุด\""));
 }
 
 // ---------- ฝึกคิด / Think & Compare ----------
@@ -818,6 +853,7 @@ function visionPage() {
     real("Research Evolution", "เทียบบทวิเคราะห์ Trinity ฉบับ พ.ค. กับ พ.ย. 2569 ว่าอะไรเปลี่ยน พร้อมเลขหน้าทั้งสองฉบับ", "#/evolution", "ดูว่าอะไรเปลี่ยน →"),
     real("มีอะไรใหม่ตั้งแต่ครั้งก่อน", "หน้าแรกบอกว่ามีบทวิเคราะห์ โจทย์ หรือบทเรียนอะไรใหม่ตั้งแต่ครั้งก่อนที่คุณเข้ามา ไม่ต้องให้อีเมลหรือเบอร์โทร", "#/", "ดูที่หน้าแรก →"),
     real("หุ้นใกล้ตัวบน LINE", "ถามเรื่อง CPALL ใน LINE ได้เหมือนบนเว็บ ใช้ Research Engine ตัวเดียวกัน", "#/line", "ดู LINE →"),
+    real("ข่าวแจ้งตลาดฯ ล่าสุด (อัปเดตเอง)", "ดึงหัวข้อข่าวแจ้งตลาดหลักทรัพย์จากเว็บ CP ALL อัตโนมัติทุก 6 ชั่วโมง แสดงบนการ์ดและให้ถาม AI ได้ พร้อมลิงก์เอกสารต้นฉบับ", "#/card/cpall", "ดูที่การ์ด CPALL →"),
     real("เชื่อมกับ AI ตัวอื่นผ่าน MCP", "ให้ Claude หรือผู้ช่วย AI อื่นค้นเอกสาร ดึงการ์ด และถามเรื่อง CPALL ได้ ใช้กฎเดียวกับเว็บ", "#/mcp", "ดูวิธีเชื่อม →"),
     typeof DEMO_LIST !== "undefined" ? [
       el("h2", {}, "ตัวอย่างแผน P2–P3 · ข้อมูลสมมติ"),
@@ -835,6 +871,7 @@ async function statusPage() {
     group("ใช้ได้จริงบนเว็บนี้", "actual", [
       ["ค้นหุ้นจากแบรนด์", "เช่น 7-Eleven → CPALL"],
       ["Research Card CPALL", "จาก One Report และบทวิเคราะห์ Trinity พร้อมเลขหน้า"],
+      ["ข่าวแจ้งตลาดฯ ล่าสุดของ CPALL", "ดึงจากเว็บ CP ALL อัตโนมัติทุก 6 ชั่วโมง หัวข้อ + ลิงก์ต้นฉบับ ถาม AI ได้"],
       ["Smart Onboarding 4 ข้อ + เส้นทางแนะนำ", "ข้ามได้ทุกข้อ เก็บในเบราว์เซอร์นี้ ไม่ส่งขึ้นเซิร์ฟเวอร์"],
       ["สลับระดับคำอธิบาย มือใหม่ / มีพื้นฐาน", "ที่การ์ดและบทเรียน ข้อเท็จจริงเหมือนเดิม"],
       ["ถาม AI", "ตอบจากเอกสารพร้อมที่มา ไม่แนะนำซื้อขาย"],
@@ -846,7 +883,7 @@ async function statusPage() {
       ["ขั้นตอนเปิดบัญชี + ติดต่อเจ้าหน้าที่", "พาไปเว็บทางการของ Trinity ไม่ได้เปิดบัญชีแทน"],
       ["มีอะไรใหม่ตั้งแต่ครั้งก่อน", "แสดงที่หน้าแรก ไม่ส่งแจ้งเตือน"],
       ...(lineInfo.ready ? [["LINE OA", "ถามได้ใน LINE ใช้ Research Engine เดียวกับเว็บ"]] : []),
-      ["MCP สำหรับ AI ตัวอื่น", "ค้นเอกสาร ดึงการ์ด และถาม ที่ /api/mcp"],
+      ["MCP สำหรับ AI ตัวอื่น", "ค้นเอกสาร ดึงการ์ด ข่าวล่าสุด และถาม ที่ /api/mcp"],
       ["สถิติการใช้งาน", "ไม่ระบุตัวตน"]]),
     ...(lineInfo.ready ? [] : [group("พร้อมแล้ว รอเชื่อมบัญชี", "forecast", [["LINE OA", "ระบบตอบแชตพร้อม รอบัญชี LINE ของทีม"]])]),
     group("ตัวอย่างกดได้ ใช้ข้อมูลสมมติ (ยังไม่ทำงานจริง)", "forecast",
@@ -885,6 +922,7 @@ function mcpPage() {
   const tools = [
     ["search_cpall_documents", "ค้นข้อความจาก One Report และบทวิเคราะห์ Trinity พร้อมเลขหน้าและลิงก์ต้นฉบับ"],
     ["get_research_card", "ดึง Research Card CPALL ที่ทีมตรวจแล้ว ทุกข้อมีที่มา"],
+    ["get_cpall_announcements", "ข่าวแจ้งตลาดหลักทรัพย์ล่าสุดของ CP ALL ดึงจากเว็บบริษัทอัตโนมัติ พร้อมลิงก์ PDF"],
     ["ask_cpall", "ถามเหมือนหน้า ถาม AI: ตอบจากเอกสารพร้อมที่มา ไม่ให้ราคาเป้าหมายหรือคำแนะนำซื้อขาย"]];
   page("หุ้นใกล้ตัวสำหรับ AI ตัวอื่น (MCP)", "MCP คือช่องเชื่อมมาตรฐานที่ให้ผู้ช่วย AI เช่น Claude หรือ ChatGPT ต่อเข้ามาใช้ Research Engine ของเราได้ ใช้กฎเดียวกับเว็บ",
     el("div", { class: "panel" }, el("p", { class: "live-flag" }, "ใช้ได้จริงแล้ว"),
