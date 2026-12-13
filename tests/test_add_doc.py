@@ -174,3 +174,47 @@ class BuildKbStillWorksTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class ViewerPageTest(unittest.TestCase):
+    VIEWER = "https://www.osotspa.com/th/document/viewer/208116/3q-2026-opportunity-day"
+    HTML = ('<a href="/th/document/download/111/annual-report-2025.pdf">AR</a>'
+            '<iframe src="/pdfjs/web/viewer.html?file=%2Fuploads%2Fdocument%2F208116%2F3Q26_OppDay.pdf"></iframe>')
+
+    def test_follows_the_pdf_embedded_in_a_viewer_page(self):
+        pages = {self.VIEWER: self.HTML.encode(),
+                 "https://www.osotspa.com/uploads/document/208116/3Q26_OppDay.pdf": b"%PDF-1.7 opp day" + b"x" * 20_000}
+        asked = []
+
+        def get(url):
+            asked.append(url)
+            return pages.get(url, b"<html>not here</html>")
+        doc = {"docId": "osp-3q-2026-opportunity-day", "url": self.VIEWER}
+        with tempfile.TemporaryDirectory() as cache, redirect_stdout(io.StringIO()):
+            pdf = add_doc.download(doc, get=get, cache=cache)
+            self.assertTrue(pdf.read_bytes().startswith(b"%PDF-1.7 opp day"))
+        self.assertEqual(asked[1], "https://www.osotspa.com/uploads/document/208116/3Q26_OppDay.pdf")
+        self.assertEqual(doc["url"], "https://www.osotspa.com/uploads/document/208116/3Q26_OppDay.pdf")
+        self.assertEqual(doc["pageUrl"], self.VIEWER)
+
+    def test_page_without_a_pdf_explains_the_download_button(self):
+        with tempfile.TemporaryDirectory() as cache, self.assertRaises(SystemExit) as stop:
+            add_doc.download({"docId": "x", "url": self.VIEWER}, get=lambda url: b"<html></html>", cache=cache)
+        self.assertIn("--file", str(stop.exception))
+
+    def test_doc_id_from_viewer_url_and_rerun_matches_the_page_url(self):
+        self.assertEqual(add_doc.make_doc_id("osp", self.VIEWER, set()), "osp-3q-2026-opportunity-day")
+        listing = {"documents": [{"docId": "osp-3q-2026-opportunity-day", "companyId": "osp",
+                                  "url": "https://x/3Q26.pdf", "pageUrl": self.VIEWER}]}
+        doc, new = add_doc.find_or_make_entry(listing, "osp", self.VIEWER)
+        self.assertFalse(new)
+
+    def test_local_file_option(self):
+        ws = Workspace(self)
+        pdf = ws.dir / "opp.pdf"
+        pdf.write_bytes(b"%PDF-1.7")
+        with redirect_stdout(io.StringIO()):
+            summary = add_doc.add("osp", self.VIEWER, file=str(pdf), reader=lambda path: list(PAGES),
+                                  title="Opportunity Day 3Q26", date="2026-11-16")
+        self.assertEqual(summary["docId"], "osp-3q-2026-opportunity-day")
+        self.assertGreater(summary["chunks"], 0)

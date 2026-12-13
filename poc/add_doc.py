@@ -19,7 +19,9 @@ import sys
 import tempfile
 from collections import Counter
 from pathlib import Path
-from urllib.parse import unquote, urlparse
+from html import unescape
+from urllib.parse import parse_qs, unquote, urljoin, urlparse
+from urllib.request import Request, urlopen
 
 from . import build_kb, embed, gemini, ingest, sources
 
@@ -56,7 +58,7 @@ def make_doc_id(company_id, url, taken):
 def find_or_make_entry(listing, company_id, url, *, title=None, date=None, kind="other", pages=None):
     """The sources.json entry for this URL; a new one when the URL is not listed yet."""
     for doc in listing["documents"]:
-        if doc["url"] == url:
+        if url in (doc["url"], doc.get("pageUrl")):
             if doc["companyId"] != company_id:
                 raise SystemExit(f"ลิงก์นี้อยู่ในรายการแล้วเป็นเอกสารของ {doc['companyId']} ({doc['docId']})")
             return doc, False
@@ -69,6 +71,59 @@ def find_or_make_entry(listing, company_id, url, *, title=None, date=None, kind=
     if pages:
         doc["pages"] = list(pages)
     return doc, True
+
+
+PDF_LINK = re.compile(r"""(?:href|src|data-url|data-src|file)\s*[=:]\s*["']([^"']+)["']""", re.I)
+
+
+def pdf_links(html, base):
+    """PDF addresses inside a web page that only shows a PDF (a "document viewer" page)."""
+    found = []
+    for raw in PDF_LINK.findall(html) + re.findall(r"""["'](https?://[^"'\s]+?\.pdf(?:\?[^"'\s]*)?)["']""", html, re.I):
+        link = unescape(raw)
+        inner = parse_qs(urlparse(link).query).get("file")  # pdf.js viewer: viewer.html?file=<pdf>
+        for candidate in inner or [link]:
+            candidate = urljoin(base, candidate)
+            if ".pdf" in candidate.lower() or "/download" in candidate.lower() or inner:
+                if candidate.startswith(("https://", "http://")) and candidate not in found:
+                    found.append(candidate)
+    # a viewer page also links other reports: try first the links that share the page's id or name
+    marks = [part for part in re.split(r"[/_.?=&]+", urlparse(base).path.lower()) if len(part) >= 4]
+    return sorted(found, key=lambda link: -sum(mark in link.lower() for mark in marks))
+
+
+def http_get(url):
+    with urlopen(Request(url, headers={"User-Agent": sources.AGENT}), timeout=120) as response:
+        return response.read()
+
+
+def download(doc, get=http_get, cache=None):
+    """Save the PDF for doc; a web page that only embeds the PDF is followed to the PDF itself.
+
+    When the page leads elsewhere, doc["url"] becomes the PDF address (so citations open the right
+    page) and doc["pageUrl"] keeps the address that was given."""
+    cache = Path(cache or sources.CACHE)
+    cache.mkdir(parents=True, exist_ok=True)
+    pdf = cache / f"{doc['docId']}.pdf"
+    if pdf.exists() and pdf.stat().st_size > 10_000:
+        return pdf
+    data = get(doc["url"])
+    if not data.startswith(b"%PDF"):
+        page_url, html = doc["url"], data.decode("utf-8", "replace")
+        for link in pdf_links(html, page_url):
+            try:
+                data = get(link)
+            except OSError:
+                continue
+            if data.startswith(b"%PDF"):
+                doc["pageUrl"], doc["url"] = page_url, link
+                print(f"  หน้าเว็บนี้ฝัง PDF ไว้ ใช้ไฟล์ {link}", flush=True)
+                break
+        else:
+            raise SystemExit("ลิงก์นี้ไม่ได้ส่ง PDF กลับมา และหาไฟล์ PDF ในหน้านั้นไม่เจอ: เปิดลิงก์ในเบราว์เซอร์ "
+                             "กดปุ่มดาวน์โหลด แล้วรันคำสั่งเดิมโดยเติม --file ตามด้วยไฟล์ที่โหลดมา")
+    pdf.write_bytes(data)
+    return pdf
 
 
 def problems(text):
@@ -125,7 +180,7 @@ def embedder_from_env():
 
 
 def add(company_id, url, *, title=None, date=None, kind="other", pages=None, engine="pdfplumber",
-        dry_run=False, force=False, embed_now=True, reader=None, fetch=None, embedder=None, out=print):
+        dry_run=False, force=False, embed_now=True, reader=None, fetch=None, embedder=None, out=print, file=None):
     """Run every step for one document; returns a summary dict (also used by the tests)."""
     if company_id not in company_ids():
         raise SystemExit(f"ไม่รู้จักบริษัท '{company_id}' ใช้ได้: {', '.join(company_ids())}")
@@ -137,7 +192,12 @@ def add(company_id, url, *, title=None, date=None, kind="other", pages=None, eng
         raise SystemExit(f"{doc['docId']} ตั้งไว้ว่าไม่ดึงข้อความ (extract: false) จึงไม่ทำต่อ")
     out(("เอกสารใหม่ " if is_new else "มีในรายการแล้ว ") + f"{doc['docId']}: {doc['title']}")
 
-    fetch = fetch or sources.download
+    fetch = fetch or download
+    if file:
+        path = Path(file).expanduser()
+        if not path.exists() or not path.read_bytes()[:4] == b"%PDF":
+            raise SystemExit(f"ไม่พบไฟล์ PDF ที่ {path}")
+        fetch = lambda doc: path
     reader = reader or (sources.read_pdf_pymupdf if engine == "pymupdf" else ingest.read_pdf)
     text_file = build_kb.SOURCE_DIR / f"{doc['docId']}.json"
     if text_file.exists() and not force:
@@ -159,6 +219,8 @@ def add(company_id, url, *, title=None, date=None, kind="other", pages=None, eng
     first, last = doc.get("pages", [1, 10_000])
     new_rows = build_kb.source_records(body, first, last)
     out(f"2/4 แบ่งได้ {len(new_rows)} ชิ้น จาก {len(page_texts)} หน้า")
+    first_text = next((" ".join(text.split()) for text in page_texts if text.strip()), "")
+    out(f"    ข้อความหน้าแรก (ดูว่าเป็นเอกสารที่ตั้งใจไว้): {first_text[:100]}")
     report = quality_report(new_rows, len(page_texts), empty)
     summary = {"docId": doc["docId"], "new": is_new, "chunks": len(new_rows), "report": report, "embedded": 0}
 
@@ -215,6 +277,7 @@ def main(argv=None):
     parser.add_argument("--dry-run", action="store_true", help="ทดลอง: ดึงข้อความและรายงานคุณภาพ ไม่แก้ไฟล์ ไม่ต้องใช้คีย์")
     parser.add_argument("--force", action="store_true", help="ดึงข้อความจาก PDF ใหม่ แม้เคยดึงไว้แล้ว")
     parser.add_argument("--no-embed", action="store_true", help="ไม่ embed แม้มีคีย์")
+    parser.add_argument("--file", help="ใช้ไฟล์ PDF ที่ดาวน์โหลดไว้แล้วในเครื่อง (ลิงก์ยังใช้เป็นที่มาบนเว็บ)")
     args = parser.parse_args(argv)
     if args.date:
         try:
@@ -225,7 +288,8 @@ def main(argv=None):
         # keep the downloaded PDF out of the shared cache so a dry run leaves nothing behind
         sources.CACHE = Path(tempfile.mkdtemp(prefix="hkt-dry-"))
     add(args.company.lower(), args.url, title=args.title, date=args.date, kind=args.kind, pages=args.pages,
-        engine=args.engine, dry_run=args.dry_run, force=args.force, embed_now=not args.no_embed)
+        engine=args.engine, dry_run=args.dry_run, force=args.force, embed_now=not args.no_embed,
+        file=args.file)
     return 0
 
 
