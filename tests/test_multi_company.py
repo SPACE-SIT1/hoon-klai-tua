@@ -186,3 +186,10 @@ class ChannelsTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class MultiHighlightTest(unittest.TestCase):
+    def test_each_company_has_verbatim_highlights_in_kb(self):
+        for company in ("advanc", "bjc", "osp", "mint"):
+            ids = [r["id"] for r in qa.load_records(company) if "-highlight" in r["id"]]
+            self.assertTrue(ids, company)

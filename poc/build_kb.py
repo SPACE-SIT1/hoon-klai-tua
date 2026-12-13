@@ -21,6 +21,7 @@ KB_FILE = ROOT / "poc" / "data" / "kb.json"
 ONE_REPORT = ROOT / "docs" / "sources" / "cpall-one-report-2568.txt"
 ANALYST_NOTES = ROOT / "poc" / "data" / "analyst_notes.json"
 HIGHLIGHTS = ROOT / "poc" / "data" / "company_highlights.json"
+MULTI_HIGHLIGHTS = ROOT / "poc" / "data" / "company_highlights_multi.json"
 COMPANY_DOCS = ROOT / "poc" / "data" / "company_docs.json"
 SOURCES_FILE = ROOT / "poc" / "data" / "sources.json"
 SOURCE_DIR = ROOT / "docs" / "sources"
@@ -173,6 +174,27 @@ def source_records(body, first, last):
     return records
 
 
+def multi_highlight_records(company_id, items, pages):
+    """Quote-only records for a non-CPALL company: every quote must sit on that page word for word."""
+    records = []
+    for number, item in enumerate(items, start=1):
+        on_page = [r for r in pages if r["page"] == item["page"]]
+        if not on_page:
+            raise ValueError(f"ไม่มีหน้า {item['page']} ของ {company_id}")
+        page_text = " ".join(" ".join(r["text"] for r in on_page).split())
+        for quote in item["quotes"]:
+            if " ".join(quote.split()) not in page_text:
+                raise ValueError(f"ไม่พบประโยคนี้ใน {company_id} หน้า {item['page']}: {quote[:40]}")
+        base = on_page[0]
+        records.append({
+            "id": f"{base['docId']}-p{item['page']}-highlight{number}", "docId": base["docId"],
+            "companyId": company_id, "kind": base["kind"], "source": base["source"],
+            "title": base["title"], "date": base["date"], "page": item["page"], "url": base["url"],
+            "text": item["heading"] + ": " + " ".join(item["quotes"]),
+        })
+    return records
+
+
 def company_records(company_id, sources, notes, source_dir=SOURCE_DIR):
     records = []
     for doc in sources["documents"]:
@@ -180,6 +202,9 @@ def company_records(company_id, sources, notes, source_dir=SOURCE_DIR):
         if doc["companyId"] == company_id and doc.get("extract") is not False and path.exists():
             first, last = doc.get("pages", [1, 10_000])
             records += source_records(json.loads(path.read_text(encoding="utf-8")), first, last)
+    items = (json.loads(MULTI_HIGHLIGHTS.read_text(encoding="utf-8"))["companies"].get(company_id, [])
+             if MULTI_HIGHLIGHTS.exists() else [])
+    records += multi_highlight_records(company_id, items, list(records)) if items else []
     docs = {"documents": [d for d in notes["documents"] if d["companyId"] == company_id]}
     return records + analyst_records(docs, company_id) + learning.knowledge_records(company_id)
 
