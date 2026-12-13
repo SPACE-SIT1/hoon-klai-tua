@@ -58,6 +58,35 @@ class SynonymTest(unittest.TestCase):
         self.assertIn("ค่าใช้จ่ายในการขายและบริหาร", retrieve.expand("SG&A ลดลงเพราะอะไร"))
         self.assertEqual(retrieve.expand("ความเสี่ยง"), "ความเสี่ยง")
 
+    def test_last_year_means_the_latest_one_report_year(self):
+        self.assertIn("2568", retrieve.expand("กำไรสุทธิ M-150 ปีที่แล้ว"))
+        self.assertNotIn("2568", retrieve.expand("กำไรปี 2567 เทียบกับปีก่อน"))  # a named year wins
+
+
+class NameStripTest(unittest.TestCase):
+    def test_company_names_and_flagship_brands_leave_the_keyword_query(self):
+        self.assertNotIn("150", retrieve.strip_names("M-150 กำไรสุทธิเท่าไร"))
+        self.assertNotIn("osp", retrieve.strip_names("OSP มีรายได้จากการขายเท่าไร"))
+        self.assertNotIn("ais", retrieve.strip_names("AIS มีรายได้รวมเท่าไร"))
+
+    def test_short_names_stay_inside_words_and_business_lines_stay(self):
+        self.assertIn("raise", retrieve.strip_names("raise"))
+        self.assertIn("makro", retrieve.strip_names("Makro มีกี่สาขา"))  # picks a CPALL business line
+
+    def test_question_that_is_only_a_name_keeps_it(self):
+        self.assertEqual(retrieve.strip_names("M-150"), "M-150")
+
+
+class HighlightBoostTest(unittest.TestCase):
+    def test_quoted_highlight_beats_a_table_that_repeats_the_words(self):
+        rows = [
+            {"id": "x-p126-1", "companyId": "c", "kind": "research",
+             "text": "อัตรากำไรสุทธิ 9.22 6.05 14.34 กำไรสุทธิต่อหุ้น 1.08 0.85 1.22 กำไรสุทธิ 2,780 1,638 3,667"},
+            {"id": "x-p107-highlight1", "companyId": "c", "kind": "research",
+             "text": "กำไรสุทธิ ปี 2568: รายงานกำไรสุทธิส่วนที่เป็นของบริษัทอยู่ที่ 3,667 ล้านบาท เพิ่มขึ้นร้อยละ 123.8 จากปีก่อน"},
+        ]
+        self.assertEqual(retrieve.search("กำไรสุทธิเท่าไร", rows, "c")[0]["id"], "x-p107-highlight1")
+
 
 class RetrievalEvalTest(unittest.TestCase):
     """Keyword-only retrieval (no API key) on every answerable eval question."""
@@ -70,6 +99,16 @@ class RetrievalEvalTest(unittest.TestCase):
             if not any(i.startswith(p) for i in ids for p in prefixes):
                 misses.append(question)
         # 13 Dec 2569: 19/21 before synonyms, 21/21 with periods (1Q26 / ปี 2568). Keep it at zero misses.
+        self.assertEqual(misses, [])
+
+    def test_other_companies_find_their_source_near_the_top(self):
+        # B2 (14 Dec 2569): these answered "ข้อมูลไม่พอ" because English names and brands pulled in
+        # unrelated pages. The right page must be in the top 3, so blending with embeddings keeps it.
+        misses = []
+        for company, question, prefixes in evaluate.MULTI_CASES:
+            ids = [r["id"] for r in qa.find_evidence(question, qa.load_records(company), company)][:3]
+            if not any(i.startswith(p) for i in ids for p in prefixes):
+                misses.append((question, ids))
         self.assertEqual(misses, [])
 
     def test_periods(self):
