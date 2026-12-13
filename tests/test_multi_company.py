@@ -100,6 +100,16 @@ class AnalystViewPerCompanyTest(unittest.TestCase):
         self.assertIn("#/card/osp", [n["url"] for n in body["next"]])
 
 
+class AskSwitchesCompanyTest(unittest.TestCase):
+    def test_question_naming_another_company_uses_its_documents(self):
+        seen = {}
+        def provider(question, evidence):
+            seen["ids"] = [e["id"] for e in evidence]
+            return {"status": "insufficient_evidence", "message": "x", "citationIds": []}
+        qa.ask({"companyId": "cpall", "question": "Big C มีกี่สาขา"}, provider=provider, embedder=NO_VECTOR)
+        self.assertTrue(seen["ids"]) ; self.assertTrue(all(i.startswith(("bjc-", "trinity-bjc", "learn-", "service-")) for i in seen["ids"]), seen["ids"])
+
+
 class ChannelsTest(unittest.TestCase):
     def setUp(self):
         env = patch.dict("os.environ", {"LINE_CHANNEL_SECRET": SECRET, "LINE_CHANNEL_ACCESS_TOKEN": "tkn",
