@@ -85,6 +85,15 @@ class RateLimitTest(unittest.TestCase):
         self.assertEqual(json.loads(body)["status"], "rate_limited")
         self.assertEqual(ask.call_count, 1)
 
+    def test_ask_separates_rate_limit_by_session_id_on_shared_ip(self):
+        with patch.dict("os.environ", {**NO_SUPABASE, "HOON_RATE_ASK": "1/60", "HOON_RATE_ASK_IP": "5/60",
+                                       "GEMINI_API_KEY": ""}), \
+                patch("poc.qa.ask", return_value={"status": "answered", "message": "x", "citations": []}):
+            s1_first, _ = call("/api/ask", {"companyId": "cpall", "question": "ก", "sessionId": "judge-1"})
+            s1_second, _ = call("/api/ask", {"companyId": "cpall", "question": "ข", "sessionId": "judge-1"})
+            s2_first, _ = call("/api/ask", {"companyId": "cpall", "question": "ค", "sessionId": "judge-2"})
+        self.assertEqual((s1_first, s1_second, s2_first), ("200 OK", "429 Too Many Requests", "200 OK"))
+
     def test_event_over_limit_is_dropped_quietly(self):
         with patch.dict("os.environ", {**NO_SUPABASE, "HOON_RATE_EVENT": "1/60"}), \
                 patch("poc.events.record") as record:

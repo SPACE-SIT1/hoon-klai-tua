@@ -143,6 +143,7 @@ def embed(texts, task):
 
 GATEWAY_BASE = "https://ai-gateway.vercel.sh/v1"
 GATEWAY_ANSWER_MODEL = "gemini-2.5-flash-lite"  # Eligible for free Gateway credits.
+GATEWAY_FALLBACK_MODEL = "gemini-2.5-flash"  # Free-credit fallback when primary stalls or hits 429/5xx.
 ANSWER_SCHEMA = {
     "type": "object",
     "properties": {
@@ -169,11 +170,7 @@ def _gateway_post(path, payload, timeout, credential):
         if error.code == 429:
             raise QuotaError("quota") from error
         raise
-def gateway_answer(question, evidence, *, credential=None):
-    credential = credential or os.environ.get("AI_GATEWAY_API_KEY")
-    if not credential:
-        return None
-    model = os.environ.get("HOON_GEMINI_ANSWER_MODEL") or GATEWAY_ANSWER_MODEL
+def _gateway_chat_json(model, question, evidence, timeout, credential):
     output = _gateway_post("chat/completions", {
         "model": f"google/{model}",
         "messages": [
@@ -185,11 +182,41 @@ def gateway_answer(question, evidence, *, credential=None):
         "response_format": {"type": "json_schema", "json_schema": {
             "name": "grounded_answer", "strict": True, "schema": ANSWER_SCHEMA,
         }},
-    }, timeout=ANSWER_BUDGET, credential=credential)
+    }, timeout=timeout, credential=credential)
     try:
         return parse_response(output["choices"][0]["message"]["content"])
     except (KeyError, IndexError, TypeError, AttributeError, ValueError):
         return None
+
+
+def gateway_answer(question, evidence, *, credential=None):
+    credential = credential or os.environ.get("AI_GATEWAY_API_KEY")
+    if not credential:
+        return None
+    primary = os.environ.get("HOON_GEMINI_ANSWER_MODEL") or GATEWAY_ANSWER_MODEL
+    fallback = os.environ.get("HOON_GEMINI_FALLBACK_MODEL") or GATEWAY_FALLBACK_MODEL
+    models = [primary] + ([fallback] if fallback and fallback != primary else [])
+    started = time.monotonic()
+    last_error = None
+    for index, model in enumerate(models):
+        remaining = ANSWER_BUDGET - (time.monotonic() - started)
+        if index > 0 and remaining < 2:
+            break
+        timeout = min(ANSWER_TIMEOUT, max(1.0, remaining)) if len(models) > 1 else ANSWER_BUDGET
+        try:
+            parsed = _gateway_chat_json(model, question, evidence, timeout, credential)
+            if parsed is not None:
+                return parsed
+            LOGGER.warning("AI Gateway model %s returned empty/invalid JSON", model)
+        except (QuotaError, socket.timeout, TimeoutError, HTTPError, OSError) as error:
+            last_error = error
+            LOGGER.warning("AI Gateway model %s failed (%s)", model, type(error).__name__)
+    if _key() and (time.monotonic() - started) < ANSWER_BUDGET - 2:
+        LOGGER.warning("Falling back from AI Gateway to direct Gemini API")
+        return answer(question, evidence)
+    if last_error is not None:
+        raise last_error
+    return None
 
 
 def gateway_embed(texts, task, *, credential=None):
