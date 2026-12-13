@@ -57,7 +57,7 @@ class McpTest(unittest.TestCase):
 
     def test_tools_list(self):
         body = rpc("tools/list", MODERN)[1]["result"]
-        self.assertEqual([t["name"] for t in body["tools"]], ["search_cpall_documents", "get_research_card", "ask_cpall"])
+        self.assertEqual([t["name"] for t in body["tools"]], ["search_cpall_documents", "get_research_card", "get_cpall_announcements", "ask_cpall"])
         self.assertIn("ttlMs", body)
 
     def test_search_returns_cited_passages(self):

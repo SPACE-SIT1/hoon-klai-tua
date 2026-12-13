@@ -5,7 +5,7 @@ import os
 from pathlib import Path
 from urllib.parse import parse_qs
 
-from poc import card, companies, events, exercise, gemini, learning, line, mcp_server, model, qa, ratelimit
+from poc import card, companies, events, exercise, gemini, learning, line, mcp_server, model, news, qa, ratelimit
 
 WEB_ROOT = Path(__file__).resolve().parent / "poc" / "web"
 ASSETS = {
@@ -76,7 +76,7 @@ def ask(environ):
     if not ratelimit.allow("ask", environ):
         return 429, qa.result("rate_limited", SLOW_DOWN)
     try:
-        result = qa.ask(payload, provider=_provider())
+        result = qa.ask(payload, provider=_provider(), news_source=_news_records)
     except (ValueError, RecursionError) as error:
         raise BadRequest(str(error))
     events.record("ai_question", payload.get("sessionId"), {"status": result["status"]})
@@ -132,7 +132,7 @@ def line_webhook(environ):
             line.send_reply(item["replyToken"], SLOW_DOWN, token)
             continue
         try:
-            result = qa.ask({"companyId": "cpall", "question": str(message.get("text", ""))[:500]}, provider=_provider())
+            result = qa.ask({"companyId": "cpall", "question": str(message.get("text", ""))[:500]}, provider=_provider(), news_source=_news_records)
         except (ValueError, RecursionError) as error:
             result = qa.result("invalid_request", str(error))
         events.record("ai_question", None, {"status": result["status"], "channel": "line"})
@@ -160,7 +160,7 @@ def mcp_endpoint(environ):
         if not ratelimit.allow("ask", environ):
             return qa.result("rate_limited", SLOW_DOWN)
         try:
-            result = qa.ask({"companyId": "cpall", "question": question}, provider=_provider())
+            result = qa.ask({"companyId": "cpall", "question": question}, provider=_provider(), news_source=_news_records)
         except (ValueError, RecursionError) as error:
             result = qa.result("invalid_request", str(error))
         events.record("ai_question", None, {"status": result["status"], "channel": "mcp"})
@@ -168,6 +168,19 @@ def mcp_endpoint(environ):
 
     response = mcp_server.handle(message, ask_with_limit)
     return (202, None) if response is None else (200, response)
+
+
+def _news_records():
+    return news.kb_records(news.latest())
+
+
+def get_news(environ):
+    result = news.latest()
+    return (200 if result["status"] == "ok" else 503), result
+
+
+# Responses a CDN may keep: the news list changes a few times a month.
+CACHE_HEADERS = {"/api/news": "public, s-maxage=21600, stale-while-revalidate=86400, stale-if-error=604800"}
 
 
 def get_exercise(environ):
@@ -203,6 +216,7 @@ ROUTES = {
     ("GET", "/api/line"): lambda environ: (200, line.public_info()),
     ("GET", "/api/stats"): stats,
     ("POST", "/api/mcp"): mcp_endpoint,
+    ("GET", "/api/news"): get_news,
 }
 
 
@@ -211,6 +225,8 @@ def app(environ, start_response):
 
     def respond(code, body=b"", content_type="application/json"):
         headers = [("Content-Length", str(len(body))), ("X-Content-Type-Options", "nosniff")]
+        if code == 200 and path in CACHE_HEADERS:
+            headers.append(("Cache-Control", CACHE_HEADERS[path]))
         if body:
             headers.append(("Content-Type", f"{content_type}; charset=utf-8"))
         start_response(f"{code} {HTTPStatus(code).phrase}", headers)
