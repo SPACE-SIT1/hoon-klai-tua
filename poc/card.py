@@ -26,9 +26,9 @@ FIELDS = ("business_model", "revenue_drivers", "actual_results",
 QUESTIONS = {
     "business_model": "บริษัททำธุรกิจอะไร มีธุรกิจหลักกี่กลุ่ม",
     "revenue_drivers": "รายได้หลักมาจากไหน อะไรขับเคลื่อนรายได้",
-    "actual_results": "ผลประกอบการจริงปีล่าสุด รายได้ กำไร สาขา",
+    "actual_results": "ผลประกอบการจริงปีล่าสุด รายได้ กำไรสุทธิ สาขา ลูกค้า",
     "forecast_results": "ประมาณการรายได้ กำไร ปีหน้า ของนักวิเคราะห์",
-    "assumptions": "สมมติฐานของนักวิเคราะห์ SSSG สาขาใหม่ อัตรากำไร",
+    "assumptions": "สมมติฐานของนักวิเคราะห์ การเติบโตของยอดขาย SSSG สาขาใหม่ จำนวนลูกค้า อัตรากำไร",
     "key_risks": "ความเสี่ยงสำคัญของบริษัท",
     "financial_terms": "EPS P/E SSSG อัตรากำไรขั้นต้น ศัพท์การเงินในรายงาน",
 }
@@ -61,8 +61,7 @@ def _evidence(field, records, company_id):
 
 
 def draft(company_id, provider=gemini.generate_json):
-    records = [r for r in json.loads(qa.EVIDENCE_FILE.read_text(encoding="utf-8"))
-               if r.get("companyId") == company_id]
+    records = [r for r in qa.load_records(company_id) if r.get("companyId") == company_id]
     info = companies.find(company_id) or {"ticker": company_id.upper()}
     result = {"companyId": company_id, "ticker": info["ticker"], "approval_status": "draft",
               "generatedAt": datetime.now(timezone.utc).isoformat(timespec="seconds"),

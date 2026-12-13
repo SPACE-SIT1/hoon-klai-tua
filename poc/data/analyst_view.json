@@ -1,5 +1,5 @@
 {
-  "note": "มุมมองนักวิเคราะห์ Trinity ถอดจากหน้า 1 ของบทวิเคราะห์โดย Claude (13 ธ.ค. 2569) SiT อนุมัติให้แสดงบนการ์ดและให้ AI ตอบ ทีมควรเทียบกับ PDF อีกครั้ง เมื่อมีบทวิเคราะห์ฉบับใหม่ให้แก้ไฟล์นี้ไฟล์เดียว",
+  "note": "มุมมองนักวิเคราะห์ Trinity ถอดจากหน้า 1 (CPALL 13 ธ.ค., ADVANC/BJC/OSP/MINT 13 ธ.ค.) ของบทวิเคราะห์โดย Claude (13 ธ.ค. 2569) SiT อนุมัติให้แสดงบนการ์ดและให้ AI ตอบ ทีมควรเทียบกับ PDF อีกครั้ง เมื่อมีบทวิเคราะห์ฉบับใหม่ให้แก้ไฟล์นี้ไฟล์เดียว",
   "cpall": {
     "id": "trinity-cpall-2026-11-17-view",
     "title": "บทวิเคราะห์ Trinity: CPALL ประกาศกำไร 3Q26 (17 พ.ย. 2569)",
@@ -14,5 +14,62 @@
     "upside": "+27%",
     "closeAtReport": "49.80",
     "consensus": "62"
+  },
+  "advanc": {
+    "id": "trinity-advanc-2026-11-04-view",
+    "title": "บทวิเคราะห์ Trinity: ADVANC กำไร 3Q26 (4 พ.ย. 2569)",
+    "date": "2026-11-04",
+    "dateThai": "4 พ.ย. 2569",
+    "page": 1,
+    "url": "https://www.trinitythai.com/Upload/Research/ADVANC_1793755842_83339.pdf",
+    "rating": "NA",
+    "closeAtReport": "340",
+    "consensus": "405.90",
+    "consensusLabel": "Bloomberg Consensus"
+  },
+  "bjc": {
+    "id": "trinity-bjc-2026-11-16-view",
+    "title": "บทวิเคราะห์ Trinity: BJC ประกาศกำไร 3Q26 (16 พ.ย. 2569)",
+    "date": "2026-11-16",
+    "dateThai": "16 พ.ย. 2569",
+    "page": 1,
+    "url": "https://www.trinitythai.com/Upload/Research/BJCTha_1794820933_83465.pdf",
+    "rating": "ซื้อ",
+    "targetPrice": "22.00",
+    "targetYear": "2027",
+    "method": "DCF",
+    "upside": "+16%",
+    "closeAtReport": "19.00",
+    "consensus": "20.80"
+  },
+  "osp": {
+    "id": "trinity-osp-2026-11-16-view",
+    "title": "บทวิเคราะห์ Trinity: OSP ประกาศกำไร 3Q26 (16 พ.ย. 2569)",
+    "date": "2026-11-16",
+    "dateThai": "16 พ.ย. 2569",
+    "page": 1,
+    "url": "https://www.trinitythai.com/Upload/Research/OSPTha_1794820683_89739.pdf",
+    "rating": "ซื้อ",
+    "targetPrice": "22.0",
+    "targetYear": "2027",
+    "method": "DCF",
+    "upside": "+15%",
+    "closeAtReport": "19.10",
+    "consensus": "21.50"
+  },
+  "mint": {
+    "id": "trinity-mint-2026-11-18-view",
+    "title": "บทวิเคราะห์ Trinity: MINT (18 พ.ย. 2569)",
+    "date": "2026-11-18",
+    "dateThai": "18 พ.ย. 2569",
+    "page": 1,
+    "url": "https://www.trinitythai.com/Upload/Research/MINTTh_1794964559_89862.pdf",
+    "rating": "ซื้อ",
+    "targetPrice": "30.50",
+    "targetYear": "2570",
+    "method": "EV/EBITDA เฉลี่ยที่ 7.5 เท่า",
+    "upside": "+37%",
+    "closeAtReport": "22.20",
+    "consensus": "30.50"
   }
 }
