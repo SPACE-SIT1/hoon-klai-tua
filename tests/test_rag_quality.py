@@ -69,8 +69,12 @@ class RetrievalEvalTest(unittest.TestCase):
             ids = [r["id"] for r in qa.find_evidence(question, KB, "cpall")]
             if not any(i.startswith(p) for i in ids for p in prefixes):
                 misses.append(question)
-        # 13 Dec 2569 baseline: 19/21 before synonyms. Raise this when retrieval improves; never lower it.
-        self.assertLessEqual(len(misses), 1, misses)
+        # 13 Dec 2569: 19/21 before synonyms, 21/21 with periods (1Q26 / ปี 2568). Keep it at zero misses.
+        self.assertEqual(misses, [])
+
+    def test_periods(self):
+        self.assertEqual(retrieve.periods("ไตรมาส 1 ปี 2569 และ 3Q26"), ({2026}, {"1q26", "3q26"}))
+        self.assertEqual(retrieve.periods("ปี 2025"), ({2025}, set()))
 
 
 if __name__ == "__main__":
