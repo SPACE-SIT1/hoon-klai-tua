@@ -129,6 +129,17 @@ class GatewayEmbedTest(unittest.TestCase):
         self.assertEqual(sent["auth"], "Bearer k")
 
 
+class GatewayCardDraftTest(unittest.TestCase):
+    def test_card_drafting_can_run_through_the_gateway(self):
+        from poc import card, gemini
+        reply = {"choices": [{"message": {"content": json.dumps({"items": [{"text": "ธุรกิจ", "citationIds": ["a"]}]})}}]}
+        with patch.dict("os.environ", {"AI_GATEWAY_API_KEY": "k"}), patch("poc.gemini._gateway_post", return_value=reply) as post:
+            provider = card._card_provider()
+            self.assertEqual(provider("sys", "user")["items"][0]["citationIds"], ["a"])
+        self.assertEqual(post.call_args.args[1]["model"], "google/gemini-2.5-flash")
+        self.assertEqual(post.call_args.args[1]["max_completion_tokens"], 4096)
+
+
 class AskSwitchesCompanyTest(unittest.TestCase):
     def test_question_naming_another_company_uses_its_documents(self):
         seen = {}
