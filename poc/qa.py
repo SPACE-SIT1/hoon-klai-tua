@@ -150,6 +150,23 @@ def analyst_view(company="cpall"):
     return data.get(company)
 
 
+KEY_FIGURES_FILE = ROOT / "poc" / "data" / "key_figures.json" if "ROOT" in globals() else ANALYST_VIEW_FILE.parent / "key_figures.json"
+
+
+def key_figures(company="cpall"):
+    """Headline numbers for the card header: each quoted word for word from a One Report page
+    (poc/data/key_figures.json, checked by tests), with the page link so it can be verified."""
+    rows = json.loads(KEY_FIGURES_FILE.read_text(encoding="utf-8")).get("companies", {}).get(company, [])
+    by_id = {r["id"]: r for r in load_records(company)}
+    out = []
+    for row in rows:
+        record = by_id.get(row["citationId"])
+        if record:
+            out.append({"label": row["label"], "value": row["value"], "unit": row["unit"], "change": row["change"],
+                        "page": record.get("page"), "url": record.get("url"), "title": record.get("title")})
+    return out
+
+
 def asks_analyst_view(question):
     text = unicodedata.normalize("NFC", question)
     if PERSONAL_ADVICE.search("".join(text.lower().split())) or PERSONAL_ADVICE.search(text):

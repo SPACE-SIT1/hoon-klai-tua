@@ -103,3 +103,60 @@ input[type=search]:focus, textarea:focus { outline: 3px solid #9cc8ff; border-co
 .search-result { margin-top: 1rem; background: #fff; color: var(--ink); border-radius: 1rem; padding: 1rem 1.1rem; box-shadow: var(--shadow); max-width: 34rem; }
 .search-result h2 { margin: 0 0 .2rem; font-size: 1.15rem; }
 .search-result .note { color: var(--muted); }
+
+/* ---------- หัวการ์ดบริษัท + ตัวเลขเด่น + แท็บ ---------- */
+.co-head { --c: var(--brand); margin-top: .25rem; border-radius: 1.4rem; padding: clamp(1.1rem, 4vw, 1.8rem); color: #fff;
+  background: linear-gradient(135deg, var(--c), color-mix(in srgb, var(--c) 70%, #000)); box-shadow: var(--shadow); }
+.co-head[data-co="cpall"] { --c: var(--c-cpall); } .co-head[data-co="advanc"] { --c: var(--c-advanc); }
+.co-head[data-co="bjc"] { --c: var(--c-bjc); } .co-head[data-co="osp"] { --c: var(--c-osp); } .co-head[data-co="mint"] { --c: var(--c-mint); }
+.co-id { display: flex; align-items: center; gap: .9rem; }
+.co-head .brand-mark { background: rgba(255,255,255,.2); width: 3.4rem; height: 3.4rem; font-size: 1.05rem; }
+.co-head h1 { font-size: clamp(1.5rem, 5vw, 2.1rem); margin: 0; }
+.co-sub { margin: 0; font-size: .9rem; opacity: .92; }
+.kpis { display: grid; gap: .6rem; grid-template-columns: 1fr; margin-top: 1.1rem; }
+@media (min-width: 34rem) { .kpis { grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr)); } }
+.kpi { display: flex; flex-direction: column; gap: .1rem; padding: .8rem .95rem; border-radius: 1rem; background: rgba(255,255,255,.14);
+  border: 1px solid rgba(255,255,255,.28); color: #fff; text-decoration: none; }
+.kpi:hover { background: rgba(255,255,255,.22); }
+.kpi-label { font-size: .82rem; opacity: .95; }
+.kpi-value { font-size: 1.75rem; font-weight: 800; line-height: 1.2; font-variant-numeric: tabular-nums; }
+.kpi-value small { font-size: .8rem; font-weight: 600; opacity: .9; }
+.kpi-change { align-self: flex-start; font-size: .82rem; font-weight: 800; padding: .05rem .55rem; border-radius: 99px; background: #fff; }
+.kpi-change.up { color: #0a6b3f; } .kpi-change.down { color: #b42318; }
+.kpi-src { font-size: .72rem; opacity: .85; margin-top: .15rem; }
+.co-badges { margin: 1rem 0 0; display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; }
+.co-head .badge { margin-top: 0; background: rgba(255,255,255,.95); color: var(--ink); }
+.co-head button.secondary { background: rgba(255,255,255,.16); color: #fff; border-color: rgba(255,255,255,.7); }
+.co-head button.secondary:hover:not(:disabled) { background: rgba(255,255,255,.3); }
+
+.tabs { display: flex; gap: .3rem; margin-top: 1.1rem; overflow-x: auto; scrollbar-width: none; border-bottom: 1px solid var(--line); }
+.tabs::-webkit-scrollbar { display: none; }
+.tab { flex: none; background: none; color: var(--muted); border-radius: .75rem .75rem 0 0; padding: .7rem 1rem; font-weight: 700; border-bottom: 3px solid transparent; }
+.tab:hover:not(:disabled) { background: var(--brand-soft); color: var(--brand-ink); }
+.tab[aria-selected="true"] { color: var(--brand-ink); border-bottom-color: var(--brand); background: transparent; }
+[role="tabpanel"][hidden] { display: none; }
+
+/* ---------- ถาม AI แบบแชต ---------- */
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.chat-wrap { margin-top: 1rem; display: flex; flex-direction: column; gap: .7rem; }
+.chat { display: flex; flex-direction: column; gap: .7rem; }
+.msg { max-width: min(100%, 34rem); padding: .8rem 1rem; border-radius: 1.2rem; line-height: 1.65; overflow-wrap: anywhere; }
+.msg.me { align-self: flex-end; background: var(--brand); color: #fff; border-bottom-right-radius: .35rem; white-space: pre-wrap; }
+.msg.ai { align-self: flex-start; background: #fff; border: 1px solid var(--line); box-shadow: var(--shadow); border-bottom-left-radius: .35rem; max-width: min(100%, 40rem); }
+.msg.ai.hello { background: var(--brand-soft); border-color: transparent; box-shadow: none; }
+.msg.ai.refused { border-left: 4px solid #b86a1d; }
+.msg.ai.insufficient_evidence, .msg.ai.rate_limited { border-left: 4px solid #8a9a91; }
+.msg.ai.error { border-left: 4px solid #b42318; }
+.msg p { margin: 0; } .msg p + p { margin-top: .5rem; }
+.msg .actions { margin-top: .6rem; }
+.dots { display: inline-flex; gap: .25rem; vertical-align: middle; }
+.dots i { width: .5rem; height: .5rem; border-radius: 50%; background: var(--brand); animation: blink 1.2s infinite both; }
+.dots i:nth-child(2) { animation-delay: .2s; } .dots i:nth-child(3) { animation-delay: .4s; }
+@keyframes blink { 0%, 80%, 100% { opacity: .25; } 40% { opacity: 1; } }
+.composer { position: sticky; bottom: calc(var(--nav-h) + env(safe-area-inset-bottom) + .5rem); display: flex; gap: .5rem; align-items: flex-end;
+  background: #fff; border: 1px solid var(--line); border-radius: 1.2rem; padding: .5rem; box-shadow: 0 6px 24px rgba(20,38,31,.14); }
+@media (min-width: 52rem) { .composer { bottom: 1rem; } }
+.composer textarea { border: 0; outline: none; resize: none; min-height: 2.6rem; max-height: 8rem; flex: 1; background: transparent; padding: .55rem .7rem; }
+.composer textarea:focus { outline: none; }
+.composer:focus-within { outline: 3px solid #9cc8ff; }
+.composer button { flex: none; }

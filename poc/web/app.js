@@ -78,7 +78,7 @@ function nextButton(hash, label) {
 
 function page(title, lead, ...content) {
   view.className = "";
-  view.replaceChildren(...[el("h1", {}, title), lead ? el("p", { class: "lead" }, lead) : null, ...content.flat()].filter(Boolean));
+  view.replaceChildren(...[title ? el("h1", {}, title) : null, lead ? el("p", { class: "lead" }, lead) : null, ...content.flat()].filter(Boolean));
   view.focus({ preventScroll: true });
   window.scrollTo(0, 0);
 }
@@ -141,15 +141,24 @@ async function cardPage(companyId) {
   const reviewed = c.reviewed_at ? new Date(c.reviewed_at).toLocaleDateString("th-TH", { dateStyle: "long" }) : "";
   markSeen("quick");
   const guide = field => (typeof cardGuide !== "undefined" ? cardGuide(field) : null);
-  page(`${c.ticker} · Research Card`, "สรุปจากรายงานประจำปีของบริษัทและบทวิเคราะห์ Trinity กดเลขหน้าเพื่อเปิดต้นฉบับ",
-    el("div", { class: "mode", role: "group", "aria-label": "เลือกวิธีใช้" },
-      el("span", { class: "mode-on", "aria-current": "true" }, "ดูเร็ว · อ่านการ์ดและถาม AI"),
-      companyId === "cpall" ? el("a", { href: "#/practice" }, "ฝึกคิด · ลองวิเคราะห์เองแล้วเทียบกับนักวิเคราะห์ →") : null),
-    typeof levelSwitch !== "undefined" ? levelSwitch() : null,
-    el("span", { class: "badge" }, `ตรวจโดย ${c.reviewed_by} · ${reviewed}`), " ", watchButton(companyId, c.ticker),
-    el("div", { class: "panel" },
+  const brand = companyOf(companyId);
+  const figures = Array.isArray(c.key_figures) ? c.key_figures : [];
+  const tile = f => el("a", { class: "kpi", href: f.url, target: "_blank", rel: "noopener",
+      "aria-label": `${f.label} ${f.value} ${f.unit} ${f.change} เปิดต้นฉบับหน้า ${f.page}` },
+    el("span", { class: "kpi-label" }, f.label),
+    el("span", { class: "kpi-value" }, f.value, el("small", {}, " " + f.unit)),
+    el("span", { class: /^[−-]/.test(f.change) ? "kpi-change down" : "kpi-change up" }, f.change),
+    el("span", { class: "kpi-src" }, `One Report · หน้า ${f.page} ↗`));
+  const header = el("section", { class: "co-head", "data-co": companyId },
+    el("div", { class: "co-id" }, el("span", { class: "brand-mark", "aria-hidden": "true" }, c.ticker.slice(0, 2)),
+      el("div", {}, el("h1", {}, `${brand.brand} · ${c.ticker}`), el("p", { class: "co-sub" }, "Research Card · สรุปจากรายงานบริษัทและบทวิเคราะห์ Trinity"))),
+    figures.length ? el("div", { class: "kpis" }, figures.map(tile)) : null,
+    el("p", { class: "co-badges" }, el("span", { class: "badge" }, `ตรวจโดย ${c.reviewed_by} · ${reviewed}`), " ", watchButton(companyId, c.ticker)));
+  const panels = [
+    ["overview", "ภาพรวม", () => el("div", { class: "panel" },
       el("h2", { style: "margin-top:0" }, "บริษัททำธุรกิจอะไร"), guide("business_model"), items(c.business_model, cites),
-      el("h2", {}, "รายได้มาจากไหน"), guide("revenue_drivers"), items(c.revenue_drivers, cites),
+      el("h2", {}, "รายได้มาจากไหน"), guide("revenue_drivers"), items(c.revenue_drivers, cites))],
+    ["results", "ผลจริงและประมาณการ", () => el("div", {},
       el("div", { class: "box actual" },
         el("h3", {}, "ผลประกอบการจริง"), el("p", { class: "src-label" }, "จากรายงานของบริษัท · เกิดขึ้นแล้ว"), guide("actual_results"),
         items(c.actual_results, cites)),
@@ -157,11 +166,39 @@ async function cardPage(companyId) {
         el("h3", {}, "ประมาณการจากบทวิเคราะห์ Trinity"),
         el("p", { class: "src-label" }, `บทวิเคราะห์วันที่ ${c.research_date || "-"} · เป็นการคาดการณ์ อาจเปลี่ยนได้`), guide("forecast_results"),
         items(c.forecast_results, cites),
-        el("h3", { style: "margin-top:.75rem" }, "สมมติฐานที่ใช้"), items(c.assumptions, cites)),
+        el("h3", { style: "margin-top:.75rem" }, "สมมติฐานที่ใช้"), items(c.assumptions, cites)))],
+    ["risks", "ความเสี่ยงและศัพท์", () => el("div", {},
       el("div", { class: "box risk" }, el("h3", {}, "ความเสี่ยงสำคัญ"), guide("key_risks"), items(c.key_risks, cites)),
-      el("h2", {}, "ศัพท์ที่ควรรู้"), guide("financial_terms"), items(c.financial_terms, cites)),
-    companyId === "cpall" ? newsBox() : null,
-    analystViewBox(c.analyst_view, c.ticker),
+      el("div", { class: "panel" }, el("h2", { style: "margin-top:0" }, "ศัพท์ที่ควรรู้"), guide("financial_terms"), items(c.financial_terms, cites)))],
+    ["analyst", "มุมมองนักวิเคราะห์", () => el("div", {}, analystViewBox(c.analyst_view, c.ticker) || el("p", { class: "panel note" }, "ยังไม่มีมุมมองนักวิเคราะห์ของหุ้นนี้"),
+      companyId === "cpall" ? newsBox() : null)],
+  ];
+  const wanted = (location.hash.match(/[?&]tab=([a-z]+)/) || [])[1];
+  const bodies = panels.map(([id, , build]) => el("div", { role: "tabpanel", id: `tab-${id}`, "aria-labelledby": `tabbtn-${id}`, hidden: true }, build()));
+  const tabs = el("div", { class: "tabs", role: "tablist", "aria-label": "หัวข้อในการ์ด" });
+  const show = i => {
+    [...tabs.children].forEach((t, j) => { t.setAttribute("aria-selected", j === i ? "true" : "false"); t.tabIndex = j === i ? 0 : -1; });
+    bodies.forEach((b, j) => { b.hidden = j !== i; });
+  };
+  panels.forEach(([id, label], i) => {
+    const btn = el("button", { type: "button", role: "tab", id: `tabbtn-${id}`, "aria-controls": `tab-${id}`, class: "tab" }, label);
+    btn.addEventListener("click", () => show(i));
+    btn.addEventListener("keydown", e => {
+      const step = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
+      if (!step) return;
+      const next = (i + step + panels.length) % panels.length;
+      show(next); tabs.children[next].focus(); e.preventDefault();
+    });
+    tabs.append(btn);
+  });
+  show(Math.max(0, panels.findIndex(([id]) => id === wanted)));
+  document.title = `${brand.brand} · ${c.ticker} · หุ้นใกล้ตัว`;
+  page(null, null, header,
+    el("div", { class: "mode", role: "group", "aria-label": "เลือกวิธีใช้" },
+      el("span", { class: "mode-on", "aria-current": "true" }, "ดูเร็ว · อ่านการ์ดและถาม AI"),
+      companyId === "cpall" ? el("a", { href: "#/practice" }, "ฝึกคิด · ลองวิเคราะห์เองแล้วเทียบกับนักวิเคราะห์ →") : null),
+    typeof levelSwitch !== "undefined" ? levelSwitch() : null,
+    tabs, ...bodies,
     el("div", { class: "actions" },
       companyId === "cpall" ? el("a", { class: "button", href: "#/practice" }, "ลองฝึกคิดจากการ์ดนี้ →") : null,
       el("a", { class: companyId === "cpall" ? "button secondary" : "button", href: `#/ask/${companyId}` }, "มีคำถามต่อ? ถาม AI"),
@@ -561,8 +598,8 @@ function askPage(companyId) {
       el("button", { type: "button", class: "link", onclick: () => { sessionStorage.removeItem(ASK_HISTORY); showContext(); box.focus(); } },
         "เริ่มเรื่องใหม่")] : []));
   }
-  const output = el("div", { "aria-live": "polite" });
-  const box = el("textarea", { id: "question", rows: "3", maxlength: "500", required: true });
+  const output = el("div", { class: "chat", "aria-live": "polite" });
+  const box = el("textarea", { id: "question", rows: "2", maxlength: "500", required: true, placeholder: `ถามเรื่อง ${co.brand} เช่น ${co.examples[0]}`, "aria-label": "คำถามของคุณ" });
   const send = el("button", { type: "submit" }, "ส่งคำถาม");
   const examples = [...co.examples, "ความเสี่ยงสำคัญของบริษัทคืออะไร"].map(question =>
     el("button", { type: "button", class: "chip", onclick: () => ask(question) }, question));
@@ -578,8 +615,13 @@ function askPage(companyId) {
     box.value = question;
     send.disabled = true;
     examples.forEach(button => { button.disabled = true; });
-    status.replaceChildren("กำลังค้นจากรายงาน… อาจใช้เวลา 5–15 วินาที");
-    output.replaceChildren();
+    status.replaceChildren();
+    output.append(el("div", { class: "msg me" }, question));
+    const pending = el("div", { class: "msg ai pending" }, el("span", { class: "dots", "aria-hidden": "true" }, el("i"), el("i"), el("i")),
+      el("span", { class: "sr-only" }, "กำลังค้นจากรายงาน"), el("span", { class: "note" }, " กำลังค้นจากรายงาน… อาจใช้เวลา 5–15 วินาที"));
+    output.append(pending);
+    pending.scrollIntoView({ block: "nearest", behavior: "smooth" });
+    box.value = "";
     let result;
     try {
       result = await postJSON("/api/ask", { companyId: co.id, question, history: askHistory(), sessionId: session() });
@@ -595,10 +637,10 @@ function askPage(companyId) {
     }
     showContext();
     if (!body || !body.status || body.status === "invalid_request" && !body.message) {
-      output.replaceChildren(el("p", { class: "panel" }, errorText(result, "ระบบขัดข้อง กรุณาลองใหม่อีกครั้ง")));
+      pending.replaceWith(el("div", { class: "msg ai error" }, errorText(result, "ระบบขัดข้อง กรุณาลองใหม่อีกครั้ง")));
       return;
     }
-    output.replaceChildren(el("div", { class: `panel answer ${body.status}` },
+    const reply = el("div", { class: `msg ai answer ${body.status}` },
       el("p", {}, body.message),
       body.citations && body.citations.length
         ? el("p", { class: "note" }, "ที่มา: ", el("span", { class: "cites" }, body.citations.map(citeLink)))
@@ -617,17 +659,23 @@ function askPage(companyId) {
             track("answer_report", { status: body.status, sources: (body.citations || []).map(c => c.id).join(",") });
             e.target.replaceWith("ขอบคุณ ทีมจะตรวจ");
           } }, "คำตอบนี้ผิด?"))
-        : null));
+        : null);
+    pending.replaceWith(reply);
+    reply.scrollIntoView({ block: "nearest", behavior: "smooth" });
   }
+  document.title = `ถาม AI · ${co.ticker} · หุ้นใกล้ตัว`;
   page(`ถาม AI จากรายงาน ${co.ticker}`,
-    "AI ค้นจากรายงานประจำปีของบริษัท บทวิเคราะห์ Trinity และบทเรียน แล้วตอบพร้อมเลขหน้า ถ้าข้อมูลไม่พอจะบอกตรง ๆ",
+    "ตอบจากรายงานบริษัท บทวิเคราะห์ Trinity และบทเรียน พร้อมเลขหน้า ถ้าข้อมูลไม่พอจะบอกตรง ๆ",
     el("div", { class: "mode", role: "group", "aria-label": "เลือกบริษัทที่จะถาม" }, COMPANY_LIST.map(o => o.id === co.id
       ? el("span", { class: "mode-on", "aria-current": "true" }, `${o.ticker} · ${o.brand}`)
       : el("a", { href: `#/ask/${o.id}`, onclick: () => sessionStorage.removeItem(ASK_HISTORY) }, `${o.ticker} · ${o.brand}`))),
-    el("form", { class: "panel", onsubmit: e => { e.preventDefault(); if (box.value.trim()) ask(box.value.trim()); } },
-      el("label", { for: "question" }, "คำถามของคุณ"), box, context, el("div", { class: "actions" }, send)),
-    el("div", { class: "chips" }, examples),
-    status, output,
+    el("div", { class: "chat-wrap" },
+      el("div", { class: "msg ai hello" }, `สวัสดีครับ ถามเรื่อง ${co.brand} (${co.ticker}) ได้เลย ผมตอบจากรายงานจริงพร้อมเลขหน้า และไม่แนะนำซื้อขาย`),
+      output,
+      el("div", { class: "chips" }, examples),
+      status,
+      el("form", { class: "composer", onsubmit: e => { e.preventDefault(); if (box.value.trim()) ask(box.value.trim()); } },
+        box, send), context),
     el("div", { class: "actions" },
       co.id === "cpall" ? el("a", { class: "button", href: "#/practice" }, "ไปฝึกคิดจาก CPALL →") : null,
       el("a", { class: co.id === "cpall" ? "button secondary" : "button", href: "#/learn" }, "ไปบทเรียน →")));
