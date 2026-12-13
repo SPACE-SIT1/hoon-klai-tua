@@ -154,3 +154,8 @@ fieldset { border: 0; padding: 0; margin: .6rem 0; } legend { font-weight: 700; 
 .level-tabs { display: flex; flex-wrap: wrap; gap: .4rem; margin-top: .5rem; }
 
 .mcp-url { display: block; word-break: break-all; background: var(--brand-soft); padding: .5rem .7rem; border-radius: .4rem; }
+
+.box.news { border-left: 4px solid #0f766e; background: #f0fdfa; }
+.news-list { margin: .25rem 0 .5rem; padding-left: 1.1rem; }
+.news-list li { margin: .35rem 0; line-height: 1.5; }
+.news-date { color: #555; font-size: .9em; white-space: nowrap; }

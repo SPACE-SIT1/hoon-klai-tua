@@ -140,7 +140,7 @@ def _query_vector(question, embedder):
     return vectors[0] if vectors else None
 
 
-def ask(payload, *, provider=None, embedder=None):
+def ask(payload, *, provider=None, embedder=None, news_source=None):
     if not isinstance(payload, dict):
         raise ValueError("กรุณาส่งคำถามในรูปแบบ JSON object")
     if payload.get("companyId") not in QA_COMPANIES:
@@ -152,6 +152,8 @@ def ask(payload, *, provider=None, embedder=None):
     if refuses(question):
         return result("refused", REFUSAL)  # before any API call: instant and free
     records = json.loads(EVIDENCE_FILE.read_text(encoding="utf-8"))
+    if payload["companyId"] == "cpall" and news_source is not None:
+        records += news_source()  # live SET announcements (poc/news.py), cached for 6 hours
     vector = _query_vector(question.strip(), embedder or gemini.embed)
     evidence = find_evidence(question.strip(), records, payload["companyId"], query_vector=vector)
     return generate_answer(question.strip(), evidence, provider=provider or gemini.answer)

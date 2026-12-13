@@ -50,6 +50,15 @@
 
 SiT เปลี่ยนจาก "ทำจริงเฉพาะ Hero" เป็น "ทุกอย่างกดได้จริง" (เลือกข้อ 1–7 รวม LINE)
 
+### 13 ธ.ค. 2569 — แหล่งข้อมูลที่อัปเดตเอง: ข่าวแจ้งตลาดฯ ของ CP ALL (Implemented)
+
+ตอบความเห็นกรรมการข้อ 6 (Multiple Data Sources / Data Pipeline) SiT ขอ "เพิ่มแหล่งข้อมูลที่อัปเดตเองได้"
+
+- แหล่ง: หน้า SET Announcements บนเว็บนักลงทุนสัมพันธ์ของ CP ALL (สาธารณะ ไม่มีราคาเป้าหมาย/คำแนะนำ) ไม่ใช้หน้า Research ของ Trinity เพราะชื่อไฟล์มีคำแนะนำและราคาเป้าหมาย
+- Pipeline (`poc/news.py`): ดึงหน้า → แยกหัวข้อ + ลิงก์ PDF → เก็บเฉพาะลิงก์ `https://www.cpall.co.th` → ตัดหัวข้อที่เข้า leak filter → 10 ข่าวล่าสุด → cache 6 ชม. (หน่วยความจำ + CDN `s-maxage`) ดึงไม่ได้ใช้รายการเดิม (stale) และไม่ลองใหม่ 15 นาที
+- ใช้ที่: `GET /api/news`, กล่องบนการ์ด CPALL, Ask AI/LINE/MCP (`ask(news_source=...)` เพิ่มหัวข้อข่าวเป็นหลักฐาน ไม่ต้อง embed), MCP tool `get_cpall_announcements`
+- ไม่มี AI สรุปข่าว แสดงแค่หัวข้อ + ลิงก์ต้นฉบับ ทดสอบด้วย `tests/test_news.py` (fixture HTML) และ `HOON_NEWS_OFFLINE=1` กันเทสต์ออกเน็ต
+
 ### 13 ธ.ค. 2569 — MCP endpoint คู่กับ API เดิม (Implemented)
 
 SiT เลือก "เพิ่ม MCP คู่กับ API เดิม" (MCP มาแทน Gemini API ไม่ได้ เพราะ MCP ไม่ได้สร้างคำตอบเอง)
