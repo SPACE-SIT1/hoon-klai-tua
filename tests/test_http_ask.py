@@ -122,3 +122,22 @@ class HostedDemoTest(unittest.TestCase):
         self.assertEqual((status, json.loads(body)["status"]), ("200 OK", "insufficient_evidence"))
         embed.assert_called_once()
         answer.assert_called_once()
+
+    def test_gateway_falls_back_to_second_model_when_primary_fails(self):
+        from poc import gemini
+        seen_models = []
+
+        def fake_post(path, payload, timeout, credential):
+            seen_models.append(payload["model"])
+            if len(seen_models) == 1:
+                raise gemini.QuotaError("quota")
+            return {"choices": [{"message": {"content": json.dumps({
+                "status": "answered", "message": "ตอบจากโมเดลสำรอง", "citationIds": ["A-1"],
+            })}}]}
+
+        with patch.dict("os.environ", {"AI_GATEWAY_API_KEY": "k", "GEMINI_API_KEY": "",
+                                       "HOON_GEMINI_ANSWER_MODEL": "", "HOON_GEMINI_FALLBACK_MODEL": ""}), \
+                patch("poc.gemini._gateway_post", side_effect=fake_post):
+            out = gemini.gateway_answer("คำถาม", [{"id": "A-1", "text": "ข้อมูล"}])
+        self.assertEqual(out["status"], "answered")
+        self.assertEqual(seen_models, ["google/gemini-2.5-flash-lite", "google/gemini-2.5-flash"])

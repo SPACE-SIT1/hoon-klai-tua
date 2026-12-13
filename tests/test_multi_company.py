@@ -1,7 +1,10 @@
 """Five companies (13 Dec 2569): CPALL plus ADVANC, BJC, OSP, MINT, each with its own knowledge base."""
 import json
 import unittest
+from pathlib import Path
 from unittest.mock import patch
+
+ROOT = Path(__file__).resolve().parent.parent
 
 from poc import build_kb, line, qa
 from tests.test_line import text_event, webhook, SECRET
@@ -133,7 +136,7 @@ class GatewayCardDraftTest(unittest.TestCase):
     def test_card_drafting_can_run_through_the_gateway(self):
         from poc import card, gemini
         reply = {"choices": [{"message": {"content": json.dumps({"items": [{"text": "ธุรกิจ", "citationIds": ["a"]}]})}}]}
-        with patch.dict("os.environ", {"AI_GATEWAY_API_KEY": "k"}), patch("poc.gemini._gateway_post", return_value=reply) as post:
+        with patch.dict("os.environ", {"AI_GATEWAY_API_KEY": "k", "HOON_GATEWAY_CARD_MODEL": ""}), patch("poc.gemini._gateway_post", return_value=reply) as post:
             provider = card._card_provider()
             self.assertEqual(provider("sys", "user")["items"][0]["citationIds"], ["a"])
         self.assertEqual(post.call_args.args[1]["model"], "google/gemini-2.5-flash")
@@ -182,6 +185,24 @@ class ChannelsTest(unittest.TestCase):
     def test_mcp_rejects_unknown_company(self):
         code, body = tool("search_cpall_documents", {"company": "ptt", "query": "กำไร"})
         self.assertTrue(body.get("error") or body.get("result", {}).get("isError"))
+
+
+class PrintedPageMappingTest(unittest.TestCase):
+    def test_all_card_citations_include_printed_page_and_matching_pdf_anchor(self):
+        for card_path in sorted((ROOT / "poc" / "data" / "cards").glob("*.json")):
+            card = json.loads(card_path.read_text(encoding="utf-8"))
+            for cid, cite in card.get("citations", {}).items():
+                if cite.get("page"):
+                    self.assertIsInstance(cite.get("printedPage"), int, f"{card_path.name}:{cid}")
+                    if "#page=" in cite.get("url", ""):
+                        self.assertTrue(cite["url"].endswith(f"#page={cite['page']}"), f"{card_path.name}:{cid}")
+
+    def test_multi_company_kb_has_printed_pages(self):
+        for company in ("advanc", "bjc", "mint", "osp"):
+            rows = json.loads((ROOT / "poc" / "data" / "kb" / f"{company}.json").read_text(encoding="utf-8"))
+            onereport = [r for r in rows if r.get("docId") == f"{company}-onereport-2568" and r.get("page", 0) >= 20]
+            self.assertTrue(onereport)
+            self.assertTrue(all(isinstance(r.get("printedPage"), int) for r in onereport), company)
 
 
 if __name__ == "__main__":
