@@ -5,7 +5,7 @@ import os
 from pathlib import Path
 from urllib.parse import parse_qs
 
-from poc import card, companies, events, exercise, gemini, learning, line, model, qa, ratelimit
+from poc import card, companies, events, exercise, gemini, learning, line, mcp_server, model, qa, ratelimit
 
 WEB_ROOT = Path(__file__).resolve().parent / "poc" / "web"
 ASSETS = {
@@ -140,6 +140,36 @@ def line_webhook(environ):
     return 200, {}
 
 
+def mcp_endpoint(environ):
+    """MCP for other AI apps (see poc/mcp_server.py). JSON-RPC errors travel as 200 with an error body."""
+    try:
+        length = int(environ.get("CONTENT_LENGTH") or 0)
+    except ValueError:
+        length = 0
+    if not 1 <= length <= MAX_BODY:
+        return 200, mcp_server._error(None, -32600, "Invalid Request: body must be 1-8192 bytes")
+    try:
+        message = json.loads(environ["wsgi.input"].read(length).decode("utf-8"))
+    except (ValueError, UnicodeDecodeError, RecursionError):
+        return 200, mcp_server._error(None, -32700, "Parse error")
+    if isinstance(message, dict) and message.get("method") == "tools/call" and "id" in message:
+        if not ratelimit.allow("mcp", environ):
+            return 200, mcp_server._error(message.get("id"), -32000, SLOW_DOWN)
+
+    def ask_with_limit(question):
+        if not ratelimit.allow("ask", environ):
+            return qa.result("rate_limited", SLOW_DOWN)
+        try:
+            result = qa.ask({"companyId": "cpall", "question": question}, provider=_provider())
+        except (ValueError, RecursionError) as error:
+            result = qa.result("invalid_request", str(error))
+        events.record("ai_question", None, {"status": result["status"], "channel": "mcp"})
+        return result
+
+    response = mcp_server.handle(message, ask_with_limit)
+    return (202, None) if response is None else (200, response)
+
+
 def get_exercise(environ):
     found = exercise.get(_query(environ, "id"))
     if found is None:
@@ -172,6 +202,7 @@ ROUTES = {
     ("POST", "/api/line"): line_webhook,
     ("GET", "/api/line"): lambda environ: (200, line.public_info()),
     ("GET", "/api/stats"): stats,
+    ("POST", "/api/mcp"): mcp_endpoint,
 }
 
 
