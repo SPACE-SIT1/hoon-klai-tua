@@ -159,7 +159,6 @@ async function cardPage(companyId) {
   }
   const c = result.body, cites = c.citations || {};
   track("card_open", { company: companyId });
-  const reviewed = c.reviewed_at ? new Date(c.reviewed_at).toLocaleDateString("th-TH", { dateStyle: "long" }) : "";
   markSeen("quick");
   const guide = field => (typeof cardGuide !== "undefined" ? cardGuide(field) : null);
   page(`${c.ticker} · Research Card`, "สรุปจากรายงานประจำปีของบริษัทและบทวิเคราะห์ Trinity กดเลขหน้าเพื่อเปิดต้นฉบับ",
@@ -167,7 +166,7 @@ async function cardPage(companyId) {
       el("span", { class: "mode-on", "aria-current": "true" }, "ดูเร็ว · อ่านการ์ดและถาม AI"),
       companyId === "cpall" ? el("a", { href: "#/practice" }, "ฝึกคิด · ลองวิเคราะห์เองแล้วเทียบกับนักวิเคราะห์ →") : null),
     typeof levelSwitch !== "undefined" ? levelSwitch() : null,
-    el("span", { class: "badge" }, `ตรวจโดย ${c.reviewed_by} · ${reviewed}`), " ", watchButton(companyId, c.ticker),
+    el("span", { class: "badge" }, "อ้างอิงจากเอกสารต้นทาง"), " ", watchButton(companyId, c.ticker),
     el("div", { class: "panel" },
       el("h2", { style: "margin-top:0" }, "บริษัททำธุรกิจอะไร"), guide("business_model"), items(c.business_model, cites),
       el("h2", {}, "รายได้มาจากไหน"), guide("revenue_drivers"), items(c.revenue_drivers, cites),
