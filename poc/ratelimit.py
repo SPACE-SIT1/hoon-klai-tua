@@ -23,6 +23,7 @@ LOGGER = logging.getLogger(__name__)
 # so the per-minute limits leave room for several people at once.
 DEFAULT_LIMITS = {
     "ask": ((60, 8), (86400, 120)),
+    "ask_ip": ((60, 40), (86400, 600)),  # shared-IP cap when visitors are keyed per browser session
     "event": ((60, 120), (86400, 3000)),
     "line": ((60, 8), (86400, 120)),
     "mcp": ((60, 30), (86400, 1500)),  # every MCP tool call; ask_cpall also counts against "ask"

@@ -75,7 +75,10 @@ SLOW_DOWN = "มีการถามจากเครือข่ายนี�
 
 def ask(environ):
     payload = _json_body(environ)
-    if not ratelimit.allow("ask", environ):
+    session_id = payload.get("sessionId") if isinstance(payload, dict) else None
+    who = (f"{ratelimit.client_ip(environ)}:{session_id.strip()[:64]}"
+           if isinstance(session_id, str) and session_id.strip() else None)
+    if not ratelimit.allow("ask", environ, who=who) or (who and not ratelimit.allow("ask_ip", environ)):
         return 429, qa.result("rate_limited", SLOW_DOWN)
     credential = None
     if os.environ.get("VERCEL_ENV") in ("production", "preview"):
