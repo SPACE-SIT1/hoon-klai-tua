@@ -21,6 +21,9 @@ HELP = ("สวัสดีครับ นี่คือหุ้นใกล�
         "ระบบไม่แนะนำซื้อขาย")
 
 
+HELP_WORDS = {"วิธีใช้", "เมนู", "ช่วยเหลือ", "help"}
+
+
 def site():
     return os.environ.get("HOON_SITE_URL", "https://hoon-klai-tua.vercel.app").rstrip("/")
 

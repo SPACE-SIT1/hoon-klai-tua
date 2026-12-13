@@ -121,3 +121,32 @@ class PublicInfoTest(unittest.TestCase):
             self.assertNotIn(SECRET, json.dumps(info))
         with patch.dict("os.environ", {"LINE_CHANNEL_SECRET": "", "LINE_ADD_URL": "https://line.me/R/ti/p/@abc"}):
             self.assertEqual(line.public_info(), {"ready": False, "addUrl": None})
+
+
+class RichMenuTest(unittest.TestCase):
+    def test_menu_has_six_areas_inside_the_image(self):
+        from poc import line_menu
+        menu = line_menu.menu("https://example.test")
+        self.assertEqual(len(menu["areas"]), 6)
+        for area in menu["areas"]:
+            b = area["bounds"]
+            self.assertLessEqual(b["x"] + b["width"], 2500)
+            self.assertLessEqual(b["y"] + b["height"], 1686)
+        self.assertTrue(line_menu.IMAGE.exists())
+        self.assertLess(line_menu.IMAGE.stat().st_size, 1_000_000)  # LINE limit is 1 MB
+
+    def test_menu_questions_are_not_refused(self):
+        from poc import line_menu, qa
+        for area in line_menu.menu("https://x.test")["areas"]:
+            if area["action"]["type"] == "message" and area["action"]["text"] != "วิธีใช้":
+                text = area["action"]["text"]
+                self.assertTrue(qa.asks_analyst_view(text) or not qa.refuses(text), text)
+
+    def test_help_button_answers_without_the_ai(self):
+        env = patch.dict("os.environ", {"LINE_CHANNEL_SECRET": SECRET, "LINE_CHANNEL_ACCESS_TOKEN": "tkn"})
+        env.start()
+        self.addCleanup(env.stop)
+        with patch("poc.line.send_reply") as sent, patch("poc.qa.ask") as ask:
+            self.assertEqual(webhook(text_event("วิธีใช้")), 200)
+        ask.assert_not_called()
+        self.assertEqual(sent.call_args.args[1], line.HELP)
