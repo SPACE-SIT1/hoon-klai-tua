@@ -139,6 +139,9 @@ def line_webhook(environ):
         if item.get("type") != "message" or message.get("type") != "text":
             line.send_reply(item["replyToken"], line.HELP, token)
             continue
+        if str(message.get("text", "")).strip().lower() in line.HELP_WORDS:
+            line.send_reply(item["replyToken"], line.HELP, token)  # menu button "วิธีใช้": no AI call, no quota
+            continue
         if not ratelimit.allow("line", environ, who=f"line:{user}"):
             line.send_reply(item["replyToken"], SLOW_DOWN, token)
             continue
