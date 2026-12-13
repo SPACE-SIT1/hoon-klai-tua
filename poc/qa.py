@@ -265,6 +265,25 @@ def leaks(message):
 
 
 NUMBER = re.compile(r"\d[\d,]*(?:\.\d+)?")
+# Periods with a 2-digit Christian-era year, as English slides write them: 3Q/26, 9M/25, 1H26, FY26, Q3'26
+SHORT_PERIOD = re.compile(r"(?<![\w/])(?:([1-4])Q|Q([1-4])|(9M|6M|3M)|([12])H|H([12])|(FY))\s?[/'’]?\s?(\d{2})(?![\d/A-Za-z])")
+PERIOD_WORDS = {"9M": "9 เดือนแรกปี", "6M": "6 เดือนแรกปี", "3M": "3 เดือนแรกปี", "FY": "ทั้งปี"}
+
+
+def _thai_period(match):
+    quarter = match.group(1) or match.group(2)
+    half = match.group(4) or match.group(5)
+    year = 2000 + int(match.group(7)) + 543
+    if quarter:
+        return f"ไตรมาส {quarter} ปี {year}"
+    if half:
+        return f"ครึ่งปี{'แรก' if half == '1' else 'หลัง'}ของปี {year}"
+    return f"{PERIOD_WORDS[match.group(3) or match.group(6)]} {year}"
+
+
+def gloss_periods(text):
+    """'3Q/26' -> '3Q/26 (ไตรมาส 3 ปี 2569)' in the copy the model reads: it took 3Q/26 for 2566 (14 Dec, OSP slides)."""
+    return SHORT_PERIOD.sub(lambda m: f"{m.group(0)} ({_thai_period(m)})", text or "")
 
 
 def _numbers(text):
@@ -280,6 +299,8 @@ def _numbers(text):
                 found.update({str(year + 543), value[2:]})
             elif 2493 <= year <= 2643:
                 found.update({str(year - 543), str(year - 543)[2:]})
+    for match in SHORT_PERIOD.finditer(text or ""):
+        found.update({str(2000 + int(match.group(7))), str(2543 + int(match.group(7)))})
     return found
 
 
@@ -306,7 +327,8 @@ def generate_answer(question, evidence, *, provider=None):
         return result("insufficient_evidence", INSUFFICIENT)
 
     try:
-        shown = [{key: row[key] for key in MODEL_KEYS if key in row} for row in evidence]
+        shown = [{key: (gloss_periods(row[key]) if key == "text" else row[key]) for key in MODEL_KEYS if key in row}
+                 for row in evidence]
         response = (provider or model.answer)(question, shown)
     except gemini.QuotaError:
         return result("unavailable", BUSY)

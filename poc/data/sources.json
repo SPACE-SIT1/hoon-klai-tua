@@ -92,6 +92,15 @@
    "date": "2026-11-18",
    "url": "https://www.trinitythai.com/Upload/Research/MINTTh_1794964559_89862.pdf",
    "extract": false
+  },
+  {
+   "docId": "osp-3q-2026-opportunity-day",
+   "companyId": "osp",
+   "source": "company",
+   "kind": "opportunity_day",
+   "title": "OSP Opportunity Day 3Q26",
+   "date": "2026-11-16",
+   "url": "https://www.osotspa.com/th/document/viewer/208116/3q-2026-opportunity-day"
   }
  ]
 }
