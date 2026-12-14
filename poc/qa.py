@@ -6,7 +6,7 @@ import subprocess
 import unicodedata
 from pathlib import Path
 
-from . import gemini, general, model, retrieve
+from . import gemini, general, kb_store, model, retrieve
 
 EVIDENCE_FILE = Path(__file__).resolve().parent / "data" / "kb.json"  # CPALL
 KB_DIR = Path(__file__).resolve().parent / "data" / "kb"  # one file per other company: kb/<companyId>.json
@@ -25,6 +25,17 @@ def kb_file(company_id):
 def load_records(company_id):
     path = kb_file(company_id)
     return json.loads(path.read_text(encoding="utf-8")) if path.exists() else []
+
+
+def evidence_source(company_id, vector):
+    """(records, cosines, "database"|"json") for Ask AI. Supabase + pgvector when HOON_KB_SOURCE=db (B7);
+    the JSON file whenever the database is off, unreachable or cannot score the question."""
+    rows = kb_store.records(company_id)
+    if rows is not None:
+        cosines = kb_store.similarities(company_id, vector) if vector else None
+        if not vector or cosines is not None:
+            return rows, cosines, "database"
+    return load_records(company_id), None, "json"
 
 
 def qa_companies():
@@ -411,11 +422,12 @@ def with_neighbours(hits, pool):
     return out
 
 
-def find_evidence(question, records, company_id, limit=6, query_vector=None):
+def find_evidence(question, records, company_id, limit=6, query_vector=None, cosines=None):
     pool = [row for row in records if row["companyId"] == company_id]
     if len(pool) <= limit:
         return pool
-    hits = retrieve.search(retrieve.expand(question), pool, company_id, limit=limit, query_vector=query_vector)
+    hits = retrieve.search(retrieve.expand(question), pool, company_id, limit=limit, query_vector=query_vector,
+                           cosines=cosines)
     return with_neighbours(hits, pool)
 
 
@@ -534,9 +546,10 @@ def ask(payload, *, provider=None, embedder=None, news_source=None, json_provide
             return analyst_answer(company)
         if refuses(question):
             return refusal(company)
-    records = load_records(company)
     vector = _query_vector(question.strip(), embedder or gemini.embed)
-    evidence = find_evidence(question.strip(), records, company, query_vector=vector)
+    records, cosines, kb_source = evidence_source(company, vector)
+    evidence = find_evidence(question.strip(), records, company,
+                             query_vector=vector if cosines is None else None, cosines=cosines)
     if company == "cpall" and news_source is not None:
         # live SET announcements (poc/news.py, cached 6 h) have no embeddings, so blending them with
         # the vector score would always sink them: rank them by keywords on their own instead
@@ -544,7 +557,7 @@ def ask(payload, *, provider=None, embedder=None, news_source=None, json_provide
     if retrieve.LAST_YEAR.search(question) and not retrieve.YEAR.search(question):
         # "ปีที่แล้ว" means the latest full year in the documents; the model cannot know today's date (BJC, 14 Dec 2569)
         question = f"{question.strip()} (ปีที่แล้ว = ปี {retrieve.LATEST_YEAR})"
-    return generate_answer(question.strip(), evidence, provider=provider or gemini.answer)
+    return {**generate_answer(question.strip(), evidence, provider=provider or gemini.answer), "kbSource": kb_source}
 
 
 if __name__ == "__main__":
@@ -552,10 +565,10 @@ if __name__ == "__main__":
     import sys
     asked = " ".join(sys.argv[1:])
     company = detect_company(asked)
-    kb = load_records(company)
     qv = _query_vector(asked, gemini.embed)
+    kb, cos, source = evidence_source(company, qv)
     print("embedding:", "ได้" if qv else "ไม่ได้ (ใช้ค้นคำอย่างเดียว)")
-    print("บริษัท:", company)
-    for row in find_evidence(asked, kb, company, query_vector=qv):
+    print("บริษัท:", company, "· คลังความรู้จาก:", source)
+    for row in find_evidence(asked, kb, company, query_vector=qv if cos is None else None, cosines=cos):
         print("-", row["id"], row["text"][:80].replace("\n", " "))
     print(json.dumps(ask({"companyId": company, "question": asked}), ensure_ascii=False)[:600])

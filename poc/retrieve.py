@@ -175,7 +175,9 @@ def _cosine(a, b):
     return dot / norm if norm else 0.0
 
 
-def search(question, records, company_id, limit=4, query_vector=None, kinds=KINDS):
+def search(question, records, company_id, limit=4, query_vector=None, kinds=KINDS, cosines=None):
+    """cosines: {record id: similarity} already scored elsewhere (pgvector in Supabase, poc/kb_store.py),
+    used instead of query_vector and the records' own embeddings."""
     pool = [
         row for row in records
         if row.get("companyId") == company_id and row.get("kind", "research") in kinds
@@ -183,18 +185,23 @@ def search(question, records, company_id, limit=4, query_vector=None, kinds=KIND
     if not pool:
         return []
     lexical = _bm25(strip_names(question), pool)
-    if query_vector is not None and any(not row.get("embedding") for row in pool):
-        # A knowledge base still being embedded (free-tier quota) would sink every row without a
-        # vector, so use keywords alone until the whole pool has embeddings.
-        query_vector = None
-    if query_vector is None:
+    if cosines is not None:
+        # a pool not fully embedded is ranked by keywords alone (same rule as for the records' own vectors)
+        meanings = [cosines[row["id"]] for row in pool] if all(row["id"] in cosines for row in pool) else None
+    elif query_vector is not None and all(row.get("embedding") for row in pool):
+        meanings = [_cosine(query_vector, row["embedding"]) for row in pool]
+    else:
+        # No question vector, or a knowledge base still being embedded (free-tier quota) that would sink
+        # every row without a vector: use keywords alone until the whole pool has embeddings.
+        meanings = None
+    if meanings is None:
         scored = [(score, row) for score, row in zip(lexical, pool) if score > 0]
         threshold = 0.25
     else:
         top = max(lexical) or 1.0
         # Real embeddings give every passage a similar cosine, so spread them over 0..1
         # (min-max within this company's pool) before blending with the keyword score.
-        cosines = [_cosine(query_vector, row.get("embedding")) for row in pool]
+        cosines = meanings
         low, high = min(cosines), max(cosines)
         spread = (high - low) or 1.0
         scored = [
