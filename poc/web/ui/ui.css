@@ -654,6 +654,7 @@ figure.seg-wrap { margin: 0 0 var(--sp-3); }
 .tip summary:hover, .tip[open] summary { background: var(--mist); color: var(--ink); }
 .tip summary svg { width: 1rem; height: 1rem; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; }
 .tip-body { position: absolute; z-index: 15; left: -.5rem; top: 1.9rem; width: min(19rem, 80vw); background: var(--navy); color: #fff; border-radius: 14px; padding: .8rem 1rem; font-size: .86rem; line-height: 1.5; font-weight: 400; box-shadow: var(--shadow); }
+.tip.up .tip-body { top: auto; bottom: 1.9rem; }
 .tip-body p { margin: 0 0 .4rem; }
 .tip-body a { color: #fff; border-bottom: 1.5px solid var(--yellow); text-decoration: none; }
 .met .l { display: flex; align-items: center; flex-wrap: wrap; }

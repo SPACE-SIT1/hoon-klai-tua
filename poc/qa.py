@@ -251,6 +251,15 @@ def revenue_mix(company="cpall"):
             "url": first.get("url"), "source": first.get("title")}
 
 
+GLOSSARY_FILE = KEY_FIGURES_FILE.parent / "glossary.json"
+
+
+def glossary():
+    """Short meanings for the ⓘ beside terms on the company page (draft until the team checks them)."""
+    data = json.loads(GLOSSARY_FILE.read_text(encoding="utf-8"))
+    return {"status": data.get("status", "draft"), "terms": data["terms"]}
+
+
 CARD_PLAIN_FILE = KEY_FIGURES_FILE.parent / "card_plain.json"
 
 
