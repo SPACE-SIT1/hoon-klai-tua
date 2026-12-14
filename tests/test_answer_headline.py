@@ -76,7 +76,9 @@ class FixedAnswersTest(unittest.TestCase):
         body = qa.refusal("cpall")
         self.assertTrue(body["headline"])
         self.assertLess(len(body["headline"]), len(qa.REFUSAL))
-        self.assertEqual(body["detail"], body["message"])
+        self.assertTrue(body["detail"].startswith("ถ้าอยากประเมินเอง"))
+        self.assertIn("ข้อมูลที่ใช้ประกอบการตัดสินใจเองได้", body["detail"])
+        self.assertTrue(body["message"].startswith(qa.REFUSAL))
 
 
 class GeneralAnswerTest(unittest.TestCase):

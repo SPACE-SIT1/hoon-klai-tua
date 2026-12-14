@@ -95,7 +95,7 @@ ANSWER_INSTRUCTIONS = (
     "ทั้งบริษัท, ส่วนที่เป็นของบริษัทใหญ่) and name group figures as group figures. "
     "Answer in simple Thai. Put the direct answer in \"headline\": one short sentence with the key number, fact or "
     "conclusion the reader must see first (empty when not answered). Put the supporting details in \"message\": at most "
-    "three sentences that do not repeat the headline. Copy numbers exactly as written, with unit and year. "
+    "three sentences that add context (change, reason, period, which part) and do not restate the headline or its number. Copy numbers exactly as written, with unit and year. "
     "Evidence with source \"analyst\" comes from Trinity's analyst: for a forecast (a future period or a "
     "year marked F) say บทวิเคราะห์คาดว่า... and never present it as fact; for a result the analyst reports "
     "as already happened say บทวิเคราะห์ระบุว่า... Evidence with source \"company\" is reported fact. "

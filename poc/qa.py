@@ -98,7 +98,8 @@ def refusal(company_id="cpall"):
     if view and view["status"] == "answered":
         body["message"] = f"{REFUSAL}\n\nข้อมูลที่ใช้ประกอบการตัดสินใจเองได้: {view['message']}"
         body["citations"] = view["citations"]
-    body["headline"], body["detail"] = REFUSAL_HEADLINE, body["message"]
+    # the bold line already says why; the detail keeps what to do instead and Trinity's view
+    body["headline"], body["detail"] = REFUSAL_HEADLINE, body["message"].replace(REFUSAL.split("ถ้าอยาก")[0], "", 1).strip()
     return body
 CITATION_KEYS = ("id", "file", "version", "clause", "title", "date", "page", "printedPage", "url")
 MODEL_KEYS = ("id", "file", "clause", "title", "date", "page", "source", "text")
