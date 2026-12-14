@@ -248,3 +248,36 @@ class KeyFiguresTest(unittest.TestCase):
         figures = qa.key_figures("osp")
         self.assertTrue(figures)
         self.assertTrue(all(f["page"] and f["url"].startswith("http") for f in figures))
+
+
+class BjcNetProfitTest(unittest.TestCase):
+    """14 Dec 2569: One Report p123's 2,809 is the Big C retail group's profit; the whole company's is on p138."""
+
+    def test_headline_profit_is_the_whole_company(self):
+        figure = qa.headline_profit("bjc")
+        self.assertEqual((figure["value"], figure["page"]), ("4,011", 138))
+
+    def test_group_profits_are_labelled_as_groups(self):
+        rows = {r["id"]: r["text"] for r in qa.load_records("bjc") if "-highlight" in r["id"]}
+        group = [t for t in rows.values() if "2,809" in t or " 932 " in t]
+        self.assertEqual(len(group), 2)
+        self.assertTrue(all("ไม่ใช่กำไรทั้งบริษัท" in t for t in group))
+        self.assertTrue(any("ทั้งบริษัท" in t and "4,011,047" in t for t in rows.values()))
+
+    def test_whole_company_profit_is_found_first(self):
+        from poc import retrieve
+        records = qa.load_records("bjc")
+        for question in ("BJC กำไรสุทธิปีที่แล้วเท่าไร", "กำไรสุทธิของ BJC ปี 2568 เท่าไร"):
+            top = retrieve.search(retrieve.expand(question), records, "bjc", limit=3)
+            self.assertIn("bjc-onereport-2568-p138-highlight", " ".join(r["id"] for r in top), question)
+
+    def test_last_year_is_named_for_the_model(self):
+        seen = []
+
+        def provider(question, evidence):
+            seen.append(question)
+            return {"status": "insufficient_evidence", "message": "x", "citationIds": []}
+
+        qa.ask({"companyId": "bjc", "question": "BJC กำไรสุทธิปีที่แล้วเท่าไร"}, provider=provider,
+               embedder=lambda texts, kind: [])
+        self.assertIn("ปีที่แล้ว = ปี 2568", seen[0])
