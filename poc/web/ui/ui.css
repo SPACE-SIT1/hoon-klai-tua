@@ -1009,3 +1009,24 @@ label.pick input { margin-top: .25rem; width: 1.15rem; height: 1.15rem; flex: no
   .review-top { flex-direction: column; align-items: stretch; }
   .seg-tabs { display: flex; } .seg-tabs a, .seg-tabs span { flex: 1; justify-content: center; }
 }
+
+/* AI answer: key point bold, a clear gap, then details (SiT feedback 14 Dec) */
+.msg .ans-key { font-size: 1.04rem; line-height: 1.55; color: var(--ink); }
+.msg p.ans-key + p.ans-more { margin-top: .9rem; color: var(--muted); }
+
+/* parent-company overview: revenue per business group (poc/data/revenue_mix.json) */
+.mix { margin: 1.2rem 0 1.6rem; padding: 1.2rem 1.3rem; border-radius: var(--r-lg); background: var(--mist); }
+.mix h3 { margin: 0 0 .3rem; font-size: 1.15rem; }
+.mix-lead { margin: 0 0 .9rem; color: var(--muted); font-size: var(--fs-sm); }
+.mix-bar { height: 2.6rem; }
+.seg .s4, .mix-list .s4 { background: #9b97cf; } .seg .s5, .mix-list .s5 { background: #f2c94c; color: var(--navy); } .seg .s6, .mix-list .s6 { background: #e5a3a3; color: var(--navy); }
+.mix-bar .s4 { color: #fff; }
+.mix-list { list-style: none; margin: .9rem 0 .4rem; padding: 0; display: grid; gap: .15rem; }
+.mix-list li { display: grid; grid-template-columns: .8rem 1fr auto; gap: .7rem; align-items: start; padding: .55rem .6rem; border-radius: 10px; }
+.mix-list li.mine { background: #fff; box-shadow: inset 0 0 0 1.5px var(--navy); }
+.mix-list i { width: .8rem; height: .8rem; border-radius: 3px; margin-top: .35rem; }
+.mix-list .s1 { background: var(--navy); } .mix-list .s2 { background: #5f5aa8; } .mix-list .s3 { background: #d7d6ec; }
+.mix-name { display: flex; flex-direction: column; } .mix-name small { color: var(--muted); font-size: .8rem; }
+.mix-name em { font-style: normal; font-size: .78rem; font-weight: 600; color: var(--red); margin-top: .1rem; }
+.mix-num { display: flex; flex-direction: column; align-items: flex-end; text-align: right; } .mix-num small { color: var(--muted); font-size: .78rem; white-space: nowrap; }
+.mix .cap { font-size: .78rem; color: var(--muted); margin: .4rem 0 0; }
