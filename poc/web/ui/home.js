@@ -185,7 +185,7 @@ function Home({ deps }) {
       <h1>หุ้นอยู่ใกล้กว่าที่คิด</h1>
       <p class="lead">พิมพ์ชื่อแบรนด์ที่คุณใช้ทุกวัน แล้วดูว่าบริษัทเบื้องหลังทำเงินอย่างไร ทุกตัวเลขมีเลขหน้าจากรายงานจริงให้เปิดตรวจ</p>
       <${Search} directory=${directory} deps=${deps} />
-      <p class="trust3">ข้อมูลจาก One Report ปี 2568 และบทวิเคราะห์ Trinity · ไม่ต้องสมัครสมาชิก · ไม่แนะนำซื้อขาย</p>
+      <p class="trust3">ข้อมูลจาก One Report ปี 2568 และบทวิเคราะห์ Trinity ทุกตัวเลขมีเลขหน้าให้เปิดตรวจ</p>
     </section>
 
     <section class="brand-grid3" aria-label="แบรนด์">
