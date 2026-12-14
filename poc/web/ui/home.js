@@ -113,7 +113,7 @@ function Search({ directory, deps }) {
     ${open && rows.length ? html`<div class="dd" id="search-list" role="listbox" aria-label="ผลการค้นหา">
       ${miss ? html`<p class="dd-miss">ยังไม่มีบริษัทนี้ ตอนนี้มี 5 บริษัท ลองถามจากรายงานแทนได้</p>` : null}
       ${rows.map((row, i) => html`<button type="button" id=${`sr-${i}`} role="option" aria-selected=${i === at ? "true" : "false"}
-          class=${"it" + (i === at ? " on" : "")} onMouseEnter=${() => setAt(i)} onClick=${() => go(row)}>
+          class=${"it" + (i === at ? " on" : "")} onClick=${() => go(row)}>
         ${row.kind === "ask" ? html`<span class="ic-c"><${Icon} d=${ICON_CHAT} /></span>`
           : row.kind === "brand" && row.brand === mainBrand(row.co) ? html`<${Logo} co=${row.co} size="xs" />`
           : html`<span class="ic-c"><${Icon} d=${CATS.find(c => c.id === (CO_UI[row.co.companyId] || {}).cat)?.icon || CATS[0].icon} /></span>`}
