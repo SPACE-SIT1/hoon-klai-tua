@@ -78,5 +78,14 @@ class RevenueMixApiTest(unittest.TestCase):
         self.assertEqual(body["revenue_mix"]["status"], "draft")
 
 
+
+class PageUsesTheMixTest(unittest.TestCase):
+    def test_company_page_shows_the_mix_and_answers_show_the_headline(self):
+        from pathlib import Path
+        js = (Path(__file__).resolve().parent.parent / "poc" / "web" / "app.js").read_text(encoding="utf-8")
+        self.assertIn("revenueMix(c.revenue_mix", js)
+        self.assertIn('class: "ans-key"', js)
+
+
 if __name__ == "__main__":
     unittest.main()

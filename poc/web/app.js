@@ -396,6 +396,29 @@ function termTip(label, terms) {
       lesson ? el("a", { href: `#/learn/${lesson}` }, "อ่านบทเรียนสั้นเรื่องนี้") : null));
 }
 
+// ---------- ภาพรวมบริษัทแม่: รายได้แยกตามกลุ่มธุรกิจ (SiT feedback 14 Dec: BJC ไม่ได้มีแค่ Big C) ----------
+// numbers from poc/data/revenue_mix.json (One Report 1.2.1); the brand the reader came from is marked in its group
+function revenueMix(mix, ticker, parentName, brandName) {
+  if (!mix || !Array.isArray(mix.parts) || !mix.parts.length) return null;
+  const page = mix.printedPage || mix.page;
+  const mine = mix.parts.findIndex(p => (p.examples || []).some(b => brandName && (brandName.startsWith(b) || b.startsWith(brandName))));
+  const baht = n => `${n.toLocaleString("th-TH")} ล้านบาท`;
+  return el("section", { class: "mix", "aria-label": `ภาพรวมธุรกิจของ ${ticker}` },
+    el("h3", {}, `${ticker} มีธุรกิจ ${mix.parts.length} กลุ่ม`),
+    el("p", { class: "mix-lead" }, `${parentName || ticker} ไม่ได้มีแค่${brandName ? ` ${brandName}` : "แบรนด์เดียว"} รายได้ปี ${mix.year} ที่รายงานแยกตามกลุ่มธุรกิจรวม ${baht(mix.totalMillion)}`),
+    el("div", { class: "seg mix-bar", role: "img", "aria-label": mix.parts.map(p => `${p.label} ${p.pct}%`).join(", ") },
+      mix.parts.map((p, i) => el("span", { class: `s${i + 1}`, style: `flex:${p.pct}` }, p.pct >= 9 ? el("b", {}, `${Math.round(p.pct)}%`) : null))),
+    el("ul", { class: "mix-list" }, mix.parts.map((p, i) => el("li", { class: i === mine ? "mine" : null },
+      el("i", { class: `s${i + 1}` }),
+      el("span", { class: "mix-name" }, el("b", {}, p.label),
+        (p.examples || []).length ? el("small", {}, `เช่น ${p.examples.join(", ")}`) : null,
+        i === mine ? el("em", {}, `${brandName} อยู่ในกลุ่มนี้`) : null),
+      el("span", { class: "mix-num" }, el("b", {}, `${p.pctText.replace("%", "")}%`), el("small", {}, baht(p.amountMillion)))))),
+    el("p", { class: "cap" },
+      el("span", {}, `ชื่อกลุ่มเขียนให้อ่านง่าย ตัวเลขยกจาก One Report หัวข้อโครงสร้างรายได้ ยอดรวมนี้อาจต่างจากรายได้รวมในส่วนผลประกอบการ เพราะนับต่างกันเล็กน้อย${mix.pctNote ? ` ${mix.pctNote}` : ""}`),
+      " ", el("a", { class: "src", href: mix.url, target: "_blank", rel: "noopener" }, svgIcon("doc"), `หน้า ${page}`)));
+}
+
 function metricTile(f, terms) {
   return el("div", { class: "met" },
     el("div", { class: "v" }, f.value, el("small", {}, " " + f.unit)),
@@ -437,6 +460,7 @@ async function cardPage(companyId, sectionId) {
   const sections = [
     ["biz", "ธุรกิจ", el("section", { class: "blk", id: "sec-biz", "data-terms": newTermScope() },
       el("h2", {}, "ทำธุรกิจอะไร และหาเงินจากไหน"), summaryLine(sum.biz),
+      revenueMix(c.revenue_mix, c.ticker, brand.short, brand.brand),
       split ? el("figure", { class: "seg-wrap" },
         el("div", { class: "seg", role: "img", "aria-label": split.parts.map(p => `${p.label} ${p.pct}%`).join(", ") },
           split.parts.map((p, i) => el("span", { class: `s${i + 1}`, style: `flex:${p.pct}` }, el("b", {}, `${p.pct}%`)))),
@@ -1175,7 +1199,9 @@ function chatBox(co) {
     const reply = el("div", { class: `msg ai answer ${body.status}` },
       body.status === "answered" && body.basis ? el("p", { class: "basis" + (body.basis === "general" ? " gen" : "") },
         body.basis === "general" ? (body.note || "ความรู้ทั่วไป ยังไม่มีเอกสารอ้างอิงในระบบ") : "ความรู้พื้นฐาน · อ้างอิงบทเรียนของหุ้นใกล้ตัว") : null,
-      el("p", {}, body.message),
+      // key point first in bold, a gap, then the details (SiT feedback 14 Dec: "make the real answer stand out")
+      body.headline ? el("p", { class: "ans-key" }, el("strong", {}, body.headline)) : null,
+      body.headline ? (body.detail ? el("p", { class: "ans-more" }, body.detail) : null) : el("p", {}, body.message),
       body.citations && body.citations.length
         ? el("p", { class: "note" }, "ที่มา: ", el("span", { class: "cites" }, body.citations.map(citeLink)))
         : null,
