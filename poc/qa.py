@@ -73,6 +73,22 @@ def card_link(company_id):
     return {"title": f"ความเสี่ยงสำคัญ และมุมมองนักวิเคราะห์ Trinity ในการ์ด {company_id.upper()}", "url": f"#/card/{company_id}"}
 
 
+REFUSAL_HEADLINE = "หุ้นใกล้ตัวไม่บอกว่าคุณควรซื้อ ขาย หรือถือ เพราะขึ้นกับเป้าหมายและความเสี่ยงของแต่ละคน"
+
+
+def with_headline(body, headline):
+    """Key point first (bold on the web), details after a blank line (SiT feedback 14 Dec 2569).
+    `message` stays the whole answer, headline + blank line + detail, for LINE, MCP and older pages."""
+    headline = headline.strip() if isinstance(headline, str) else ""
+    if not headline:
+        return body
+    detail = body["message"].strip()
+    if detail.startswith(headline):
+        detail = detail[len(headline):].strip()
+    body.update(headline=headline, detail=detail, message=f"{headline}\n\n{detail}" if detail else headline)
+    return body
+
+
 def refusal(company_id="cpall"):
     """Still no personal call ("ควรซื้อไหม"), but Trinity's own view is quoted beside it with its date and page,
     so the visitor sees what the analyst said without the site deciding for them (SiT, 14 Dec 2569)."""
@@ -82,6 +98,8 @@ def refusal(company_id="cpall"):
     if view and view["status"] == "answered":
         body["message"] = f"{REFUSAL}\n\nข้อมูลที่ใช้ประกอบการตัดสินใจเองได้: {view['message']}"
         body["citations"] = view["citations"]
+    # the bold line already says why; the detail keeps what to do instead and Trinity's view
+    body["headline"], body["detail"] = REFUSAL_HEADLINE, body["message"].replace(REFUSAL.split("ถ้าอยาก")[0], "", 1).strip()
     return body
 CITATION_KEYS = ("id", "file", "version", "clause", "title", "date", "page", "printedPage", "url")
 MODEL_KEYS = ("id", "file", "clause", "title", "date", "page", "source", "text")
@@ -261,7 +279,11 @@ def analyst_answer(company="cpall"):
         "และนักวิเคราะห์อาจเปลี่ยนมุมมองได้ การลงทุนมีความเสี่ยง ควรอ่านเหตุผลและความเสี่ยงในบทวิเคราะห์ฉบับเต็มก่อนตัดสินใจเอง"
     )
     citation = {key: v[key] for key in ("id", "title", "date", "page", "url")}
-    return result("answered", message, [citation])
+    body = result("answered", message, [citation])
+    body["headline"] = (f"Trinity ให้คำแนะนำ {ticker} \"{v['rating']}\" ราคาเป้าหมายปี {v['targetYear']} ที่ {v['targetPrice']} บาท"
+                        if v.get("targetPrice") else f"Trinity ไม่ได้ให้คำแนะนำและราคาเป้าหมายของ {ticker} ในบทนี้ (ระบุว่า {v['rating']})")
+    body["detail"] = message
+    return body
 
 
 def refuses(question):
@@ -355,6 +377,7 @@ def generate_answer(question, evidence, *, provider=None):
             return result("insufficient_evidence", INSUFFICIENT)
         if status == "answered":
             message = response.get("message")
+            headline = response.get("headline") if isinstance(response.get("headline"), str) else ""
             ids = response.get("citationIds")
             if (
                 isinstance(message, str) and message.strip()
@@ -370,14 +393,15 @@ def generate_answer(question, evidence, *, provider=None):
                         continue  # two chunks of one page would show as the same link twice
                     seen_urls.add(url)
                     citations.append({key: lookup[i][key] for key in CITATION_KEYS if key in lookup[i]})
-                if leaks(message):
+                whole = f"{headline} {message}"
+                if leaks(whole):
                     return result("refused", REFUSAL)
                 cited = [f"{lookup[i].get('title', '')} {lookup[i].get('date') or ''} {lookup[i]['text']}" for i in ids]
-                missing = ungrounded_numbers(message, cited, question)
+                missing = ungrounded_numbers(whole, cited, question)
                 if missing:
                     logging.getLogger(__name__).warning("answer had numbers not in its sources: %s", missing[:5])
                     return result("insufficient_evidence", INSUFFICIENT)
-                return result("answered", message.strip(), citations)
+                return with_headline(result("answered", message.strip(), citations), headline)
     return result("unavailable", "ระบบถามตอบยังไม่พร้อมใช้งาน กรุณาลองใหม่")
 
 
@@ -484,23 +508,25 @@ def general_answer(question, *, json_provider=None):
     if response.get("status") == "refused":
         return {**result("refused", GENERAL_REFUSAL), "basis": "general"}
     message = response.get("message")
+    headline = response.get("headline") if isinstance(response.get("headline"), str) else ""
     if response.get("status") != "answered" or not isinstance(message, str) or not message.strip():
         return result("unavailable", "ระบบถามตอบยังไม่พร้อมใช้งาน กรุณาลองใหม่")
     lookup = {row["id"]: row for row in rows}
     ids = [i for i in dict.fromkeys(response.get("citationIds") or []) if isinstance(i, str) and i in lookup]
     cited = [f"{lookup[i]['title']} {lookup[i]['text']}" for i in ids]
     # a concept answer explains "ราคาเป้าหมาย" or "คำแนะนำ ซื้อ/ถือ/ขาย"; only an actual call is blocked
-    if ANSWER_ADVICE.search(message) or RATING_WORD.search(message):
+    whole = f"{headline} {message}"
+    if ANSWER_ADVICE.search(whole) or RATING_WORD.search(whole):
         return {**result("refused", GENERAL_REFUSAL), "basis": "general"}
-    named = detect_company(message, default=None)
+    named = detect_company(whole, default=None)
     if named and not any(detect_company(text, default=None) == named for text in cited):
         logging.getLogger(__name__).warning("general answer named a company: %s", named)
         return result("insufficient_evidence", INSUFFICIENT)
-    missing = ungrounded_numbers(message, cited, question)
-    if missing and "สมมติ" not in message:
+    missing = ungrounded_numbers(whole, cited, question)
+    if missing and "สมมติ" not in whole:
         logging.getLogger(__name__).warning("general answer had numbers not in its sources: %s", missing[:5])
         return result("insufficient_evidence", INSUFFICIENT)
-    body = result("answered", message.strip(), [{key: lookup[i][key] for key in general.CITE_KEYS} for i in ids])
+    body = with_headline(result("answered", message.strip(), [{key: lookup[i][key] for key in general.CITE_KEYS} for i in ids]), headline)
     body["basis"] = "general" if response.get("usedGeneralKnowledge") or not ids else "lessons"
     if body["basis"] == "general":
         body["note"] = general.GENERAL_NOTE
