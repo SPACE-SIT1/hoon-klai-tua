@@ -96,6 +96,8 @@ ANSWER_INSTRUCTIONS = (
     "Answer in simple Thai. Put the direct answer in \"headline\": one short sentence with the key number, fact or "
     "conclusion the reader must see first (empty when not answered). Put the supporting details in \"message\": at most "
     "three sentences that add context (change, reason, period, which part) and do not restate the headline or its number. Copy numbers exactly as written, with unit and year. "
+    "When a sentence compares two periods, give each number the period its own column says (e.g. 22.7% in ปี 2568 up from 22.6% in ปี 2567): "
+    "the newer number never gets the older year. "
     "Evidence with source \"analyst\" comes from Trinity's analyst: for a forecast (a future period or a "
     "year marked F) say บทวิเคราะห์คาดว่า... and never present it as fact; for a result the analyst reports "
     "as already happened say บทวิเคราะห์ระบุว่า... Evidence with source \"company\" is reported fact. "

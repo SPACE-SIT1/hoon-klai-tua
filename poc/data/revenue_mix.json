@@ -49,7 +49,7 @@
         {"label": "เครื่องดื่ม", "reportLabel": "ผลิตภัณฑ์เครื่องดื่ม", "reportValue": "21,422,744.11", "pctText": "82.08%", "examples": ["M-150"]},
         {"label": "ของใช้ส่วนตัว", "reportLabel": "ผลิตภัณฑ์ของใช้ส่วนบุคคล", "reportValue": "2,809,354.77", "pctText": "10.76%", "examples": ["Twelve Plus"]},
         {"label": "ผลิตภัณฑ์อื่น ๆ", "reportLabel": "ผลิตภัณฑ์อื่น ๆ", "reportValue": "1,328,838.41", "pctText": "5.09%", "examples": []},
-        {"label": "อื่น ๆ", "reportLabel": "อื่น ๆ", "reportValue": "540,043.82", "pctText": "2.07%", "examples": []}
+        {"label": "รายได้อื่น", "reportLabel": "อื่น ๆ", "reportValue": "540,043.82", "pctText": "2.07%", "examples": []}
       ]
     },
     "mint": {

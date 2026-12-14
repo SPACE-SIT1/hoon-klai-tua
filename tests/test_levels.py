@@ -29,6 +29,10 @@ class PlacementTest(unittest.TestCase):
             self.assertNotEqual(q["options"][q["answer"]], "ไม่แน่ใจ", q["id"])
             self.assertTrue(q["explanation"], q["id"])
 
+    def test_right_answer_is_not_always_in_the_same_place(self):
+        # QA 14 Dec: every answer was the first option, so tapping the top button always scored 5/5
+        self.assertGreater(len({q["answer"] for q in self.data["questions"]}), 1)
+
     def test_numbers_only_in_questions_marked_as_examples(self):
         for q in self.data["questions"]:
             if re.search(r"\d", q["question"] + " ".join(q["options"])):
