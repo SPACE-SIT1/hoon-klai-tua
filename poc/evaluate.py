@@ -1,7 +1,8 @@
 """Ask a fixed question set against a running demo and record what happened.
 
-    GEMINI_API_KEY=... python3 -m poc.evaluate          # run in this process, no server
-    python3 -m poc.evaluate https://hoon-klai-tua.vercel.app
+    GEMINI_API_KEY=... python3 -m poc.evaluate          # 41 CPALL questions, run in this process, no server
+    GEMINI_API_KEY=... python3 -m poc.evaluate --all    # + 13 questions on ADVANC, BJC, OSP, MINT (54)
+    python3 -m poc.evaluate https://hoon-klai-tua.vercel.app [--all]
 
 Prints a Markdown table to paste into docs/RAG_EVAL.md. Each row says what
 was expected, what came back, the cited pages and whether it passed, so the
@@ -86,19 +87,27 @@ MULTI_CASES = (
     ("advanc", "AIS มีรายได้รวมเท่าไร", ("advanc-onereport-2568-p127-",)),
 )
 
-def ask(base, question):
+def cases(all_companies=False):
+    """(company, question, expected status, sources) for every question of this run."""
+    rows = [("cpall", question, expected, sources) for question, expected, sources in CASES]
+    if all_companies:
+        rows += [(company, question, "answered", sources) for company, question, sources in MULTI_CASES]
+    return rows
+
+
+def ask(base, question, company="cpall"):
     if base == "local":
         # Same code path as /api/ask, run in this process: no server window needed.
         from . import qa
         started = time.monotonic()
         try:
-            body = qa.ask({"companyId": "cpall", "question": question})
+            body = qa.ask({"companyId": company, "question": question})
         except ValueError as error:
             body = {"status": "bad_request", "message": str(error)}
         return body, time.monotonic() - started
     request = Request(
         f"{base.rstrip('/')}/api/ask",
-        data=json.dumps({"companyId": "cpall", "question": question}).encode(),
+        data=json.dumps({"companyId": company, "question": question}).encode(),
         headers={"Content-Type": "application/json"},
         method="POST",
     )
@@ -123,26 +132,29 @@ def judge(expected, sources, body):
 
 
 def main(argv=None):
-    argv = argv if argv is not None else sys.argv[1:]
+    argv = list(argv if argv is not None else sys.argv[1:])
+    all_companies = "--all" in argv
+    argv = [a for a in argv if a != "--all"]
     base = argv[0] if argv else "local"
     if base == "local" and not os.environ.get("GEMINI_API_KEY"):
         raise SystemExit("ยังไม่ได้ใส่ GEMINI_API_KEY: พิมพ์ export GEMINI_API_KEY=\"...\" ก่อน")
+    selected = cases(all_companies)
     rows, passed = [], 0
-    for question, expected, sources in CASES:
+    for company, question, expected, sources in selected:
         if rows:
             time.sleep(PAUSE)
-        body, seconds = ask(base, question)
-        print(f"{len(rows) + 1}/{len(CASES)} {body.get('status')}", file=sys.stderr, flush=True)
+        body, seconds = ask(base, question, company)
+        print(f"{len(rows) + 1}/{len(selected)} {company} {body.get('status')}", file=sys.stderr, flush=True)
         ok = judge(expected, sources, body)
         passed += ok
         pages = ", ".join(str(c.get("id")) for c in body.get("citations", [])) or "-"
         message = body.get("message", "").replace("|", "/").replace("\n", " ")
-        rows.append(f"| {question} | {expected} | {body.get('status')} | {pages} | {seconds:.1f} | {'ผ่าน' if ok else 'ไม่ผ่าน'} | {message} |")
-    print(f"ทดสอบกับ {base} เมื่อ {datetime.now(timezone.utc).isoformat(timespec='minutes')} — ผ่าน {passed}/{len(CASES)}\n")
-    print("| คำถาม | คาดหวัง | ได้จริง | ที่มาที่อ้าง | วินาที | ผล | คำตอบ |")
-    print("| --- | --- | --- | --- | --- | --- | --- |")
+        rows.append(f"| {company.upper()} | {question} | {expected} | {body.get('status')} | {pages} | {seconds:.1f} | {'ผ่าน' if ok else 'ไม่ผ่าน'} | {message} |")
+    print(f"ทดสอบกับ {base} เมื่อ {datetime.now(timezone.utc).isoformat(timespec='minutes')} — ผ่าน {passed}/{len(selected)}\n")
+    print("| บริษัท | คำถาม | คาดหวัง | ได้จริง | ที่มาที่อ้าง | วินาที | ผล | คำตอบ |")
+    print("| --- | --- | --- | --- | --- | --- | --- | --- |")
     print("\n".join(rows))
-    return 0 if passed == len(CASES) else 1
+    return 0 if passed == len(selected) else 1
 
 
 if __name__ == "__main__":

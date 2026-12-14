@@ -36,3 +36,41 @@ class LocalModeTest(unittest.TestCase):
             body, seconds = evaluate.ask("local", "ราคาเป้าหมายเท่าไร")
         self.assertEqual(body["status"], "refused")
         self.assertEqual(fake.call_args.args[0], {"companyId": "cpall", "question": "ราคาเป้าหมายเท่าไร"})
+
+
+class AllCompaniesTest(unittest.TestCase):
+    """python3 -m poc.evaluate --all runs the 41 CPALL questions plus the 13 MULTI_CASES (54 in total)."""
+
+    def test_default_run_is_the_41_cpall_questions(self):
+        cases = evaluate.cases(all_companies=False)
+        self.assertEqual(len(cases), len(evaluate.CASES))
+        self.assertEqual({c[0] for c in cases}, {"cpall"})
+
+    def test_all_adds_the_other_companies_asked_on_their_own_page(self):
+        cases = evaluate.cases(all_companies=True)
+        self.assertEqual(len(cases), len(evaluate.CASES) + len(evaluate.MULTI_CASES))
+        self.assertIn(("bjc", "BJC กำไรสุทธิปีที่แล้วเท่าไร", "answered", ("bjc-onereport-2568-p138-",)), cases)
+
+    def test_question_is_sent_with_its_company(self):
+        from unittest.mock import patch
+        with patch("poc.qa.ask", return_value={"status": "answered", "message": "m", "citations": []}) as fake:
+            evaluate.ask("local", "Big C มีกี่สาขา", company="bjc")
+        self.assertEqual(fake.call_args.args[0], {"companyId": "bjc", "question": "Big C มีกี่สาขา"})
+
+    def test_main_runs_every_selected_case_and_reports_the_score(self):
+        import io
+        from contextlib import redirect_stdout, redirect_stderr
+        from unittest.mock import patch
+        sent = []
+
+        def fake_ask(base, question, company="cpall"):
+            sent.append(company)
+            return {"status": "refused", "message": "", "citations": []}, 0.1
+
+        out = io.StringIO()
+        with patch.object(evaluate, "ask", fake_ask), patch.object(evaluate, "PAUSE", 0), \
+                patch.dict("os.environ", {"GEMINI_API_KEY": "test"}), redirect_stdout(out), redirect_stderr(io.StringIO()):
+            evaluate.main(["--all"])
+        self.assertEqual(len(sent), len(evaluate.CASES) + len(evaluate.MULTI_CASES))
+        self.assertIn("osp", sent)
+        self.assertIn(f"/{len(sent)}", out.getvalue())
