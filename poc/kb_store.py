@@ -16,6 +16,7 @@ import hashlib
 import json
 import logging
 import os
+import re
 import sys
 import time
 from urllib.error import HTTPError
@@ -42,8 +43,16 @@ class StoreError(Exception):
     pass
 
 
+def _settings():
+    """(base URL, key). The dashboard's Data API page shows the URL with /rest/v1 on the end; accept both."""
+    url, key = events._config()
+    if url:
+        url = re.sub(r"/rest/v1/?$", "", url.rstrip("/"))
+    return url, key
+
+
 def configured():
-    return events._config()[0] is not None
+    return _settings()[0] is not None
 
 
 def enabled():
@@ -53,7 +62,7 @@ def enabled():
 
 def _http(method, path, body=None, headers=None, timeout=READ_TIMEOUT):
     """One call to Supabase's REST API; returns the decoded JSON (or None for an empty answer)."""
-    url, key = events._config()
+    url, key = _settings()
     if not url:
         raise StoreError("ยังไม่ได้ตั้ง SUPABASE_URL และ SUPABASE_SERVICE_KEY")
     sent = {"apikey": key, "Content-Type": "application/json", **(headers or {})}

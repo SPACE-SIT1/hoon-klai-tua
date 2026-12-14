@@ -242,6 +242,10 @@ class StoreTest(unittest.TestCase):
         self.assertEqual(len(self.db.calls), calls)  # no new attempt within RETRY_AFTER
         self.assertEqual(kb_store.public_status()["database"], "unreachable")
 
+    def test_url_copied_with_rest_v1_still_works(self):
+        with mock.patch.dict(os.environ, {"SUPABASE_URL": "https://example.supabase.co/rest/v1/"}):
+            self.assertEqual(kb_store._settings()[0], "https://example.supabase.co")
+
     def test_api_kb_route(self):
         from tests.test_poc import call
         kb_store.sync_company("co", rows("doc-a"), out=self.quiet)

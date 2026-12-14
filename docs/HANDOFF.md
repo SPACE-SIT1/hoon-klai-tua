@@ -22,7 +22,7 @@
 | บันทึกการใช้งาน | Supabase ตาราง `events` ไม่เก็บข้อความคำถามหรือ IP หน้า `#/stats` | `poc/events.py`, `docs/supabase.sql` |
 | ตัวอย่างกดได้ | หน้า `#/demo/*` ข้อมูลสมมติ ติดป้าย "ตัวอย่าง" ชัด | `poc/web/demo.js` |
 
-ทดสอบ: `python3 -B -m unittest discover -s tests -t .` (311 ข้อ ณ 14 ธ.ค.) และ GitHub Actions `tests.yml` รันทุก PR วัดคำตอบ AI 54 ข้อ: `python3 -m poc.evaluate --all` วิธีทั้งหมดอยู่ใน [TESTING.md](TESTING.md) ผลอยู่ใน [RAG_EVAL.md](RAG_EVAL.md)
+ทดสอบ: `python3 -B -m unittest discover -s tests -t .` (312 ข้อ ณ 14 ธ.ค.) และ GitHub Actions `tests.yml` รันทุก PR วัดคำตอบ AI 54 ข้อ: `python3 -m poc.evaluate --all` วิธีทั้งหมดอยู่ใน [TESTING.md](TESTING.md) ผลอยู่ใน [RAG_EVAL.md](RAG_EVAL.md)
 
 ## กติกาที่ใช้อยู่
 
