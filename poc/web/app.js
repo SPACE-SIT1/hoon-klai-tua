@@ -331,7 +331,7 @@ function pageLinks(item, cites) {
 }
 function plainList(field, plainLines, cites, from, to) {
   const list = ((field && field.items) || []).map((item, i) => [item, (plainLines && plainLines[i]) || item.text]).slice(from, to);
-  return el("ul", { class: "points" }, list.map(([item, text]) => el("li", {}, text, " ", pageLinks(item, cites))));
+  return el("ul", { class: "points" }, list.map(([item, text]) => el("li", {}, withTerms(text), " ", pageLinks(item, cites))));
 }
 function originals(fields, cites) {
   const basics = typeof explainLevel !== "undefined" && explainLevel() === "basics";
@@ -342,10 +342,42 @@ function originals(fields, cites) {
       el("ul", { class: "points" }, ((field && field.items) || []).map(item => el("li", {}, item.text, " ", pageLinks(item, cites))))]));
 }
 function summaryLine(text) {
-  return text ? el("p", { class: "sum" }, text) : null;
+  return text ? el("p", { class: "sum" }, withTerms(text)) : null;
+}
+
+// ---------- ⓘ ข้างคำศัพท์ (SiT feedback 14 Dec: ป้ายบอกให้แตะ ⓘ แต่ไม่มีให้แตะ) ----------
+// poc/data/glossary.json comes with /api/card. Each term gets one ⓘ per page, at its first place on screen.
+let GLOSSARY = [], TERMS_SHOWN = new Set();
+// one ⓘ per term per section: each section can be read on its own (anchors jump straight to it)
+function newTermScope() { TERMS_SHOWN = new Set(); return undefined; }
+function glossaryReset(terms) { GLOSSARY = Array.isArray(terms) ? terms : []; TERMS_SHOWN = new Set(); }
+function glossTip(g, label) {
+  const tip = el("details", { class: "tip", ontoggle: () => {
+    if (tip.open) document.querySelectorAll("details.tip[open]").forEach(o => { if (o !== tip) o.open = false; });
+  } }, el("summary", { "aria-label": `${label || g.term} หมายถึงอะไร` }, svgIcon("info")),
+    el("div", { class: "tip-body" }, el("p", {}, el("b", {}, g.term), " ", g.short),
+      g.href ? el("a", { href: g.href }, g.href.startsWith("#/learn") ? "อ่านบทเรียนสั้นเรื่องนี้" : "อ่านเพิ่ม") : null));
+  return tip;
+}
+function withTerms(text) {
+  if (!GLOSSARY.length || typeof text !== "string") return text;
+  let best = null;
+  for (const g of GLOSSARY) {
+    if (TERMS_SHOWN.has(g.term)) continue;
+    for (const m of g.match) {
+      const i = text.indexOf(m);
+      if (i >= 0 && (!best || i < best.i || (i === best.i && m.length > best.m.length))) best = { i, m, g };
+    }
+  }
+  if (!best) return [text];
+  TERMS_SHOWN.add(best.g.term);
+  const end = best.i + best.m.length;
+  return [text.slice(0, end), glossTip(best.g, best.m), ...withTerms(text.slice(end))];
 }
 
 function termTip(label, terms) {
+  const known = GLOSSARY.find(g => !TERMS_SHOWN.has(g.term) && g.match.some(m => label.includes(m)));
+  if (known) { TERMS_SHOWN.add(known.term); return glossTip(known, label); }
   const term = termFor(label, terms);
   if (!term) return null;
   const lesson = lessonFor(term.text);
@@ -375,6 +407,7 @@ async function cardPage(companyId, sectionId) {
     return;
   }
   const c = result.body, cites = c.citations || {}, plain = c.plain || {}, sum = plain.summary || {};
+  glossaryReset(c.glossary && c.glossary.terms);
   track("card_open", { company: companyId });
   markSeen("quick");
   rememberCompany(companyId);
@@ -392,7 +425,7 @@ async function cardPage(companyId, sectionId) {
   const split = c.profit_split;
 
   const sections = [
-    ["biz", "ธุรกิจ", el("section", { class: "blk", id: "sec-biz" },
+    ["biz", "ธุรกิจ", el("section", { class: "blk", id: "sec-biz", "data-terms": newTermScope() },
       el("h2", {}, "ทำธุรกิจอะไร และหาเงินจากไหน"), summaryLine(sum.biz),
       split ? el("figure", { class: "seg-wrap" },
         el("div", { class: "seg", role: "img", "aria-label": split.parts.map(p => `${p.label} ${p.pct}%`).join(", ") },
@@ -402,7 +435,7 @@ async function cardPage(companyId, sectionId) {
           el("a", { class: "src", href: split.url, target: "_blank", rel: "noopener" }, svgIcon("doc"), `หน้า ${split.page}`))) : null,
       plainList(c.business_model, plain.business_model, cites, 0, 2),
       more("อ่านเพิ่ม", plainList(c.business_model, plain.business_model, cites, 2), originals([[null, c.business_model]], cites)))],
-    ["num", "ผลประกอบการ", el("section", { class: "blk", id: "sec-num" },
+    ["num", "ผลประกอบการ", el("section", { class: "blk", id: "sec-num", "data-terms": newTermScope() },
       el("h2", {}, "ปีที่แล้วทำเงินได้เท่าไร"), summaryLine(sum.num),
       lead ? el("div", { class: "big" }, el("div", { class: "lbl" }, lead.label, termTip(lead.label, c.financial_terms)),
         el("div", { class: "num" }, lead.value, el("small", {}, lead.unit)),
@@ -420,7 +453,7 @@ async function cardPage(companyId, sectionId) {
         el("p", { class: "src-label" }, `บทวิเคราะห์วันที่ ${c.research_date || "-"} · เป็นการคาดการณ์ อาจเปลี่ยนได้`),
         pointList(c.forecast_results, cites), el("h3", {}, "สมมติฐานที่ใช้"), pointList(c.assumptions, cites),
         el("p", { class: "note" }, el("a", { href: "#/learn/actual-vs-forecast" }, "ผลจริงกับประมาณการต่างกันอย่างไร"))))],
-    ["risk", "โอกาสและความเสี่ยง", el("section", { class: "blk", id: "sec-risk" },
+    ["risk", "โอกาสและความเสี่ยง", el("section", { class: "blk", id: "sec-risk", "data-terms": newTermScope() },
       el("h2", {}, "โอกาสและความเสี่ยงที่ควรรู้"), summaryLine(sum.risk),
       el("div", { class: "or" },
         el("div", { class: "op" }, el("h3", {}, el("i"), "สิ่งที่ช่วยให้โต"), plainList(c.revenue_drivers, plain.revenue_drivers, cites, 0, 2)),
@@ -431,7 +464,7 @@ async function cardPage(companyId, sectionId) {
         el("h3", {}, "ความเสี่ยง"), plainList(c.key_risks, plain.key_risks, cites, 2),
         originals([["สิ่งที่ช่วยให้โต", c.revenue_drivers], ["ความเสี่ยง", c.key_risks]], cites),
         el("p", { class: "note" }, el("a", { href: "#/learn/read-risks" }, "บทเรียนสั้น: อ่านความเสี่ยงในรายงานอย่างไร"))))],
-    ["view", "มุมมอง Trinity", el("section", { class: "blk", id: "sec-view" },
+    ["view", "มุมมอง Trinity", el("section", { class: "blk", id: "sec-view", "data-terms": newTermScope() },
       el("h2", {}, "นักวิเคราะห์ Trinity มองอย่างไร"),
       analystViewBox(c.analyst_view, c.ticker) || el("p", { class: "note" }, "ยังไม่มีมุมมองนักวิเคราะห์ของหุ้นนี้"),
       companyId === "cpall" ? more("ข่าวแจ้งตลาดฯ ล่าสุด และบทวิเคราะห์ที่เปลี่ยนไป", newsBox(),
