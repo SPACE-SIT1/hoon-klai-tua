@@ -10,7 +10,7 @@
 | B4 เช็กลิสต์ตัวเลข | **ตัดออก** (SiT ตัดสินใจ 14 ธ.ค.) |
 | B5 `poc.add_doc` | **Implemented** PR #43 วิธีใช้: [docs/ADD_DOC.md](../../ADD_DOC.md) |
 | B6 LINE Rich Menu | **Implemented** SiT สร้างเมนูแล้ว 14 ธ.ค. |
-| B7 ย้ายไป Supabase pgvector | ยังไม่ทำ |
+| B7 ย้ายไป Supabase pgvector | **Implemented** 14 ธ.ค. (แบบเต็ม: ตาราง เวอร์ชัน sync/rollback, `add_doc` ส่งเข้า DB, ไฟล์ JSON สำรอง) รอเปิดบน Supabase จริง + eval บน Preview ดู [KB_DATABASE.md](../../KB_DATABASE.md) |
 
 ส่วนด้านล่างคือร่างเดิม 13 ธ.ค. เก็บไว้ดูเหตุผล ถ้าขัดกับ [HANDOFF.md](../../HANDOFF.md) ให้ถือ HANDOFF
 

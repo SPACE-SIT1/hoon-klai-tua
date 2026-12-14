@@ -18,10 +18,11 @@
 | ข่าวแจ้งตลาดฯ | ดึงจากเว็บ CP ALL อัตโนมัติ ทุก 6 ชั่วโมง | `poc/news.py` |
 | ช่องทางอื่น | LINE OA (webhook + Rich Menu 6 ปุ่ม SiT สร้างแล้ว 14 ธ.ค.), MCP endpoint `/api/mcp` | `poc/line.py`, `poc/mcp_server.py` |
 | ใช้ผ่าน Gateway | Ask AI ใช้ Vercel AI Gateway (embedding + คำตอบ) มี fallback และจำกัดอัตราต่อเครือข่ายและต่อ session | `poc/gemini.py`, `poc/ratelimit.py` |
+| คลังความรู้ใน Supabase (B7) | ตาราง เอกสาร/เวอร์ชัน/ชิ้นข้อความ + pgvector, `poc.kb_store sync/check/history/rollback`, `poc.add_doc` ส่งเข้าฐานข้อมูลเอง, เว็บอ่านจากฐานข้อมูลเมื่อ `HOON_KB_SOURCE=db` และกลับไปใช้ไฟล์ JSON เองถ้าฐานข้อมูลไม่พร้อม **ยังไม่เปิดบน Supabase จริง** (branch `claude/b7-supabase-kb`) | `poc/kb_store.py`, `docs/supabase_kb.sql`, [KB_DATABASE.md](KB_DATABASE.md) |
 | บันทึกการใช้งาน | Supabase ตาราง `events` ไม่เก็บข้อความคำถามหรือ IP หน้า `#/stats` | `poc/events.py`, `docs/supabase.sql` |
 | ตัวอย่างกดได้ | หน้า `#/demo/*` ข้อมูลสมมติ ติดป้าย "ตัวอย่าง" ชัด | `poc/web/demo.js` |
 
-ทดสอบ: `python3 -B -m unittest discover -s tests -t .` (291 ข้อ ณ 14 ธ.ค.) และ GitHub Actions `tests.yml` รันทุก PR วัดคำตอบ AI 54 ข้อ: `python3 -m poc.evaluate --all` วิธีทั้งหมดอยู่ใน [TESTING.md](TESTING.md) ผลอยู่ใน [RAG_EVAL.md](RAG_EVAL.md)
+ทดสอบ: `python3 -B -m unittest discover -s tests -t .` (312 ข้อ ณ 14 ธ.ค.) และ GitHub Actions `tests.yml` รันทุก PR วัดคำตอบ AI 54 ข้อ: `python3 -m poc.evaluate --all` วิธีทั้งหมดอยู่ใน [TESTING.md](TESTING.md) ผลอยู่ใน [RAG_EVAL.md](RAG_EVAL.md)
 
 ## กติกาที่ใช้อยู่
 
@@ -64,5 +65,6 @@
 | [UAT03_EVIDENCE_LEDGER.md](UAT03_EVIDENCE_LEDGER.md) | รายการหลักฐานต่อข้อมูลในการ์ด |
 | [ADD_DOC.md](ADD_DOC.md) | วิธีเพิ่มเอกสาร PDF ด้วย `poc.add_doc` |
 | [supabase.sql](supabase.sql) | ตาราง events และโควตาใน Supabase |
+| [KB_DATABASE.md](KB_DATABASE.md), [supabase_kb.sql](supabase_kb.sql) | คลังความรู้ใน Supabase pgvector: วิธีเปิดใช้ ย้อนเวอร์ชัน |
 | [superpowers/plans/2026-12-13-backend-frontend-plan.md](superpowers/plans/2026-12-13-backend-frontend-plan.md) | แผนงาน B1–B7 พร้อมสถานะล่าสุด (แผนอื่นที่ทำเสร็จแล้วอยู่ใน [archive/plans/](archive/plans/)) |
 | [archive/](archive/) | ประวัติ ไม่ใช่ระบบปัจจุบัน |

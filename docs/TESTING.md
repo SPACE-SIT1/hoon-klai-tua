@@ -4,7 +4,7 @@
 
 | ระดับ | ตรวจอะไร | ต้องใช้ API Key ไหม | คำสั่ง | ผลล่าสุด |
 | --- | --- | --- | --- | --- |
-| 1. Unit tests | โค้ดทุกส่วนทำงานตามที่ตั้งใจ รวมถึงกฎความปลอดภัย (ปฏิเสธคำแนะนำส่วนตัว ห้ามตัวเลขที่ไม่มีในเอกสาร) | ไม่ต้อง ไม่ต่ออินเทอร์เน็ต | `python3 -B -m unittest discover -s tests -t .` | 291 ข้อผ่านทั้งหมด (14 ธ.ค. 2569) และ GitHub Actions รันให้ทุก push/PR |
+| 1. Unit tests | โค้ดทุกส่วนทำงานตามที่ตั้งใจ รวมถึงกฎความปลอดภัย (ปฏิเสธคำแนะนำส่วนตัว ห้ามตัวเลขที่ไม่มีในเอกสาร) | ไม่ต้อง ไม่ต่ออินเทอร์เน็ต | `python3 -B -m unittest discover -s tests -t .` | 312 ข้อผ่านทั้งหมด (14 ธ.ค. 2569) และ GitHub Actions รันให้ทุก push/PR |
 | 2. Retrieval eval (ค้นเจอหน้าที่ถูกไหม) | คำถามในชุดวัดผลทุกข้อที่ควรตอบได้ ระบบค้นเจอหน้าเอกสารที่ถูกต้อง | ไม่ต้อง (ค้นด้วยคำอย่างเดียว) | `python3 -B -m unittest tests.test_rag_quality -v` | CPALL 23/23 ข้อเจอหน้าที่ถูก, บริษัทอื่น 13/13 ข้อเจอใน 3 อันดับแรก |
 | 3. End-to-end eval (คำตอบ AI จริง) | ถามจริงผ่านโค้ดเดียวกับ `/api/ask` แล้วตรวจสถานะคำตอบ + เอกสารที่อ้าง | ต้องมี `GEMINI_API_KEY` หรือยิงเว็บที่ขึ้นแล้ว | `python3 -m poc.evaluate --all` | 53/54 บนเว็บจริง 14 ธ.ค. 2569 ดู [RAG_EVAL.md](RAG_EVAL.md) |
 
@@ -31,6 +31,7 @@ python3 -B -m unittest tests.test_qa_safety -v      # รันไฟล์เ�
 | ช่องทางอื่น | `test_line.py`, `test_mcp.py`, `test_news.py` | ตรวจลายเซ็น LINE webhook, MCP endpoint, ดึงข่าวแจ้งตลาดฯ |
 | การเรียนรู้ | `test_learning.py`, `test_exercise.py`, `test_general.py` | บทเรียน แบบทดสอบ ฝึกคิด และคำถามความรู้ทั่วไป |
 | AI client | `test_gemini.py`, `test_retry.py` | เรียก Gemini/Gateway, ลองใหม่เมื่อช้า, โมเดลสำรอง |
+| คลังความรู้ใน Supabase | `test_kb_store.py` | sync/เวอร์ชัน/ย้อนกลับ, ค้นจากฐานข้อมูลได้หลักฐานเท่าไฟล์ JSON, ฐานข้อมูลล่มแล้วกลับไปใช้ไฟล์ (Supabase จำลอง; ผลกับ Postgres + pgvector จริงอยู่ใน [KB_DATABASE.md](KB_DATABASE.md)) |
 | ชุดวัดผล | `test_evaluate.py` | เกณฑ์ตัดสินของ `poc.evaluate` และสัดส่วนประเภทคำถาม |
 
 ## 2. Retrieval eval (ไม่ต้องใช้คีย์)
