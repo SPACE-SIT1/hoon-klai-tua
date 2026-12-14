@@ -43,11 +43,17 @@ function optionLabel(key, value) {
 
 // ---------- Welcome (ผู้ใช้ครั้งแรก, #/onboarding เมื่อกลับมาแก้): 2 คำถาม ทีละหน้าจอ ข้ามได้ ----------
 // เลือกแล้วไปข้อถัดไปทันที ไม่มีปุ่มยืนยัน คำตอบแค่ปรับลำดับและระดับการนำเสนอ ข้อมูลทุกอย่างยังเปิดดูได้เหมือนเดิม
+// three personas (poc/data/placement.json has the same wording, used by the 5-question check)
 const STAGES = {
-  new: { label: "ยังไม่ค่อยรู้เรื่องหุ้น", note: "ยังไม่เคยลงทุน หรือยังไม่คุ้นคำอย่างกำไรสุทธิและ P/E", experience: "none", level: "beginner" },
-  some: { label: "พอรู้พื้นฐาน", note: "เข้าใจกำไร งบการเงิน และ P/E คร่าว ๆ", experience: "fund", level: "basics" },
-  follow: { label: "อ่านงบและบทวิเคราะห์เองได้", note: "เคยลงทุนหุ้นเอง เทียบผลจริงกับประมาณการได้", experience: "stock", level: "basics" },
+  new: { label: "เริ่มจากศูนย์", note: "ยังไม่เคยซื้อหุ้น ยังไม่แน่ใจว่ารายได้กับกำไรต่างกันอย่างไร", experience: "none", level: "beginner" },
+  some: { label: "พอรู้พื้นฐาน", note: "รู้จักรายได้ กำไร ปันผล แต่ยังไม่เคยอ่านงบการเงินเอง", experience: "fund", level: "basics" },
+  follow: { label: "อ่านงบเองได้", note: "รู้จัก EPS, P/E, อัตรากำไร เคยซื้อหุ้นและอ่านบทวิเคราะห์", experience: "stock", level: "basics" },
 };
+let placementCache = null;
+function placementData() {
+  if (!placementCache) placementCache = getJSON("/api/placement").then(r => (r.ok && r.body && Array.isArray(r.body.questions) ? r.body : null));
+  return placementCache;
+}
 const GOAL_CHOICES = [
   ["understand", "เข้าใจบริษัทจากแบรนด์ที่ใช้ทุกวัน"], ["start", "วางแผนเริ่มลงทุนด้วยเงินน้อย"],
   ["research", "ฝึกอ่านบทวิเคราะห์แบบนักวิเคราะห์"], ["follow", "ติดตามหุ้นที่สนใจ"],
@@ -91,6 +97,9 @@ function welcomeScreen(onDone, editing) {
           return el("button", { type: "button", class: "wl-opt" + (on ? " on" : ""), "aria-pressed": on ? "true" : "false", onclick: () => pick(value) },
             el("span", { class: "wl-t" }, el("strong", {}, label), note ? el("span", {}, note) : null), svgIcon("arrow"));
         })),
+      first ? el("button", { type: "button", class: "wl-check", onclick: () => levelCheck(view, stage => {
+        const st = STAGES[stage]; draft.experience = st.experience; draft.level = st.level; step = 1; render();
+      }, () => render()) }, "ไม่แน่ใจ? ตอบ 5 ข้อสั้น ๆ แล้วเราเลือกให้") : null,
       el("div", { class: "wl-foot" },
         step > 0 ? el("button", { type: "button", class: "link", onclick: () => { step = 0; render(); } }, "ย้อนกลับ") : null,
         el("button", { type: "button", class: "link", onclick: skip }, editing ? "ยกเลิก" : "ข้ามไปเลือกแบรนด์"),
@@ -101,6 +110,46 @@ function welcomeScreen(onDone, editing) {
   };
   render();
 }
+// ---------- แบบทดสอบวัดระดับ 5 ข้อ: ทีละข้อ ไม่มีถูกผิดให้กังวล ผลแค่เลือกระดับ ไม่ส่งคะแนนขึ้นเซิร์ฟเวอร์ ----------
+async function levelCheck(view, onPick, onBack) {
+  const data = await placementData();
+  if (!data) { onBack(); return; }
+  const picks = [];
+  const show = n => {
+    if (n === data.questions.length) { result(); return; }
+    const q = data.questions[n];
+    view.replaceChildren(
+      el("p", { class: "wl-step" }, `ข้อ ${n + 1} จาก ${data.questions.length}`),
+      el("h1", { tabindex: "-1" }, q.question),
+      el("div", { class: "wl-options", role: "group", "aria-label": "ตัวเลือก" },
+        q.options.map((o, i) => el("button", { type: "button", class: "wl-opt", onclick: () => { picks[n] = i; show(n + 1); } },
+          el("span", { class: "wl-t" }, el("strong", {}, o)), svgIcon("arrow")))),
+      el("div", { class: "wl-foot" }, el("button", { type: "button", class: "link", onclick: () => (n ? show(n - 1) : onBack()) }, "ย้อนกลับ"),
+        el("span", { class: "note" }, "ตอบตามที่คิด เลือก \"ไม่แน่ใจ\" ได้ ผลใช้แค่เลือกระดับเนื้อหา")));
+    const h = view.querySelector("h1"); if (h) h.focus({ preventScroll: true });
+  };
+  const result = () => {
+    const score = data.questions.reduce((n, q, i) => n + (picks[i] === q.answer ? 1 : 0), 0);
+    const stage = (data.bands.find(b => score <= b.max) || data.bands[data.bands.length - 1]).stage;
+    const persona = data.personas[stage];
+    view.replaceChildren(
+      el("p", { class: "wl-step" }, `ตอบตรง ${score} จาก ${data.questions.length} ข้อ`),
+      el("h1", { tabindex: "-1" }, `ระดับที่เหมาะกับคุณ: ${persona.label}`),
+      el("p", { class: "wl-lead" }, persona.who),
+      el("p", { class: "wl-gets" }, el("b", {}, "สิ่งที่คุณจะเห็น: "), persona.gets),
+      el("details", { class: "more" }, el("summary", {}, "ดูคำอธิบายแต่ละข้อ"),
+        el("ol", { class: "wl-key" }, data.questions.map((q, i) => el("li", {},
+          el("b", {}, picks[i] === q.answer ? "ตรง · " : `คำตอบคือ "${q.options[q.answer]}" · `), q.explanation)))),
+      el("div", { class: "wl-options" },
+        el("button", { type: "button", class: "wl-opt on", onclick: () => onPick(stage) },
+          el("span", { class: "wl-t" }, el("strong", {}, `ใช้ระดับ "${persona.label}" แล้วไปต่อ`)), svgIcon("arrow"))),
+      el("div", { class: "wl-foot" }, el("button", { type: "button", class: "link", onclick: onBack }, "เลือกระดับเอง"),
+        el("span", { class: "note" }, "เปลี่ยนระดับได้ทุกเมื่อที่หน้าบริษัทหรือพื้นที่ของฉัน")));
+    const h = view.querySelector("h1"); if (h) h.focus({ preventScroll: true });
+  };
+  show(0);
+}
+
 function onboardingPage() {
   welcomeScreen(() => { location.hash = "#/"; }, true);
 }
@@ -131,22 +180,20 @@ function profileSummary(p) {
 // ---------- ปุ่มสลับระดับคำอธิบาย ----------
 // เปลี่ยนคำอธิบายในหน้าเดิมทันที ไม่โหลดหน้าใหม่ ตำแหน่งที่อ่านอยู่ไม่เลื่อน และไม่นับสถิติเปิดหน้าซ้ำ
 function levelSwitch() {
-  const box = el("div", { class: "mode level", role: "group", "aria-label": "ระดับคำอธิบาย" });
-  const paint = () => {
-    const current = explainLevel();
-    box.replaceChildren(el("span", { class: "note" }, "อธิบายแบบ:"),
-      ...Object.entries(LEVELS).map(([value, label]) => el("button", {
-        type: "button", "data-level": value, class: value === current ? "mode-on" : null, "aria-pressed": value === current ? "true" : "false",
-        onclick: () => {
-          if (value === explainLevel()) return;
-          setLevel(value); paint();
-          document.querySelectorAll("[data-guide]").forEach(node => node.replaceChildren(...guideContent(node.dataset.guide, node.dataset.term)));
-          // on a company page the level only decides whether the report's own wording is shown open
-          document.querySelectorAll("details[data-orig]").forEach(d => { d.open = value === "basics"; });
-          const again = box.querySelector(`[data-level="${value}"]`); if (again) again.focus({ preventScroll: true });
-        } }, label)));
-  };
-  paint();
+  const box = el("div", { class: "mode level", role: "group", "aria-label": "ระดับของคุณ" });
+  const current = profileStage();
+  box.append(el("span", { class: "note" }, "ระดับของคุณ:"),
+    ...Object.entries(STAGES).map(([value, st]) => el("button", {
+      type: "button", "data-level": value, class: value === current ? "mode-on" : null, "aria-pressed": value === current ? "true" : "false",
+      title: st.note,
+      onclick: () => {
+        if (value === profileStage()) return;
+        const p = readProfile(); p.experience = st.experience; p.level = st.level; p.done = true; saveProfile(p);
+        // the level changes order, what starts open and which practice comes first: draw the page again, keep the place
+        const y = window.scrollY;
+        Promise.resolve(route()).then(() => setTimeout(() => window.scrollTo(0, y), 60));
+        toast(`เปลี่ยนเป็นระดับ "${st.label}" แล้ว`);
+      } }, st.label)));
   return box;
 }
 

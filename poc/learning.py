@@ -27,7 +27,7 @@ def flashcards():
 
 
 def quiz_public():
-    return [{k: q[k] for k in ("id", "lesson", "question", "options")} for q in _load("quiz.json")]
+    return [{k: q[k] for k in ("id", "lesson", "question", "options", "level") if k in q} for q in _load("quiz.json")]
 
 
 def grade(answers):
@@ -61,3 +61,10 @@ def knowledge_records(company_id):
             "url": item["url"], "text": f"{item['title']}: {item['description']}",
         })
     return records
+
+
+def placement():
+    """Five-question level check for the Welcome screen and the three personas it maps to.
+    Answers are sent too: the browser scores it and nothing is stored (it only orders content)."""
+    data = _load("placement.json")
+    return {key: data[key] for key in ("status", "personas", "bands", "questions")}

@@ -19,7 +19,7 @@ def _doc_urls():
 
 
 def list_public():
-    return [{k: ex[k] for k in ("id", "companyId", "title", "question")} for ex in _load("exercises.json")]
+    return [{k: ex[k] for k in ("id", "companyId", "title", "question", "level") if k in ex} for ex in _load("exercises.json")]
 
 
 def get(exercise_id):

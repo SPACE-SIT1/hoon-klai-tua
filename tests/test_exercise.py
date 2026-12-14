@@ -15,7 +15,7 @@ class ExerciseTest(unittest.TestCase):
     def test_list_public_has_first_exercise(self):
         public = exercise.list_public()
         self.assertIn("cpall-1q26-profit", [e["id"] for e in public])
-        self.assertEqual(set(public[0]), {"id", "companyId", "title", "question"})
+        self.assertEqual(set(public[0]), {"id", "companyId", "title", "question", "level"})
 
     def test_unknown_id_is_none(self):
         self.assertIsNone(exercise.get("nope"))

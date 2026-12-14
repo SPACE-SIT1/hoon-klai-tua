@@ -782,9 +782,19 @@ function progressBar(done, total, label) {
     el("span", { class: "progress-text" }, `${label} ${done}/${total}`),
     el("span", { class: "progress-track" }, el("span", { class: "progress-fill", style: `width:${pct}%` })));
 }
+// content made for the reader's level comes first; the rest follows, nearest level first (SiT feedback 14 Dec)
+const LEVEL_ORDER = ["new", "some", "follow"];
+const LEVEL_NAME = { new: "เริ่มจากศูนย์", some: "พอรู้พื้นฐาน", follow: "อ่านงบเองได้" };
+function byLevel(list, stage) {
+  const at = LEVEL_ORDER.indexOf(stage);
+  const gap = x => (x.level ? Math.abs(LEVEL_ORDER.indexOf(x.level) - at) : 9);
+  return list.map((x, i) => [x, i]).sort((a, b) => gap(a[0]) - gap(b[0]) || a[1] - b[1]).map(([x]) => x);
+}
+
 async function practiceList() {
   page("กำลังโหลดโจทย์…", null);
-  const list = (await getJSON("/api/exercises")).body || [];
+  const stage = typeof profileStage !== "undefined" ? profileStage() : "new";
+  const list = byLevel((await getJSON("/api/exercises")).body || [], stage);
   markSeen("deep");
   const done = id => (loadPractice(id).stage === "done");
   page("ฝึกคิดจากตัวเลขจริง", "เลือกโจทย์ ตอบด้วยความคิดของคุณเอง แล้วเทียบกับเหตุผลของนักวิเคราะห์ Trinity ไม่มีถูกผิด ไม่ต้องสมัคร คำตอบอยู่ในเบราว์เซอร์นี้เท่านั้น",
@@ -792,6 +802,8 @@ async function practiceList() {
     el("div", { class: "ex-grid" }, list.map(ex => el("a", { class: "ex" + (done(ex.id) ? " is-done" : ""), href: `#/practice/${ex.id}` },
       el("span", { class: "ex-top" }, logoPlate("cpall", "7-Eleven", "av"), el("span", {}, "CPALL"),
         el("span", { class: "ex-state" }, done(ex.id) ? "ทำแล้ว ✓" : "ราว 3 นาที")),
+      ex.level ? el("span", { class: "ex-level" + (ex.level === stage ? " fit" : "") },
+        ex.level === stage ? `เหมาะกับระดับคุณ · ${LEVEL_NAME[ex.level]}` : `ระดับ ${LEVEL_NAME[ex.level]}`) : null,
       el("strong", {}, ex.title), el("span", { class: "ex-q" }, ex.question),
       el("span", { class: "ex-go" }, done(ex.id) ? "ดูคำตอบของฉัน" : "เริ่มคิด", svgIcon("arrow"))))),
     el("div", { class: "ctx" }, svgIcon("chat"), el("span", {}, "ตอนนี้มีโจทย์เฉพาะ CPALL บริษัทอื่นลองถาม AI จากรายงานได้"),
@@ -1425,7 +1437,7 @@ async function lessonPage(id) {
 }
 
 async function quizPage() {
-  const quiz = (await getJSON("/api/quiz")).body || [];
+  const quiz = byLevel((await getJSON("/api/quiz")).body || [], typeof profileStage !== "undefined" ? profileStage() : "new");
   const result = el("div", { "aria-live": "polite" });
   const form = el("form", { onsubmit: submit },
     quiz.map((q, n) => el("fieldset", {},
@@ -1448,8 +1460,9 @@ async function quizPage() {
     const g = graded.body;
     result.replaceChildren(el("div", { class: "panel" },
       el("p", { class: "score" }, `ได้ ${g.score} จาก ${g.total} ข้อ`),
-      el("ul", { class: "items" }, g.results.map((r, n) => el("li", {},
-        el("span", { class: r.correct ? "ok" : "no" }, r.correct ? "ถูก" : `ข้อที่ถูกคือ “${quiz[n].options[r.answer]}”`),
+      // results come in file order; the questions were shown in level order
+      el("ul", { class: "items" }, quiz.map(q => g.results.find(r => r.id === q.id)).filter(Boolean).map(r => el("li", {},
+        el("span", { class: r.correct ? "ok" : "no" }, r.correct ? "ถูก" : `ข้อที่ถูกคือ “${quiz.find(q => q.id === r.id).options[r.answer]}”`),
         " — ", r.explanation)))),
       el("div", { class: "actions" },
         el("button", { type: "button", class: "secondary", onclick: () => { form.reset(); result.replaceChildren(); window.scrollTo(0, 0); } }, "ทำใหม่"),
@@ -1740,7 +1753,7 @@ function route() {
     onboarding: () => (typeof onboardingPage === "undefined" ? home() : onboardingPage()),
     demo: () => (typeof DEMO_PAGES !== "undefined" && DEMO_PAGES[parts[1]] ? DEMO_PAGES[parts[1]]() : visionPage()),
   };
-  (pages[parts[0]] || home)();
+  return (pages[parts[0]] || home)();
 }
 
 session();

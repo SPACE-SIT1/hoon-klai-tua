@@ -16,6 +16,7 @@
 | เพิ่มเอกสาร | คำสั่งเดียว `python3 -m poc.add_doc` ดึง PDF → สร้างชิ้น → embed → รายงานคุณภาพ (#43) ตัวอย่างแรก: OSP Opportunity Day 3Q26 (66 ชิ้น) | `poc/add_doc.py`, [ADD_DOC.md](ADD_DOC.md) |
 | สัดส่วนรายได้บริษัทแม่ | รายได้แยกตามกลุ่มธุรกิจ ครบ 5 บริษัท จากหัวข้อ 1.2.1 ของ One Report 2568 พร้อมเลขหน้า ส่งออกทาง `/api/card` ช่อง `revenue_mix` แสดงเป็นกล่อง "มีธุรกิจกี่กลุ่ม" ต้นส่วนธุรกิจของหน้าบริษัท เทสต์บังคับให้ทุกตัวเลขและชื่อแบรนด์อยู่ในหน้าที่อ้าง | `poc/data/revenue_mix.json`, `tests/test_revenue_mix.py` |
 | ⓘ ข้างคำศัพท์ | หน้าบริษัทใส่ ⓘ ที่คำศัพท์ครั้งแรกของแต่ละส่วน แตะแล้วเห็นความหมายสั้น ๆ + ลิงก์บทเรียน (16 คำ, ร่างรอทีมตรวจ) | `poc/data/glossary.json`, `withTerms` ใน `poc/web/app.js` |
+| ระดับผู้ใช้ 3 แบบ | persona เริ่มจากศูนย์ / พอรู้พื้นฐาน / อ่านงบเองได้ แบบทดสอบวัดระดับ 5 ข้อใน Welcome (ข้ามได้ ไม่ส่งคะแนน) ปุ่มเปลี่ยนระดับที่หน้าบริษัทวาดหน้าใหม่ตามระดับ โจทย์ฝึกคิดและแบบทดสอบเรียงตามระดับ | `poc/data/placement.json`, `level` ใน `exercises.json` และ `quiz.json` |
 | ข้อความภาษาง่าย | ร่างโดย AI ติดป้าย "รอทีมตรวจ" จนกว่าทีมรับรอง | `poc/data/card_plain.json` |
 | ข่าวแจ้งตลาดฯ | ดึงจากเว็บ CP ALL อัตโนมัติ ทุก 6 ชั่วโมง | `poc/news.py` |
 | ช่องทางอื่น | LINE OA (webhook + Rich Menu 6 ปุ่ม SiT สร้างแล้ว 14 ธ.ค.), MCP endpoint `/api/mcp` | `poc/line.py`, `poc/mcp_server.py` |
@@ -24,7 +25,7 @@
 | บันทึกการใช้งาน | Supabase ตาราง `events` ไม่เก็บข้อความคำถามหรือ IP หน้า `#/stats` | `poc/events.py`, `docs/supabase.sql` |
 | ตัวอย่างกดได้ | หน้า `#/demo/*` ข้อมูลสมมติ ติดป้าย "ตัวอย่าง" ชัด | `poc/web/demo.js` |
 
-ทดสอบ: `python3 -B -m unittest discover -s tests -t .` (343 ข้อ ณ 14 ธ.ค.) และ GitHub Actions `tests.yml` รันทุก PR วัดคำตอบ AI 54 ข้อ: `python3 -m poc.evaluate --all` วิธีทั้งหมดอยู่ใน [TESTING.md](TESTING.md) ผลอยู่ใน [RAG_EVAL.md](RAG_EVAL.md)
+ทดสอบ: `python3 -B -m unittest discover -s tests -t .` (349 ข้อ ณ 14 ธ.ค.) และ GitHub Actions `tests.yml` รันทุก PR วัดคำตอบ AI 54 ข้อ: `python3 -m poc.evaluate --all` วิธีทั้งหมดอยู่ใน [TESTING.md](TESTING.md) ผลอยู่ใน [RAG_EVAL.md](RAG_EVAL.md)
 
 ## กติกาที่ใช้อยู่
 
@@ -39,7 +40,7 @@
 
 **รอทีมตรวจ**
 - ประโยคภาษาง่ายใน `card_plain.json` ทุกบริษัท
-- คำอธิบายศัพท์ใน `glossary.json`
+- คำอธิบายศัพท์ใน `glossary.json` และคำถามวัดระดับ/persona ใน `placement.json`
 - ชื่อเรียกง่าย ๆ ของกลุ่มธุรกิจใน `revenue_mix.json` (ตัวเลขยกจากรายงาน แต่ป้าย label เขียนใหม่)
 - เฉลยโจทย์ฝึกคิด และหน้า Evolution เทียบกับ PDF Trinity
 - ข้อมูลที่ Claude ถอดจากภาพหน้าจอ: บทวิเคราะห์ Trinity 14 ส.ค./17 พ.ย. 2569 และ MD&A 3Q26 ของ CPALL
