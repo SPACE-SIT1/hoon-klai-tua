@@ -78,7 +78,7 @@ MULTI_CASES = (
     ("osp", "โอสถสภามีรายได้รวมเท่าไร", ("osp-onereport-2568-p117-",)),
     ("bjc", "Big C มีกี่สาขา", ("bjc-onereport-2568-p16-", "bjc-onereport-2568-p17-")),
     ("bjc", "บิ๊กซีมีกี่สาขา", ("bjc-onereport-2568-p16-", "bjc-onereport-2568-p17-")),
-    ("bjc", "BJC กำไรสุทธิปีที่แล้วเท่าไร", ("bjc-onereport-2568-p123-",)),
+    ("bjc", "BJC กำไรสุทธิปีที่แล้วเท่าไร", ("bjc-onereport-2568-p138-",)),  # p123 is the Big C group only
     ("bjc", "รายได้รวมของ BJC ปี 2568", ("bjc-onereport-2568-p120-",)),
     ("mint", "MINT กำไรปี 2568 เท่าไร", ("mint-onereport-2568-p24-",)),
     ("mint", "ไมเนอร์มีรายได้รวมเท่าไร", ("mint-onereport-2568-p143-",)),

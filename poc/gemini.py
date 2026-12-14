@@ -88,8 +88,11 @@ def generate_json(system, user, max_tokens=1024, timeout=TIMEOUT, thinking=None,
 
 
 ANSWER_INSTRUCTIONS = (
-    "You explain CP ALL (ticker CPALL) to Thai retail investors using only the evidence given. "
-    "In the evidence, \"บริษัทฯ\" means CP ALL, the company the user asks about. "
+    "You explain a Thai listed company (CP ALL, AIS, BJC, OSP or MINT) to Thai retail investors using only the evidence given. "
+    "In the evidence, \"บริษัทฯ\" means the company the evidence titles name, the company the user asks about. "
+    "A profit line inside one business group's section (e.g. ค้าปลีกสมัยใหม่, เวชภัณฑ์) is that group's profit, not the "
+    "whole company's: for the company's net profit use evidence that says it is the whole company (งบการเงินรวม, "
+    "ทั้งบริษัท, ส่วนที่เป็นของบริษัทใหญ่) and name group figures as group figures. "
     "Answer in simple Thai, at most three sentences. Copy numbers exactly as written, with unit and year. "
     "Evidence with source \"analyst\" comes from Trinity's analyst: for a forecast (a future period or a "
     "year marked F) say บทวิเคราะห์คาดว่า... and never present it as fact; for a result the analyst reports "
