@@ -535,13 +535,13 @@ async function cardPage(companyId, sectionId) {
           siblings.length ? ` · บริษัทเดียวกันยังมี ${siblings.join(", ")}` : null)),
       followButton(companyId, c.ticker)),
     // users asked whether lessons must come first: they do not (user test, 14 Dec)
-    el("p", { class: "read-first" }, svgIcon("doc"), el("span", {}, el("b", {}, "อ่านหน้านี้ได้เลย ไม่ต้องเรียนก่อน"),
-      " เจอคำไหนไม่เข้าใจ แตะ ⓘ ข้างคำนั้น หรือเปิด ", el("a", { href: "#/learn" }, "บทเรียนสั้น"), " เป็นตัวช่วย")),
+    el("p", { class: "read-first" }, svgIcon("doc"), el("span", {}, el("b", {}, "อ่านได้เลย ไม่ต้องเรียนก่อน"),
+      " คำไหนไม่คุ้น แตะ ⓘ ข้างคำนั้น")),
     el("div", { class: "readbar" },
-      el("p", { class: "review-line" }, "ภาษาง่ายในหน้านี้ร่างโดย AI รอทีมตรวจรับรอง ตัวเลขและเลขหน้ายกจากรายงานจริง เปิดอ่านข้อความต้นฉบับได้ทุกข้อ"),
       typeof levelSwitch !== "undefined" ? levelSwitch() : null),
     anchors, ordered.map(s => s[2]), endBlock,
-    el("p", { class: "reviewed" }, "ข้อมูลในการ์ดอ้างอิงจากเอกสารต้นทาง พร้อมเลขหน้าให้เปิดตรวจ · ประโยคภาษาง่ายยังรอทีมตรวจรับรอง"),
+    // the one place the page says how it was made (was three lines saying the same, SiT feedback 14 Dec)
+    el("p", { class: "reviewed" }, "ตัวเลขทุกตัวยกจากรายงานจริง กดเลขหน้าเพื่อเปิดต้นฉบับได้ ประโยคภาษาง่ายเขียนโดย AI และทีมกำลังตรวจ"),
     el("a", { class: "ask-float", href: `#/ask/${companyId}` }, svgIcon("chat"), "ถาม AI")));
   view.className = "wide";
 
@@ -708,7 +708,7 @@ async function workspacePage() {
     area.replaceChildren(...[
       empty ? el("section", { class: "ws-empty" },
         el("h2", {}, "เริ่มจากอย่างใดอย่างหนึ่งก็ได้"),
-        el("p", { class: "note" }, "สิ่งที่คุณติดตามและบันทึกไว้จะมาอยู่ที่นี่ ไม่ต้องสมัครสมาชิก"),
+        el("p", { class: "note" }, "หุ้นที่คุณติดตามและบันทึกการฝึกคิดจะมาอยู่ที่นี่"),
         el("div", { class: "tool-row" },
           el("a", { href: "#/" }, el("span", { class: "mini-ic" }, svgIcon("bookmark")), el("span", {}, "ติดตามแบรนด์ที่คุณใช้", el("small", {}, "กดติดตามที่หน้าบริษัท")), svgIcon("arrow")),
           el("a", { href: "#/practice/cpall-1q26-profit" }, el("span", { class: "mini-ic" }, svgIcon("bulb")), el("span", {}, "ลองฝึกคิด 3 นาที", el("small", {}, "คำตอบบันทึกไว้ทบทวนได้")), svgIcon("arrow")),
@@ -758,7 +758,7 @@ async function workspacePage() {
       el("p", { class: "note" }, "เกี่ยวกับต้นแบบนี้: ", el("a", { href: "#/status" }, "อะไรใช้ได้จริง"), " · ", el("a", { href: "#/vision" }, "ฟีเจอร์ทั้งหมด"),
         " · ", el("a", { href: "#/mcp" }, "MCP"), " · ", el("a", { href: "#/stats" }, "สถิติการใช้งาน"))].filter(Boolean));
   };
-  page("พื้นที่ของฉัน", "หุ้นที่ติดตาม สิ่งที่ทำค้างไว้ และบันทึกการฝึกคิด ไม่ต้องสมัครสมาชิก", area);
+  page("พื้นที่ของฉัน", "หุ้นที่ติดตาม สิ่งที่ทำค้างไว้ และบันทึกการฝึกคิด", area);
   render();
 }
 
@@ -797,7 +797,7 @@ async function practiceList() {
   const list = byLevel((await getJSON("/api/exercises")).body || [], stage);
   markSeen("deep");
   const done = id => (loadPractice(id).stage === "done");
-  page("ฝึกคิดจากตัวเลขจริง", "เลือกโจทย์ ตอบด้วยความคิดของคุณเอง แล้วเทียบกับเหตุผลของนักวิเคราะห์ Trinity ไม่มีถูกผิด ไม่ต้องสมัคร คำตอบอยู่ในเบราว์เซอร์นี้เท่านั้น",
+  page("ฝึกคิดจากตัวเลขจริง", "ตอบด้วยความคิดของคุณ แล้วเทียบกับเหตุผลของนักวิเคราะห์ Trinity ไม่มีถูกผิด",
     progressBar(list.filter(ex => done(ex.id)).length, list.length, "ทำแล้ว"),
     el("div", { class: "ex-grid" }, list.map(ex => el("a", { class: "ex" + (done(ex.id) ? " is-done" : ""), href: `#/practice/${ex.id}` },
       el("span", { class: "ex-top" }, logoPlate("cpall", "7-Eleven", "av"), el("span", {}, "CPALL"),
@@ -1226,7 +1226,7 @@ function chatBox(co) {
         ? (co.general ? nextButton("#/basics", "ดูความรู้พื้นฐานทั้งหมด") : nextButton(`#/card/${co.id}`, `ดูหน้าบริษัท ${co.brand}`))
         : null,
       body.status === "answered"
-        ? el("p", { class: "note" }, body.basis === "general" ? "คำอธิบายทั่วไปโดย AI ไม่ใช่คำแนะนำการลงทุน " : "คำตอบสร้างโดย AI จากเอกสารที่อ้างอิง โปรดเปิดดูต้นฉบับ ไม่ใช่คำแนะนำการลงทุน ",
+        ? el("p", { class: "note" }, body.basis === "general" ? "คำอธิบายทั่วไปโดย AI ไม่ใช่คำแนะนำการลงทุน " : "AI สรุปจากเอกสารที่อ้างอิง ไม่ใช่คำแนะนำการลงทุน ",
           el("button", { type: "button", class: "link", onclick: e => {
             track("answer_report", { status: body.status, sources: (body.citations || []).map(c => c.id).join(",") });
             e.target.replaceWith("ขอบคุณ ทีมจะตรวจ");
@@ -1238,8 +1238,8 @@ function chatBox(co) {
   }
   const node = el("div", { class: "chat-wrap" },
     el("div", { class: "msg ai hello" }, co.general
-      ? "สวัสดีครับ ถามเรื่องการลงทุนทั่วไปได้เลย เช่น ตัวเลขทางการเงินบอกอะไร หรือควรประเมินอะไรก่อนตัดสินใจ ถ้าถามถึงบริษัทไหน ใส่ชื่อแบรนด์มาด้วย ผมจะตอบจากรายงานของบริษัทนั้นพร้อมเลขหน้า (ไม่แนะนำซื้อขาย)"
-      : `สวัสดีครับ ถามเรื่อง ${co.brand} (${co.ticker}) ได้เลย ผมตอบจากรายงานจริงพร้อมเลขหน้า ถามความรู้ทั่วไปก็ได้ เช่น EPS ดูเพื่ออะไร (ไม่แนะนำซื้อขาย)`),
+      ? "สวัสดีครับ ถามเรื่องการลงทุนทั่วไปได้เลย เช่น ตัวเลขทางการเงินบอกอะไร หรือควรประเมินอะไรก่อนตัดสินใจ ถ้าถามถึงบริษัทไหน ใส่ชื่อแบรนด์มาด้วย ผมจะตอบจากรายงานของบริษัทนั้นพร้อมเลขหน้า"
+      : `สวัสดีครับ ถามเรื่อง ${co.brand} (${co.ticker}) ได้เลย ผมตอบจากรายงานจริงพร้อมเลขหน้า ถามความรู้ทั่วไปก็ได้ เช่น EPS ดูเพื่ออะไร`),
     output,
     el("div", { class: "chips" }, examples),
     status,
