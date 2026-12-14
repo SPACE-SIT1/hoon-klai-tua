@@ -49,7 +49,7 @@
 - ทดสอบกับผู้ใช้จริง (ชุดทดสอบร่างไว้แล้ว) ยังไม่มีผลว่าผู้ใช้เข้าใจดีขึ้น
 - UAT Backlog ด้านฟังก์ชันและเทคนิค (P0–P3, UAT-01 Policy Review) พักไว้
 - ชุด 54 ข้อบน Preview ของ B7: 51/51 ที่ถามได้ผ่าน ค้าง 3 ข้อ (MINT รายได้รวม, ADVANC 2 ข้อ) เพราะโควตาเต็ม รันซ้ำหลัง 07:00 วันที่ 15 ธ.ค. และยังไม่ได้ถามบน Production หลังเปิดสวิตช์
-- เก็บ PDF ต้นฉบับใน Supabase Storage: **เขียนโค้ดแล้ว (PR รอ merge)** `poc/pdf_store.py` + `docs/supabase_pdfs.sql` + add_doc อัปโหลดเอง; ยังต้องให้ SiT รัน SQL และอัปโหลด PDF เดิมของ 5 บริษัทจาก Mac หนึ่งรอบ ดู [KB_DATABASE.md](KB_DATABASE.md)
+- เก็บ PDF ต้นฉบับใน Supabase Storage: **Implemented (14 ธ.ค. #51)** `poc/pdf_store.py` + `docs/supabase_pdfs.sql` + add_doc อัปโหลดเอง; อัปโหลด PDF เดิมครบ 15 ไฟล์ของ 5 บริษัทแล้วกับ Storage จริง ดู [KB_DATABASE.md](KB_DATABASE.md)
 - B4 เช็กลิสต์ตัวเลข: **ตัดออก** (SiT 14 ธ.ค.) ไม่ต้องทำ
 - คำถามบางข้อได้ `insufficient_evidence` ทั้งที่มีข้อมูล แก้ด้วยการเพิ่มข้อความยกคำต่อคำใน `company_highlights*.json` (B2, 14 ธ.ค.: ค้นคำตัดชื่อบริษัท/แบรนด์หลัก, ไฮไลต์ได้น้ำหนัก x1.5, "ปีที่แล้ว" = 2568; ชุดคำถาม 13 ข้อของ 4 บริษัทอยู่ใน `poc/evaluate.py` `MULTI_CASES` และเทสต์ `test_other_companies_find_their_source_near_the_top`)
 - โควตาถาม AI 120 ครั้ง/วัน/เครือข่าย ใช้ร่วม Preview กับ Production
