@@ -60,7 +60,7 @@ function changeClass(change) {
   return /^[+▲]/.test(c) ? "chg up" : /^[−\-▼]/.test(c) ? "chg dn" : "chg";
 }
 
-function Search({ directory, deps }) {
+function Search({ directory, deps, loading }) {
   const [q, setQ] = useState("");
   const [open, setOpen] = useState(false);
   const [at, setAt] = useState(0);
@@ -73,7 +73,7 @@ function Search({ directory, deps }) {
     return () => document.removeEventListener("pointerdown", away);
   }, []);
   const items = suggest(directory, q);
-  const rows = q.trim() ? [...items, { kind: "ask", co: items[0] && items[0].co }] : [];
+  const rows = !loading && q.trim() ? [...items, { kind: "ask", co: items[0] && items[0].co }] : [];
 
   function go(row) {
     if (!row) return;
@@ -87,6 +87,7 @@ function Search({ directory, deps }) {
   }
   function submit(e) {
     e.preventDefault();
+    if (loading) return;
     if (!q.trim()) { box.current && box.current.focus(); return; }
     if (items.length) go(open ? rows[at] : items[0]);
     else { setMiss(true); setOpen(true); }
@@ -109,9 +110,9 @@ function Search({ directory, deps }) {
       role="combobox" aria-expanded=${open && rows.length ? "true" : "false"} aria-controls="search-list"
       aria-activedescendant=${open && rows.length ? `sr-${at}` : null}
       onInput=${e => { setQ(e.target.value); setAt(0); setMiss(false); setOpen(true); }} onKeyDown=${key} onFocus=${() => setOpen(true)} />
-    <button type="submit">ค้นหา</button>
+    <button type="submit" disabled=${loading}>ค้นหา</button>
     ${open && rows.length ? html`<div class="dd" id="search-list" role="listbox" aria-label="ผลการค้นหา">
-      ${miss ? html`<p class="dd-miss">ยังไม่มีบริษัทนี้ ตอนนี้มี 5 บริษัท ลองถามจากรายงานแทนได้</p>` : null}
+      ${miss && !items.length ? html`<p class="dd-miss">ยังไม่มีบริษัทนี้ ตอนนี้มี 5 บริษัท ลองถามจากรายงานแทนได้</p>` : null}
       ${rows.map((row, i) => html`<button type="button" id=${`sr-${i}`} role="option" aria-selected=${i === at ? "true" : "false"}
           class=${"it" + (i === at ? " on" : "")} onClick=${() => go(row)}>
         ${row.kind === "ask" ? html`<span class="ic-c"><${Icon} d=${ICON_CHAT} /></span>`
@@ -194,7 +195,7 @@ function Home({ deps }) {
     <section class="hero3">
       <h1>หุ้นอยู่ใกล้กว่าที่คิด</h1>
       <p class="lead">พิมพ์ชื่อแบรนด์ที่คุณใช้ทุกวัน แล้วดูว่าบริษัทเบื้องหลังทำเงินอย่างไร ทุกตัวเลขมีเลขหน้าจากรายงานจริงให้เปิดตรวจ</p>
-      <${Search} directory=${directory} deps=${deps} />
+      <${Search} directory=${directory} deps=${deps} loading=${load === "loading"} />
       <p class="trust3">ข้อมูลจาก One Report ปี 2568 และบทวิเคราะห์ Trinity · ไม่ต้องสมัครสมาชิก · ไม่แนะนำซื้อขาย</p>
     </section>
 
