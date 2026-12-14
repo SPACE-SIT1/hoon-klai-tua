@@ -23,7 +23,7 @@ from html import unescape
 from urllib.parse import parse_qs, unquote, urljoin, urlparse
 from urllib.request import Request, urlopen
 
-from . import build_kb, embed, gemini, ingest, sources
+from . import build_kb, embed, gemini, ingest, kb_store, sources
 
 ROOT = Path(__file__).resolve().parent.parent
 COMPANIES_FILE = ROOT / "poc" / "data" / "companies.json"
@@ -180,7 +180,8 @@ def embedder_from_env():
 
 
 def add(company_id, url, *, title=None, date=None, kind="other", pages=None, engine="pdfplumber",
-        dry_run=False, force=False, embed_now=True, reader=None, fetch=None, embedder=None, out=print, file=None):
+        dry_run=False, force=False, embed_now=True, reader=None, fetch=None, embedder=None, out=print, file=None,
+        to_database=True):
     """Run every step for one document; returns a summary dict (also used by the tests)."""
     if company_id not in company_ids():
         raise SystemExit(f"ไม่รู้จักบริษัท '{company_id}' ใช้ได้: {', '.join(company_ids())}")
@@ -201,10 +202,10 @@ def add(company_id, url, *, title=None, date=None, kind="other", pages=None, eng
     reader = reader or (sources.read_pdf_pymupdf if engine == "pymupdf" else ingest.read_pdf)
     text_file = build_kb.SOURCE_DIR / f"{doc['docId']}.json"
     if text_file.exists() and not force:
-        out(f"1/4 ใช้ข้อความที่ดึงไว้แล้ว {text_file.name}")
+        out(f"1/5 ใช้ข้อความที่ดึงไว้แล้ว {text_file.name}")
         body = json.loads(text_file.read_text(encoding="utf-8"))
     else:
-        out("1/4 กำลังดาวน์โหลดและดึงข้อความ …")
+        out("1/5 กำลังดาวน์โหลดและดึงข้อความ …")
         raw = reader(fetch(doc))
         meta = {key: doc[key] for key in ("docId", "companyId", "source", "kind", "title", "date", "url")}
         body = {"meta": meta, "pages": [ingest.normalize(text) for text in raw]}
@@ -218,14 +219,14 @@ def add(company_id, url, *, title=None, date=None, kind="other", pages=None, eng
 
     first, last = doc.get("pages", [1, 10_000])
     new_rows = build_kb.source_records(body, first, last)
-    out(f"2/4 แบ่งได้ {len(new_rows)} ชิ้น จาก {len(page_texts)} หน้า")
+    out(f"2/5 แบ่งได้ {len(new_rows)} ชิ้น จาก {len(page_texts)} หน้า")
     first_text = next((" ".join(text.split()) for text in page_texts if text.strip()), "")
     out(f"    ข้อความหน้าแรก (ดูว่าเป็นเอกสารที่ตั้งใจไว้): {first_text[:100]}")
     report = quality_report(new_rows, len(page_texts), empty)
     summary = {"docId": doc["docId"], "new": is_new, "chunks": len(new_rows), "report": report, "embedded": 0}
 
     if dry_run:
-        out("3/4 โหมดทดลอง (--dry-run): ไม่ได้แก้ไฟล์ใด ไม่ได้ embed")
+        out("3/5 โหมดทดลอง (--dry-run): ไม่ได้แก้ไฟล์ใด ไม่ได้ embed")
         print_report(report, doc, out)
         return summary
 
@@ -234,17 +235,17 @@ def add(company_id, url, *, title=None, date=None, kind="other", pages=None, eng
         build_kb.SOURCES_FILE.write_text(json.dumps(listing, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
     kb_path, rows = build_kb.build_company(company_id, listing)
     summary["kbFile"] = str(kb_path)
-    out(f"3/4 สร้างคลังความรู้ใหม่ {kb_path.name}: {len(rows)} ชิ้น")
+    out(f"3/5 สร้างคลังความรู้ใหม่ {kb_path.name}: {len(rows)} ชิ้น")
 
     missing = sum(1 for row in rows if not row.get("embedding"))
     embedder = embedder or (embedder_from_env() if embed_now else None)
     if not missing:
-        out("4/4 ทุกชิ้นมี embedding แล้ว")
+        out("4/5 ทุกชิ้นมี embedding แล้ว")
     elif embedder is None:
-        out(f"4/4 ข้าม embedding: ยังไม่มีคีย์ ({missing} ชิ้นรอ embed) ระหว่างนี้ AI ยังค้นด้วยคำได้ "
+        out(f"4/5 ข้าม embedding: ยังไม่มีคีย์ ({missing} ชิ้นรอ embed) ระหว่างนี้ AI ยังค้นด้วยคำได้ "
             "ตั้ง AI_GATEWAY_API_KEY แล้วรันคำสั่งเดิมอีกครั้ง")
     else:
-        out(f"4/4 กำลัง embed {missing} ชิ้น …")
+        out(f"4/5 กำลัง embed {missing} ชิ้น …")
 
         def save():
             kb_path.write_text(json.dumps(rows, ensure_ascii=False) + "\n", encoding="utf-8")
@@ -260,7 +261,20 @@ def add(company_id, url, *, title=None, date=None, kind="other", pages=None, eng
     report_file.write_text(json.dumps(report, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
     print_report(report, doc, out)
     out(f"\nบันทึกรายงานไว้ที่ {report_file}")
-    out("ขั้นต่อไป (ส่งขึ้นเว็บ): git add docs/sources poc/data && "
+    if to_database and kb_store.configured():
+        # B7: the website reads Supabase (HOON_KB_SOURCE=db), so the document is live without a deploy
+        out("5/5 ส่งเข้าฐานข้อมูล Supabase …")
+        try:
+            summary["database"] = kb_store.sync_company(company_id, rows, only_doc=doc["docId"],
+                                                        note="poc.add_doc", out=out).get(doc["docId"])
+        except kb_store.StoreError as error:
+            out(f"    ส่งเข้าฐานข้อมูลไม่สำเร็จ ({error}) ไฟล์ JSON บันทึกแล้ว รัน python3 -m poc.kb_store sync "
+                f"{company_id} ภายหลังได้")
+        else:
+            out(f"    เว็บที่อ่านจากฐานข้อมูลจะเห็นเอกสารนี้ภายใน {kb_store.CACHE_SECONDS // 60} นาที ไม่ต้อง deploy")
+    elif to_database:
+        out("5/5 ข้ามฐานข้อมูล: ยังไม่ได้ตั้ง SUPABASE_URL และ SUPABASE_SERVICE_KEY (เว็บจะเห็นหลัง git push)")
+    out("ขั้นต่อไป (เก็บไฟล์สำรองใน GitHub): git add docs/sources poc/data && "
         f"git commit -m 'Add {doc['docId']}' && git push")
     return summary
 
@@ -278,6 +292,7 @@ def main(argv=None):
     parser.add_argument("--force", action="store_true", help="ดึงข้อความจาก PDF ใหม่ แม้เคยดึงไว้แล้ว")
     parser.add_argument("--no-embed", action="store_true", help="ไม่ embed แม้มีคีย์")
     parser.add_argument("--file", help="ใช้ไฟล์ PDF ที่ดาวน์โหลดไว้แล้วในเครื่อง (ลิงก์ยังใช้เป็นที่มาบนเว็บ)")
+    parser.add_argument("--no-db", action="store_true", help="ไม่ส่งเข้าฐานข้อมูล Supabase แม้ตั้งค่าไว้")
     args = parser.parse_args(argv)
     if args.date:
         try:
@@ -289,7 +304,7 @@ def main(argv=None):
         sources.CACHE = Path(tempfile.mkdtemp(prefix="hkt-dry-"))
     add(args.company.lower(), args.url, title=args.title, date=args.date, kind=args.kind, pages=args.pages,
         engine=args.engine, dry_run=args.dry_run, force=args.force, embed_now=not args.no_embed,
-        file=args.file)
+        file=args.file, to_database=not args.no_db)
     return 0
 
 

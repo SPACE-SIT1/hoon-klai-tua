@@ -25,7 +25,7 @@
 
 ## สถาปัตยกรรม
 
-ระบบเป็นเว็บแอปไฟล์เดียวบน Vercel: หน้าเว็บเป็น HTML/JavaScript ธรรมดา (ไม่มีขั้นตอน build) และหลังบ้านเป็น Python WSGI (`app.py`) ที่ใช้แค่ไลบรารีมาตรฐาน ฐานความรู้เก็บเป็นไฟล์ JSON ใน Repository เพื่อให้ทุกคำตอบตรวจย้อนกลับได้ว่ามาจากเอกสารไหน หน้าไหน
+ระบบเป็นเว็บแอปไฟล์เดียวบน Vercel: หน้าเว็บเป็น HTML/JavaScript ธรรมดา (ไม่มีขั้นตอน build) และหลังบ้านเป็น Python WSGI (`app.py`) ที่ใช้แค่ไลบรารีมาตรฐาน ฐานความรู้ (ชิ้นข้อความ + เลขหน้า + embedding) เก็บใน Supabase Postgres + pgvector พร้อมประวัติเวอร์ชันของเอกสาร และมีไฟล์ JSON ชุดเดียวกันใน Repository เป็นตัวสำรองที่ใช้อัตโนมัติเมื่อฐานข้อมูลไม่พร้อม ทุกคำตอบจึงตรวจย้อนกลับได้ว่ามาจากเอกสารไหน หน้าไหน เวอร์ชันไหน ([docs/KB_DATABASE.md](docs/KB_DATABASE.md))
 
 ### ภาพรวมส่วนประกอบ
 
@@ -48,7 +48,7 @@ flowchart LR
   end
 
   subgraph Data["ข้อมูลใน Repository (poc/data/)"]
-    KB[("ฐานความรู้ + embedding<br/>kb.json, kb/*.json")]
+    KB[("ไฟล์สำรองฐานความรู้<br/>kb.json, kb/*.json")]
     CARDS[("Research Card ที่ทีมอนุมัติ<br/>cards/*.json")]
     AV[("มุมมองนักวิเคราะห์ Trinity<br/>analyst_view.json")]
     LS[("บทเรียน แบบทดสอบ แบบฝึก<br/>lessons, quiz, exercises.json")]
@@ -57,6 +57,7 @@ flowchart LR
   subgraph Ext["บริการภายนอก"]
     G["Gemini<br/>ผ่าน Vercel AI Gateway<br/>หรือ Gemini API"]
     S[("Supabase<br/>events + โควตา")]
+    KDB[("Supabase pgvector<br/>เอกสาร เวอร์ชัน ชิ้นข้อความ<br/>kb_similarity()")]
     CP["เว็บ IR ของ CP ALL"]
   end
 
@@ -67,7 +68,8 @@ flowchart LR
   R --> C
   R --> EV --> S
   R -. "นับโควตา" .-> S
-  QA --> KB
+  QA -->|"HOON_KB_SOURCE=db"| KDB
+  QA -. "ฐานข้อมูลไม่พร้อม" .-> KB
   QA --> AV
   QA --> N --> CP
   QA -->|"embedding คำถาม + เขียนคำตอบ"| G
@@ -111,6 +113,7 @@ flowchart LR
   LES["บทเรียน + บริการ Trinity"] --> BUILD
   BUILD --> KB[("kb.json, kb/*.json")]
   KB -->|"poc.embed<br/>Gemini embedding 768 มิติ"| KB
+  KB -->|"poc.kb_store sync<br/>หรือ poc.add_doc"| KDB[("Supabase pgvector<br/>มีเวอร์ชัน ย้อนกลับได้")]
   KB -->|"poc.card draft → คนตรวจ → poc.card approve"| CARD[("cards/*.json")]
 ```
 
@@ -121,12 +124,12 @@ flowchart LR
 | ชั้น | หน้าที่ | ไฟล์หลัก |
 | --- | --- | --- |
 | 1. รับข้อมูล | ดาวน์โหลด PDF แยกข้อความรายหน้า ดึงข่าวแจ้งตลาดฯ | `poc/sources.py`, `poc/ingest.py`, `poc/add_doc.py`, `poc/news.py` |
-| 2. คลังความรู้ | ชิ้นข้อความ + เลขหน้า + embedding เป็น JSON | `poc/build_kb.py`, `poc/embed.py`, `poc/data/` |
+| 2. คลังความรู้ | ชิ้นข้อความ + เลขหน้า + embedding ใน Supabase pgvector พร้อมเวอร์ชัน มีไฟล์ JSON สำรอง | `poc/kb_store.py`, `docs/supabase_kb.sql`, `poc/build_kb.py`, `poc/embed.py`, `poc/data/` |
 | 3. ค้นและตอบ | ค้นแบบผสม ส่งหลักฐานให้ AI ตรวจคำตอบ | `poc/qa.py`, `poc/retrieve.py`, `poc/gemini.py`, `poc/general.py` |
 | 4. ตรวจและอนุมัติ | AI ร่างการ์ด คนอนุมัติ ข้อความภาษาง่ายติดป้ายรอตรวจ | `poc/card.py`, `poc/data/cards/`, `poc/data/card_plain.json` |
 | 5. ช่องทางและวัดผล | เว็บ LINE MCP บันทึกการใช้งาน ชุดวัดผล | `app.py`, `poc/web/`, `poc/line.py`, `poc/mcp_server.py`, `poc/events.py`, `poc/evaluate.py` |
 
-แผนพัฒนาแต่ละชั้นไปสู่ระบบที่สมบูรณ์ขึ้น (เช่น ย้ายคลังความรู้ไป Supabase pgvector) อยู่ใน [docs/superpowers/plans/2026-12-13-backend-frontend-plan.md](docs/superpowers/plans/2026-12-13-backend-frontend-plan.md) หัวข้อ 0.5 และ 4.1
+แผนพัฒนาแต่ละชั้นไปสู่ระบบที่สมบูรณ์ขึ้น (ชั้น 2 ย้ายไป Supabase pgvector แล้วใน B7) อยู่ใน [docs/superpowers/plans/2026-12-13-backend-frontend-plan.md](docs/superpowers/plans/2026-12-13-backend-frontend-plan.md) หัวข้อ 0.5 และ 4.1
 
 ## โครงสร้างโฟลเดอร์
 
@@ -151,7 +154,9 @@ docs/
   TESTING.md            วิธีทดสอบและวัดผล
   RAG_EVAL.md           ผลวัดคำตอบ AI ทุกรอบ
   ADD_DOC.md            วิธีเพิ่มเอกสาร PDF
-  supabase.sql          ตารางและฟังก์ชันใน Supabase
+  KB_DATABASE.md        คลังความรู้ใน Supabase pgvector: ออกแบบ วิธีเปิดใช้ ย้อนเวอร์ชัน
+  supabase.sql          ตาราง events และโควตาใน Supabase
+  supabase_kb.sql       ตารางคลังความรู้ + pgvector ใน Supabase
   sources/              ข้อความรายหน้าที่ดึงจาก PDF (ใช้สร้างฐานความรู้ใหม่ได้)
   superpowers/plans/    แผนงานที่ยังใช้อยู่
   archive/              ประวัติและแผนที่ทำเสร็จแล้ว (ไม่ใช่สถานะปัจจุบัน)
@@ -242,6 +247,7 @@ python3 -m poc.card approve cpall --reviewer "ทีม PerfectFamily"
 | `GEMINI_API_KEY` | เรียก Gemini API โดยตรง (ใช้ในเครื่อง) | ไม่จำเป็นบน Vercel |
 | `SUPABASE_URL`, `SUPABASE_SERVICE_KEY` | บันทึกการใช้งาน หน้า `#/stats` และโควตาที่นับรวมทุกเครื่อง (รัน `docs/supabase.sql` ก่อน) | ไม่จำเป็น ถ้าไม่มีจะนับโควตาแยกเครื่อง |
 | `LINE_CHANNEL_SECRET`, `LINE_CHANNEL_ACCESS_TOKEN`, `LINE_ADD_URL` | LINE OA (ตั้ง Webhook URL เป็น `https://<โดเมน>/api/line`) | เฉพาะเมื่อใช้ LINE |
+| `HOON_KB_SOURCE` | `db` = ถาม AI อ่านคลังความรู้จาก Supabase (รัน `docs/supabase_kb.sql` และ `poc.kb_store sync` ก่อน) | ไม่จำเป็น ถ้าไม่ตั้งจะอ่านไฟล์ JSON |
 | `HOON_RATE_ASK`, `HOON_RATE_EVENT` | ปรับโควตา (ค่าเริ่มต้นถาม AI 8/นาที 120/วัน) | ไม่จำเป็น |
 
 3. Push branch แล้ว Vercel สร้าง Preview ให้ ตรวจบน Preview ก่อน แล้ว merge เข้า `main` เพื่อขึ้นเว็บจริง (เว็บที่กรรมการใช้) เมื่อทีมยืนยันแล้วเท่านั้น
@@ -262,6 +268,7 @@ python3 -m poc.card approve cpall --reviewer "ทีม PerfectFamily"
 | LINE OA + Rich Menu, MCP endpoint | **Implemented** — ใช้ตัวตอบเดียวกับเว็บ | `poc/line.py`, `poc/mcp_server.py` |
 | ข่าวแจ้งตลาดฯ CP ALL อัตโนมัติ | **Implemented** — แคช 6 ชั่วโมง | `poc/news.py` |
 | เพิ่มเอกสาร PDF ด้วยคำสั่งเดียว | **Implemented** — ตัวอย่าง OSP Opportunity Day 3Q26 | `poc/add_doc.py`, [ADD_DOC.md](docs/ADD_DOC.md) |
+| คลังความรู้ใน Supabase pgvector + เวอร์ชัน + ไฟล์สำรอง | **Implemented** — ทดสอบกับ Postgres + pgvector + PostgREST แล้ว 54/54 คำถามได้หลักฐานเท่าไฟล์ รอวัดบน Supabase จริง | `poc/kb_store.py`, [KB_DATABASE.md](docs/KB_DATABASE.md), `tests/test_kb_store.py` |
 | จำกัดจำนวนครั้งและบันทึกการใช้งาน | **Implemented** — ไม่เก็บข้อความคำถามหรือ IP | `poc/ratelimit.py`, `poc/events.py` |
 | หน้า `#/demo/*` (เปิดบัญชี แจ้งเตือน พอร์ต ฯลฯ) | **Mockup** — ข้อมูลสมมติ ติดป้าย "ตัวอย่าง" ทุกหน้า | `poc/web/demo.js` |
 | ทดสอบกับผู้ใช้จริง | **Proposed** — ยังไม่มีผลวัด | — |

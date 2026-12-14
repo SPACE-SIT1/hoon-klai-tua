@@ -6,7 +6,7 @@ import os
 from pathlib import Path
 from urllib.parse import parse_qs
 
-from poc import card, companies, events, exercise, gemini, general, learning, line, mcp_server, model, news, practice_check, qa, ratelimit
+from poc import card, companies, events, exercise, gemini, general, kb_store, learning, line, mcp_server, model, news, practice_check, qa, ratelimit
 
 WEB_ROOT = Path(__file__).resolve().parent / "poc" / "web"
 ASSETS = {
@@ -279,6 +279,7 @@ ROUTES = {
     ("GET", "/api/stats"): stats,
     ("POST", "/api/mcp"): mcp_endpoint,
     ("GET", "/api/news"): get_news,
+    ("GET", "/api/kb"): lambda environ: (200, kb_store.public_status()),
 }
 
 

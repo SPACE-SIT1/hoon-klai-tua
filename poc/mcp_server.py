@@ -9,7 +9,7 @@ Nothing here stores what a client sends.
 """
 import json
 
-from . import card, news, qa, retrieve
+from . import card, kb_store, news, qa, retrieve
 
 MODERN = ("2026-07-28",)
 HANDSHAKE = ("2025-11-25", "2025-06-18", "2025-03-26", "2024-11-05")
@@ -128,7 +128,7 @@ def search_documents(query, limit=3, company=None):
         return {"status": "found", "results": [{"text": view["message"], "citation": view["citations"][0]}]}
     if qa.refuses(query):
         return {"status": "refused", "message": qa.REFUSAL, "results": []}
-    records = qa.load_records(company)
+    records = kb_store.records(company) or qa.load_records(company)  # Supabase when switched on (B7), else JSON
     rows = retrieve.search(query.strip(), records, company, limit=limit + 2)
     rows = [row for row in rows if not qa.leaks(row["text"])][:limit]  # never pass on a target price or rating
     return {"status": "found" if rows else "not_found",

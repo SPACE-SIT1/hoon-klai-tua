@@ -18,6 +18,7 @@
 4. ใส่คีย์ใน Terminal (ห้ามใส่ในไฟล์หรือแชต) แล้วรันจริง:
    ```sh
    export AI_GATEWAY_API_KEY="..."      # หรือ GEMINI_API_KEY
+   export SUPABASE_URL="..." SUPABASE_SERVICE_KEY="..."   # ถ้าเปิดใช้คลังความรู้ใน Supabase แล้ว (KB_DATABASE.md)
    python3 -m poc.add_doc osp "https://ลิงก์PDF" --title "ชื่อเอกสาร" --date 2026-11-20 --kind opportunity_day
    ```
 5. ทดสอบ แล้ว push เพื่อดูบน Vercel Preview:
@@ -27,9 +28,11 @@
    ```
 6. ลองถามบน Preview ว่าตอบจากเอกสารใหม่และลิงก์หน้าถูก แล้วค่อย merge เข้า `main`
 
+ถ้าตั้งค่า Supabase ไว้ ขั้น 5/5 ของคำสั่งจะส่งเอกสารเข้าฐานข้อมูลเป็นเวอร์ชันใหม่ เว็บที่ตั้ง `HOON_KB_SOURCE=db` เห็นภายใน 5 นาทีโดยไม่ต้อง deploy (ยังควร push ไฟล์ JSON เป็นตัวสำรองและประวัติ) ถ้าเอกสารใหม่มีปัญหา ย้อนกลับได้ด้วย `python3 -m poc.kb_store rollback <บริษัท> <docId> <เวอร์ชัน>` แล้วใช้ `history` ดูเลขเวอร์ชัน
+
 ## สิ่งที่คำสั่งทำให้
 
-ดาวน์โหลด PDF → ดึงข้อความรายหน้าไว้ที่ `docs/sources/<docId>.json` → เพิ่มรายการใน `poc/data/sources.json` → สร้างคลังความรู้ของบริษัทนั้นใหม่ → embed เฉพาะชิ้นที่ยังไม่มี (ถ้ามีคีย์) → เขียนรายงานคุณภาพ `docs/sources/<docId>.quality.json`
+ดาวน์โหลด PDF → ดึงข้อความรายหน้าไว้ที่ `docs/sources/<docId>.json` → เพิ่มรายการใน `poc/data/sources.json` → สร้างคลังความรู้ของบริษัทนั้นใหม่ → embed เฉพาะชิ้นที่ยังไม่มี (ถ้ามีคีย์) → เขียนรายงานคุณภาพ `docs/sources/<docId>.quality.json` → ส่งเอกสารนั้นเข้า Supabase (ถ้าตั้งค่าไว้)
 
 รันซ้ำได้ปลอดภัย: เอกสารใช้ docId เดิม ชิ้นที่ embed แล้วไม่ทำซ้ำ
 
@@ -42,6 +45,7 @@
 | `--kind` | `one_report`, `annual_report`, `opportunity_day`, `factsheet`, `sustainability`, `other` |
 | `--force` | ดึงข้อความจาก PDF ใหม่ แม้เคยดึงไว้แล้ว |
 | `--no-embed` | ไม่ embed แม้มีคีย์ |
+| `--no-db` | ไม่ส่งเข้า Supabase แม้ตั้งค่าไว้ (ส่งทีหลังด้วย `python3 -m poc.kb_store sync <บริษัท>`) |
 
 ลิงก์หน้าดูเอกสาร (viewer) ของบางบริษัท เช่น osotspa.com ใช้ได้ คำสั่งจะหา PDF ข้างในเอง
 
