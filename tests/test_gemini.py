@@ -141,3 +141,9 @@ class AnswerDeadlineTest(unittest.TestCase):
             with self.assertRaises(socket.timeout):
                 gemini.answer("q", [])
         self.assertEqual(len(calls), 1)  # 12 s gone: a second 10 s try would pass Vercel's limit
+
+
+class AnswerInstructionsTotalsTest(unittest.TestCase):
+    def test_prompt_forbids_adding_per_format_counts(self):
+        from poc import gemini
+        self.assertIn("never add them up", gemini.ANSWER_INSTRUCTIONS)
