@@ -1,0 +1,67 @@
+{
+  "note": "สัดส่วนรายได้ตามกลุ่มธุรกิจของบริษัทแม่ จากหัวข้อ 1.2.1 โครงสร้างรายได้ ใน One Report 2568 ใช้ทำกล่องภาพรวมบริษัทแม่ในหน้าบริษัท ทุกตัวเลข (reportValue, pctText) และทุกชื่อตัวอย่าง (examples) ต้องปรากฏในข้อความของหน้าที่อ้าง (citationIds) ตรวจโดย tests/test_revenue_mix.py ป้าย label เป็นคำเรียกง่าย ๆ ส่วน reportLabel คือชื่อกลุ่มธุรกิจตามรายงาน",
+  "status": "draft",
+  "companies": {
+    "cpall": {
+      "year": "2568",
+      "unit": "พันบาท",
+      "citationIds": ["cpall-onereport-2568-p17-1"],
+      "total": {"reportLabel": "รายได้จากการดำเนินงานรวม", "reportValue": "1,022,142,486.31"},
+      "parts": [
+        {"label": "ค้าส่ง ค้าปลีก และศูนย์การค้า", "reportLabel": "ธุรกิจค้าส่ง ค้าปลีกและศูนย์การค้า", "reportValue": "520,706,351.25", "pctText": "50.94%", "examples": ["Makro", "Lotus"]},
+        {"label": "ร้านสะดวกซื้อ", "reportLabel": "ธุรกิจร้านสะดวกซื้อ", "reportValue": "500,182,415.15", "pctText": "48.94%", "examples": ["7-Eleven"]},
+        {"label": "อื่น ๆ", "reportLabel": "อื่น ๆ", "reportValue": "1,253,719.91", "pctText": "0.12%", "examples": []}
+      ]
+    },
+    "advanc": {
+      "year": "2568",
+      "unit": "พันบาท",
+      "citationIds": ["advanc-onereport-2568-p21-2", "advanc-onereport-2568-p21-3", "advanc-onereport-2568-p21-4", "advanc-onereport-2568-p21-5", "advanc-onereport-2568-p21-6", "advanc-onereport-2568-p21-7", "advanc-onereport-2568-p21-8", "advanc-onereport-2568-p21-9", "advanc-onereport-2568-p21-10"],
+      "total": {"reportLabel": "รายได้จากการดำเนินงานรวม", "reportValue": "226,263,821.00"},
+      "parts": [
+        {"label": "มือถือ (ค่าบริการ)", "reportLabel": "รายได้จากธุรกิจโทรศัพท์เคลื่อนที่", "reportValue": "130,926,297.00", "pctText": "57.86%", "examples": ["AIS"]},
+        {"label": "ขายซิมและเครื่อง", "reportLabel": "รายได้จากการขายซิมและอุปกรณ์", "reportValue": "43,707,816.00", "pctText": "19.32%", "examples": []},
+        {"label": "เน็ตบ้าน", "reportLabel": "รายได้จากธุรกิจอินเทอร์เน็ตความเร็วสูง", "reportValue": "32,255,372.00", "pctText": "14.26%", "examples": ["AIS Fibre", "3BB"]},
+        {"label": "ค่าเชื่อมโครงข่ายและค่าเช่าอุปกรณ์", "reportLabel": "รายได้ค่าเชื่อมโยงโครงข่ายและค่าเช่าเครื่องและ", "reportValue": "9,240,391.00", "pctText": "4.08%", "examples": []},
+        {"label": "ลูกค้าองค์กร", "reportLabel": "รายได้จากธุรกิจบริการลูกค้าองค์กร", "reportValue": "7,828,373.00", "pctText": "3.46%", "examples": []},
+        {"label": "บริการอื่น", "reportLabel": "รายได้จากธุรกิจบริการอื่น", "reportValue": "2,305,572.00", "pctText": "1.02%", "examples": []}
+      ]
+    },
+    "bjc": {
+      "year": "2568",
+      "unit": "ล้านบาท",
+      "citationIds": ["bjc-onereport-2568-p12-2", "bjc-onereport-2568-p12-3"],
+      "total": {"reportLabel": "รวม", "reportValue": "154,020"},
+      "pctNote": "สัดส่วนของแต่ละกลุ่มคิดก่อนหักการขายระหว่างบริษัทในเครือ จึงรวมกันได้ 101.26% ตามที่รายงานแสดง",
+      "parts": [
+        {"label": "ห้างค้าปลีก", "reportLabel": "กลุ่มสินค้าและบริการทางการค้าปลีกสมัยใหม่", "reportValue": "101,025", "pctText": "65.59", "examples": ["Big C"]},
+        {"label": "บรรจุภัณฑ์ (ขวดแก้ว กระป๋อง)", "reportLabel": "กลุ่มสินค้าและบริการทางบรรจุภัณฑ์", "reportValue": "23,674", "pctText": "15.37", "examples": []},
+        {"label": "สินค้าอุปโภคบริโภค", "reportLabel": "กลุ่มสินค้าและบริการทางอุปโภคบริโภค", "reportValue": "22,557", "pctText": "14.65", "examples": ["Cellox"]},
+        {"label": "เวชภัณฑ์และสินค้าทางเทคนิค", "reportLabel": "กลุ่มสินค้าและบริการทางเวชภัณฑ์และทางเทคนิค", "reportValue": "8,706", "pctText": "5.65", "examples": []}
+      ]
+    },
+    "osp": {
+      "year": "2568",
+      "unit": "พันบาท",
+      "citationIds": ["osp-onereport-2568-p24-2", "osp-onereport-2568-p24-3", "osp-onereport-2568-p24-4", "osp-onereport-2568-p24-5"],
+      "total": {"reportLabel": "รายได้จากการดำเนินงานรวม", "reportValue": "26,100,981.11"},
+      "parts": [
+        {"label": "เครื่องดื่ม", "reportLabel": "ผลิตภัณฑ์เครื่องดื่ม", "reportValue": "21,422,744.11", "pctText": "82.08%", "examples": ["M-150"]},
+        {"label": "ของใช้ส่วนตัว", "reportLabel": "ผลิตภัณฑ์ของใช้ส่วนบุคคล", "reportValue": "2,809,354.77", "pctText": "10.76%", "examples": ["Twelve Plus"]},
+        {"label": "ผลิตภัณฑ์อื่น ๆ", "reportLabel": "ผลิตภัณฑ์อื่น ๆ", "reportValue": "1,328,838.41", "pctText": "5.09%", "examples": []},
+        {"label": "อื่น ๆ", "reportLabel": "อื่น ๆ", "reportValue": "540,043.82", "pctText": "2.07%", "examples": []}
+      ]
+    },
+    "mint": {
+      "year": "2568",
+      "unit": "ล้านบาท",
+      "citationIds": ["mint-onereport-2568-p68-2", "mint-onereport-2568-p68-3", "mint-onereport-2568-p68-5"],
+      "total": {"reportLabel": "รวมรายได้", "reportValue": "165,804.71"},
+      "parts": [
+        {"label": "โรงแรมและธุรกิจที่เกี่ยวข้อง", "reportLabel": "รวมธุรกิจโรงแรมและธุรกิจอื่น ๆที่เกี่ยวข้องกับธุรกิจโรงแรมและธุรกิจอื่น", "reportValue": "129,805.47", "pctText": "78.29", "examples": ["Anantara"]},
+        {"label": "ร้านอาหารและเครื่องดื่ม", "reportLabel": "บริษัท เดอะ ไมเนอร์ ฟู้ด กรุ๊ป จำกัด", "reportValue": "30,813.21", "pctText": "18.58", "examples": ["Swensen", "The Pizza Company", "Sizzler", "Dairy Queen", "Bonchon"]},
+        {"label": "รายได้อื่น", "reportLabel": "รายได้อื่น", "reportValue": "5,186.03", "pctText": "3.13", "examples": []}
+      ]
+    }
+  }
+}

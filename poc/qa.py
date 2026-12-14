@@ -210,6 +210,29 @@ def profit_split(company="cpall"):
             "url": record.get("url"), "source": record.get("title")}
 
 
+REVENUE_MIX_FILE = KEY_FIGURES_FILE.parent / "revenue_mix.json"
+
+
+def revenue_mix(company="cpall"):
+    """Revenue share per business of the parent company, from One Report 1.2.1, or None when not checked yet.
+    Amounts are converted to million baht for display; the report's own figures stay in reportValue / pctText."""
+    data = json.loads(REVENUE_MIX_FILE.read_text(encoding="utf-8"))
+    row = data.get("companies", {}).get(company)
+    if not row:
+        return None
+    records = {r["id"]: r for r in load_records(company)}
+    first = records.get(row["citationIds"][0])
+    if not first:
+        return None
+    scale = 1000 if row["unit"] == "พันบาท" else 1
+    million = lambda value: round(float(value.replace(",", "")) / scale)
+    parts = [{**part, "amountMillion": million(part["reportValue"]), "pct": float(part["pctText"].rstrip("%"))}
+             for part in row["parts"]]
+    return {"year": row["year"], "status": data.get("status", "draft"), "totalMillion": million(row["total"]["reportValue"]),
+            "parts": parts, "pctNote": row.get("pctNote"), "page": first.get("page"), "printedPage": first.get("printedPage"),
+            "url": first.get("url"), "source": first.get("title")}
+
+
 CARD_PLAIN_FILE = KEY_FIGURES_FILE.parent / "card_plain.json"
 
 
