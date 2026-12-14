@@ -268,7 +268,7 @@ python3 -m poc.card approve cpall --reviewer "ทีม PerfectFamily"
 | LINE OA + Rich Menu, MCP endpoint | **Implemented** — ใช้ตัวตอบเดียวกับเว็บ | `poc/line.py`, `poc/mcp_server.py` |
 | ข่าวแจ้งตลาดฯ CP ALL อัตโนมัติ | **Implemented** — แคช 6 ชั่วโมง | `poc/news.py` |
 | เพิ่มเอกสาร PDF ด้วยคำสั่งเดียว | **Implemented** — ตัวอย่าง OSP Opportunity Day 3Q26 | `poc/add_doc.py`, [ADD_DOC.md](docs/ADD_DOC.md) |
-| คลังความรู้ใน Supabase pgvector + เวอร์ชัน + ไฟล์สำรอง | **Implemented** — ทดสอบกับ Postgres + pgvector + PostgREST แล้ว 54/54 คำถามได้หลักฐานเท่าไฟล์ รอวัดบน Supabase จริง | `poc/kb_store.py`, [KB_DATABASE.md](docs/KB_DATABASE.md), `tests/test_kb_store.py` |
+| คลังความรู้ใน Supabase pgvector + เวอร์ชัน + ไฟล์สำรอง | **Implemented** — ทดสอบกับ Postgres + pgvector + PostgREST แล้ว 54/54 คำถามได้หลักฐานเท่าไฟล์ และเปิดบนเว็บจริงแล้ว 14 ธ.ค. (Preview ผ่าน 51/51 ที่ถามได้) ยังไม่ได้เก็บไฟล์ PDF ต้นฉบับ | `poc/kb_store.py`, [KB_DATABASE.md](docs/KB_DATABASE.md), `tests/test_kb_store.py` |
 | จำกัดจำนวนครั้งและบันทึกการใช้งาน | **Implemented** — ไม่เก็บข้อความคำถามหรือ IP | `poc/ratelimit.py`, `poc/events.py` |
 | หน้า `#/demo/*` (เปิดบัญชี แจ้งเตือน พอร์ต ฯลฯ) | **Mockup** — ข้อมูลสมมติ ติดป้าย "ตัวอย่าง" ทุกหน้า | `poc/web/demo.js` |
 | ทดสอบกับผู้ใช้จริง | **Proposed** — ยังไม่มีผลวัด | — |
