@@ -11,6 +11,11 @@ class StaticFilesTest(unittest.TestCase):
             self.assertTrue(body)
             self.assertEqual(content_type, kind)
 
+    def test_serves_discovery_hero(self):
+        body, content_type, _ = app.static_file("/img/discover-brands.png")
+        self.assertTrue(body.startswith(b"\x89PNG"))
+        self.assertEqual(content_type, "image/png")
+
     def test_refuses_paths_outside_the_static_folders(self):
         for path in ("/vendor/../app.py", "/ui/../../app.py", "/vendor/%2e%2e/app.py", "/ui/", "/ui/missing.js",
                      "/fonts/x.exe", "/app.py", "/vendor//preact.js", "/ui/..\\app.py"):

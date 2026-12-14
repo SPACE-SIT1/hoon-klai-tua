@@ -193,13 +193,17 @@ function Home({ deps }) {
 
   return html`<div class="home3">
     <section class="hero3">
-      <h1>หุ้นอยู่ใกล้กว่าที่คิด</h1>
-      <p class="lead">พิมพ์ชื่อแบรนด์ที่คุณใช้ทุกวัน แล้วดูว่าบริษัทเบื้องหลังทำเงินอย่างไร ทุกตัวเลขมีเลขหน้าจากรายงานจริงให้เปิดตรวจ</p>
-      <${Search} directory=${directory} deps=${deps} loading=${load === "loading"} />
-      <p class="trust3">ข้อมูลจาก One Report ปี 2568 และบทวิเคราะห์ Trinity · ไม่ต้องสมัครสมาชิก · ไม่แนะนำซื้อขาย</p>
+      <div class="hero-copy">
+        <h1>รู้จักหุ้นผ่าน<br class="hero-break" />แบรนด์ใกล้ตัว</h1>
+        <p class="lead">เริ่มจากแบรนด์ที่คุณใช้ทุกวัน แล้วดูว่าบริษัทเบื้องหลังทำเงินอย่างไร</p>
+        <${Search} directory=${directory} deps=${deps} loading=${load === "loading"} />
+        <p class="trust3">ค้นด้วยชื่อแบรนด์ได้ ไม่ต้องรู้ชื่อหุ้น</p>
+      </div>
+      <img class="hero-photo" src="/img/discover-brands.png" width="1000" height="667" alt="" fetchpriority="high" />
     </section>
 
-    <section class="brand-grid3" aria-label="แบรนด์">
+    <h2 class="discovery-title" id="featured-brands">แบรนด์ใกล้ตัว</h2>
+    <section class="brand-grid3" aria-labelledby="featured-brands">
       ${directory.length ? directory.map(co => html`<${BrandCard} key=${co.companyId} co=${co} />`)
         : load === "error" ? html`<div class="brand-state"><p role="status">โหลดรายชื่อแบรนด์ไม่สำเร็จ</p>
           <button type="button" class="secondary" onClick=${() => { setLoad("loading"); setAttempt(attempt + 1); }}>ลองโหลดอีกครั้ง</button></div>`

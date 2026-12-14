@@ -225,7 +225,7 @@ function svgIcon(name, cls = "ic") {
 // A question picked on a page goes to the chat, which asks it straight away
 function askLink(companyId, question, label) {
   return el("a", { class: "ctx-go", href: `#/ask/${companyId}`, onclick: e => {
-    if (sheetMedia.matches && onCompanyPage()) { e.preventDefault(); openAskSheet(companyId, question); return; }
+    if (!e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey && onCompanyPage()) { e.preventDefault(); openAskSheet(companyId, question); return; }
     sessionStorage.setItem("hkt-ask-prefill", question);
   } },
     label || "ถาม AI", svgIcon("arrow"));
@@ -371,6 +371,30 @@ function metricTile(f, terms) {
 const NEAR = { cpall: ["bjc", "ค้าปลีกเหมือนกัน"], bjc: ["cpall", "ค้าปลีกเหมือนกัน"], osp: ["cpall", "สินค้าขายผ่านร้านค้าปลีก"],
   mint: ["osp", "สินค้าอุปโภคบริโภคเหมือนกัน"], advanc: ["cpall", "บริการที่คนใช้ทุกวันเหมือนกัน"] };
 
+const CPALL_PROFIT_EXERCISE = "cpall-1q26-profit";
+
+async function fillPracticeTeaser(slot) {
+  try {
+    const result = await getJSON(`/api/exercise?id=${CPALL_PROFIT_EXERCISE}`);
+    const exercise = result.body;
+    const sales = exercise?.facts?.find(f => f.label.startsWith("รายได้จากการขาย"));
+    const profit = exercise?.facts?.find(f => f.label.startsWith("กำไรสุทธิ"));
+    const growth = fact => fact?.value.match(/([+−-]?[\d.]+%) YoY/)?.[1];
+    if (!slot.isConnected || !result.ok || !sales?.url || sales.url !== profit?.url || !growth(sales) || !growth(profit)) return;
+    const metric = (label, fact) => el("div", { class: "practice-metric" },
+      el("span", {}, label), el("strong", {}, growth(fact)));
+    slot.append(el("aside", { class: "practice-teaser", "aria-labelledby": "practice-teaser-title" },
+      el("p", { class: "practice-period" }, "ไตรมาส 1/2569 เทียบกับช่วงเดียวกันปีก่อน"),
+      el("div", { class: "practice-metrics" }, metric("ยอดขาย", sales), metric("กำไรสุทธิ", profit)),
+      el("a", { class: "src", href: sales.url, target: "_blank", rel: "noopener" }, svgIcon("doc"),
+        `บทวิเคราะห์ Trinity หน้า ${sales.page}`),
+      el("h3", { id: "practice-teaser-title" }, exercise.title + "?"),
+      el("div", { class: "actions" },
+        el("a", { class: "button", href: `#/practice/${CPALL_PROFIT_EXERCISE}` }, "ลองฝึกคิด", svgIcon("arrow")),
+        askLink(exercise.companyId, "ทำไมกำไรไตรมาส 1/2569 โตเร็วกว่ายอดขาย", "ถาม AI เรื่องนี้"))));
+  } catch (_) { /* The report card stays usable if the optional exercise is unavailable. */ }
+}
+
 async function cardPage(companyId, sectionId) {
   page("กำลังโหลด…", null);
   const [result, directory] = await Promise.all([getJSON(`/api/card?company=${encodeURIComponent(companyId)}`), brandDirectory()]);
@@ -389,6 +413,7 @@ async function cardPage(companyId, sectionId) {
   const figures = Array.isArray(c.key_figures) ? c.key_figures : [];
   const reviewed = c.reviewed_at ? new Date(c.reviewed_at).toLocaleDateString("th-TH", { dateStyle: "medium" }) : "";
   const hasPractice = companyId === "cpall";
+  const practiceSlot = hasPractice ? el("div", { class: "practice-slot" }) : null;
   const [lead, ...rest] = figures;
   // the profile only changes order and what starts open: every part is still on the page
   const stage = typeof profileStage !== "undefined" ? profileStage() : "new";
@@ -415,7 +440,7 @@ async function cardPage(companyId, sectionId) {
         friendlyMillion(lead.value, lead.unit) ? el("div", { class: "read" }, friendlyMillion(lead.value, lead.unit)) : null,
         el("div", { class: "meta" }, lead.change ? el("span", { class: chgClass(lead.change) }, `${lead.change} จากปีก่อน`) : null,
           el("a", { class: "src", href: lead.url, target: "_blank", rel: "noopener" }, svgIcon("doc"), `One Report หน้า ${lead.page}`))) : null,
-      per100(figures),
+      per100(figures), practiceSlot,
       hasPractice ? (() => { const box = el("div", { class: "fc-slot" }); forecastCompare(box); return box; })() : null,
       el("p", { class: "ctx-note" }, "ตัวเลขไหนยังไม่เข้าใจ ", askLink(companyId, `ผลประกอบการของ ${brand.brand} ปีล่าสุดเป็นอย่างไร`, "ถาม AI ได้เลย")),
       rest.length ? (stage === "new" ? more("ตัวเลขอื่น ๆ ของปีนี้", el("div", { class: "mets" }, rest.map(f => metricTile(f, c.financial_terms))))
@@ -482,6 +507,7 @@ async function cardPage(companyId, sectionId) {
     el("p", { class: "reviewed" }, "ข้อมูลในการ์ดอ้างอิงจากเอกสารต้นทาง พร้อมเลขหน้าให้เปิดตรวจ · ประโยคภาษาง่ายยังรอทีมตรวจรับรอง"),
     el("a", { class: "ask-float", href: `#/ask/${companyId}` }, svgIcon("chat"), "ถาม AI")));
   view.className = "wide";
+  if (practiceSlot) fillPracticeTeaser(practiceSlot);
 
   if ("IntersectionObserver" in window) {
     const spy = new IntersectionObserver(entries => entries.forEach(en => {
@@ -1200,12 +1226,12 @@ function askPage(companyId) {
   if (prefill) { sessionStorage.removeItem("hkt-ask-prefill"); chat.ask(prefill.slice(0, 300)); }
 }
 
-// On a phone, asking from a company page opens a sheet over the page instead of leaving it
+// Contextual questions open over the card. Desktop uses a side panel and mobile uses a bottom sheet.
 const sheetMedia = window.matchMedia("(max-width: 60rem)");
 function openAskSheet(companyId, question) {
   const co = companyOf(companyId);
   const chat = chatBox(co);
-  const sheet = el("dialog", { class: "sheet", "aria-label": `ถาม AI เรื่อง ${co.brand}` },
+  const sheet = el("dialog", { class: "sheet card-chat", "aria-label": `ถาม AI เรื่อง ${co.brand}` },
     el("div", { class: "sheet-head" }, el("span", { class: "grab", "aria-hidden": "true" }),
       logoPlate(co.id, co.brand, "av"), el("strong", {}, `ถามเรื่อง ${co.brand}`),
       el("a", { class: "sheet-full", href: `#/ask/${co.id}` }, "เต็มจอ"),
