@@ -5,7 +5,8 @@ or a page was extracted badly (ADVANC p44, MINT p123), the original is gone. Thi
 bucket kb-pdfs (private) + table kb_pdf_files (sha256, size, path, original link) + the sha256 on the version of
 the text that was extracted from it. Run docs/supabase_pdfs.sql first. Needs SUPABASE_URL and SUPABASE_SERVICE_KEY.
 
-    python3 -m poc.pdf_store upload [company ...] [--dir ~/hkt-pdf]   upload <docId>.pdf for every document found
+    python3 -m poc.pdf_store upload [company ...] [--dir ~/hkt-pdf] [--fetch]   upload <docId>.pdf for every document found;
+                                                                      --fetch downloads a missing one from its link
     python3 -m poc.pdf_store put <company> <docId> <file.pdf>          one file (any name)
     python3 -m poc.pdf_store list [company ...]                        which documents have a stored PDF
     python3 -m poc.pdf_store get <company> <docId> <out.pdf>           download it back (e.g. to extract again)
@@ -24,6 +25,7 @@ from . import kb_store
 BUCKET = "kb-pdfs"
 MAX_BYTES = 50 * 1024 * 1024   # Supabase free plan limit per file
 TIMEOUT = 300
+NOT_DOCUMENTS = ("lessons", "services")
 
 
 class PdfError(Exception):
@@ -123,8 +125,22 @@ def _doc_sources(company_id):
     from . import qa
     found = {}
     for row in qa.load_records(company_id):
+        if row["docId"] in NOT_DOCUMENTS:
+            continue  # our own lessons and service pages: no PDF behind them
         found.setdefault(row["docId"], (row.get("url") or "").split("#")[0] or None)
     return found
+
+
+def _download(url):
+    """The PDF at a public link, or None (the caller reports it as missing)."""
+    from .sources import AGENT
+    try:
+        with urlopen(Request(url, headers={"User-Agent": AGENT}), timeout=120) as response:
+            data = response.read()
+    except OSError as error:
+        print(f"  โหลด {url} ไม่ได้: {type(error).__name__}")
+        return None
+    return data if data.startswith(b"%PDF") else None
 
 
 def main(argv=None):
@@ -142,6 +158,8 @@ def main(argv=None):
                 at = args.index("--dir")
                 folder = Path(args[at + 1]).expanduser()
                 args = args[:at] + args[at + 2:]
+            fetch = "--fetch" in args
+            args = [arg for arg in args if arg != "--fetch"]
             from . import qa
             every = sorted(qa.qa_companies())
             names = [name.lower() for name in args] or every
@@ -152,10 +170,17 @@ def main(argv=None):
                 missing = []
                 for doc_id, url in _doc_sources(company).items():
                     file = folder / f"{doc_id}.pdf"
-                    if not file.exists():
+                    if file.exists():
+                        data = file.read_bytes()
+                    elif fetch and url and url.lower().endswith(".pdf"):
+                        data = _download(url)
+                        if data is None:
+                            missing.append(doc_id)
+                            continue
+                    else:
                         missing.append(doc_id)
                         continue
-                    state = upload(company, doc_id, file.read_bytes(), source_url=url)
+                    state = upload(company, doc_id, data, source_url=url)
                     print(f"  {doc_id}: {'อัปโหลดแล้ว' if state == 'uploaded' else 'มีไฟล์นี้อยู่แล้ว'}")
                 if missing:
                     print(f"  ไม่พบไฟล์ใน {folder}: {', '.join(missing)}")

@@ -76,6 +76,16 @@ class PdfStoreTest(unittest.TestCase):
         self.assertEqual(len(self.db.tables["kb_pdf_files"]), 1)
         self.assertTrue(any("kb_store sync" in line for line in said))
 
+    def test_upload_command_skips_lessons_and_fetches_missing_pdfs(self):
+        recs = [{"docId": "d1", "url": "https://x/d1.pdf#page=2"}, {"docId": "lessons", "url": "#/learn/x"},
+                {"docId": "d2", "url": "https://x/viewer/9"}]
+        with tempfile.TemporaryDirectory() as folder, mock.patch("poc.qa.load_records", return_value=recs), \
+                mock.patch("poc.qa.qa_companies", return_value={"co": {}}), \
+                mock.patch.object(pdf_store, "_download", return_value=PDF) as fetched:
+            self.assertEqual(pdf_store.main(["upload", "co", "--dir", folder, "--fetch"]), 0)
+        fetched.assert_called_once_with("https://x/d1.pdf")  # the viewer page is not a PDF link; lessons skipped
+        self.assertEqual([row["doc_id"] for row in pdf_store.listing("co")], ["d1"])
+
     def test_listing_by_company(self):
         pdf_store.upload("co", "doc-a", PDF)
         self.assertEqual([row["doc_id"] for row in pdf_store.listing("co")], ["doc-a"])

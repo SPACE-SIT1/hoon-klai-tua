@@ -111,7 +111,7 @@ python3 -m poc.kb_store status    # จำนวนเอกสาร ชิ้�
 เปิดใช้ (ครั้งเดียว): รัน `docs/supabase_pdfs.sql` ใน SQL Editor แล้วในโฟลเดอร์โปรเจกต์บน Mac (ตั้ง SUPABASE_URL กับ SUPABASE_SERVICE_KEY แล้ว):
 
 ```
-python3 -m poc.pdf_store upload            # ส่ง ~/hkt-pdf/<docId>.pdf ของทุกบริษัท
+python3 -m poc.pdf_store upload --fetch    # ส่ง ~/hkt-pdf/<docId>.pdf ของทุกบริษัท ไฟล์ไหนไม่มีให้โหลดจากลิงก์เดิม
 python3 -m poc.pdf_store list              # ดูว่ามีไฟล์ไหนแล้ว
 python3 -m poc.pdf_store put <บริษัท> <docId> <ไฟล์.pdf>   # ไฟล์ที่ชื่อไม่ตรง (เช่น CP ALL)
 python3 -m poc.pdf_store get <บริษัท> <docId> <ไฟล์ที่จะบันทึก.pdf>
