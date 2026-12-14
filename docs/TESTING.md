@@ -31,6 +31,7 @@ python3 -B -m unittest tests.test_qa_safety -v      # รันไฟล์เ�
 | ช่องทางอื่น | `test_line.py`, `test_mcp.py`, `test_news.py` | ตรวจลายเซ็น LINE webhook, MCP endpoint, ดึงข่าวแจ้งตลาดฯ |
 | การเรียนรู้ | `test_learning.py`, `test_exercise.py`, `test_general.py` | บทเรียน แบบทดสอบ ฝึกคิด และคำถามความรู้ทั่วไป |
 | AI client | `test_gemini.py`, `test_retry.py` | เรียก Gemini/Gateway, ลองใหม่เมื่อช้า, โมเดลสำรอง |
+| PDF ต้นฉบับใน Supabase Storage | `test_pdf_store.py` | อัปโหลด/ไม่ซ้ำ/เก็บไฟล์ใหม่เคียงไฟล์เก่า/ดาวน์โหลดตรวจ hash/ปฏิเสธไฟล์ที่ไม่ใช่ PDF หรือใหญ่เกิน (Storage จำลอง) |
 | คลังความรู้ใน Supabase | `test_kb_store.py` | sync/เวอร์ชัน/ย้อนกลับ, ค้นจากฐานข้อมูลได้หลักฐานเท่าไฟล์ JSON, ฐานข้อมูลล่มแล้วกลับไปใช้ไฟล์ (Supabase จำลอง; ผลกับ Postgres + pgvector จริงอยู่ใน [KB_DATABASE.md](KB_DATABASE.md)) |
 | ชุดวัดผล | `test_evaluate.py` | เกณฑ์ตัดสินของ `poc.evaluate` และสัดส่วนประเภทคำถาม |
 

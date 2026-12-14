@@ -23,7 +23,7 @@ from html import unescape
 from urllib.parse import parse_qs, unquote, urljoin, urlparse
 from urllib.request import Request, urlopen
 
-from . import build_kb, embed, gemini, ingest, kb_store, sources
+from . import build_kb, embed, gemini, ingest, kb_store, pdf_store, sources
 
 ROOT = Path(__file__).resolve().parent.parent
 COMPANIES_FILE = ROOT / "poc" / "data" / "companies.json"
@@ -201,12 +201,14 @@ def add(company_id, url, *, title=None, date=None, kind="other", pages=None, eng
         fetch = lambda doc: path
     reader = reader or (sources.read_pdf_pymupdf if engine == "pymupdf" else ingest.read_pdf)
     text_file = build_kb.SOURCE_DIR / f"{doc['docId']}.json"
+    pdf_path = None
     if text_file.exists() and not force:
         out(f"1/5 ใช้ข้อความที่ดึงไว้แล้ว {text_file.name}")
         body = json.loads(text_file.read_text(encoding="utf-8"))
     else:
         out("1/5 กำลังดาวน์โหลดและดึงข้อความ …")
-        raw = reader(fetch(doc))
+        pdf_path = fetch(doc)
+        raw = reader(pdf_path)
         meta = {key: doc[key] for key in ("docId", "companyId", "source", "kind", "title", "date", "url")}
         body = {"meta": meta, "pages": [ingest.normalize(text) for text in raw]}
         if not dry_run:
@@ -263,7 +265,7 @@ def add(company_id, url, *, title=None, date=None, kind="other", pages=None, eng
     out(f"\nบันทึกรายงานไว้ที่ {report_file}")
     if to_database and kb_store.configured():
         # B7: the website reads Supabase (HOON_KB_SOURCE=db), so the document is live without a deploy
-        out("5/5 ส่งเข้าฐานข้อมูล Supabase …")
+        out("5/5 ส่งเข้าฐานข้อมูล Supabase (ข้อความ + PDF ต้นฉบับ) …")
         try:
             summary["database"] = kb_store.sync_company(company_id, rows, only_doc=doc["docId"],
                                                         note="poc.add_doc", out=out).get(doc["docId"])
@@ -272,11 +274,30 @@ def add(company_id, url, *, title=None, date=None, kind="other", pages=None, eng
                 f"{company_id} ภายหลังได้")
         else:
             out(f"    เว็บที่อ่านจากฐานข้อมูลจะเห็นเอกสารนี้ภายใน {kb_store.CACHE_SECONDS // 60} นาที ไม่ต้อง deploy")
+            saved = _store_pdf(company_id, doc, pdf_path, file, out)
+            if saved:
+                summary["pdf"] = saved
     elif to_database:
         out("5/5 ข้ามฐานข้อมูล: ยังไม่ได้ตั้ง SUPABASE_URL และ SUPABASE_SERVICE_KEY (เว็บจะเห็นหลัง git push)")
     out("ขั้นต่อไป (เก็บไฟล์สำรองใน GitHub): git add docs/sources poc/data && "
         f"git commit -m 'Add {doc['docId']}' && git push")
     return summary
+
+
+def _store_pdf(company_id, doc, pdf_path, file, out):
+    """Keep the original PDF in Supabase Storage (I1b). Never stops the run: the text is already saved."""
+    candidates = [pdf_path, Path(file).expanduser() if file else None, Path(sources.CACHE) / f"{doc['docId']}.pdf"]
+    path = next((Path(p) for p in candidates if p and Path(p).exists()), None)
+    if path is None:
+        out("    ไม่พบไฟล์ PDF ในเครื่อง จึงไม่ได้เก็บต้นฉบับ (ใช้ --file ระบุไฟล์ หรือ python3 -m poc.pdf_store put)")
+        return None
+    try:
+        state = pdf_store.upload(company_id, doc["docId"], path.read_bytes(), source_url=doc.get("url"), out=out)
+    except pdf_store.PdfError as error:
+        out(f"    เก็บ PDF ต้นฉบับไม่สำเร็จ ({error}) ข้อความเข้าฐานข้อมูลแล้ว ลอง python3 -m poc.pdf_store put ภายหลัง")
+        return None
+    out("    เก็บ PDF ต้นฉบับใน Supabase Storage แล้ว" if state == "uploaded" else "    PDF ต้นฉบับไฟล์นี้เก็บไว้แล้ว")
+    return state
 
 
 def main(argv=None):
