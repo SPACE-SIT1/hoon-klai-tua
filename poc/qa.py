@@ -541,6 +541,9 @@ def ask(payload, *, provider=None, embedder=None, news_source=None, json_provide
         # live SET announcements (poc/news.py, cached 6 h) have no embeddings, so blending them with
         # the vector score would always sink them: rank them by keywords on their own instead
         evidence = news_evidence(question.strip(), news_source()) + evidence
+    if retrieve.LAST_YEAR.search(question) and not retrieve.YEAR.search(question):
+        # "ปีที่แล้ว" means the latest full year in the documents; the model cannot know today's date (BJC, 14 Dec 2569)
+        question = f"{question.strip()} (ปีที่แล้ว = ปี {retrieve.LATEST_YEAR})"
     return generate_answer(question.strip(), evidence, provider=provider or gemini.answer)
 
 

@@ -157,6 +157,22 @@
       "page": 123,
       "url": "https://bjc.listedcompany.com/misc/one-report/20260403-bjc-one-report2025-th.pdf#page=123",
       "printedPage": 121
+    },
+    "bjc-onereport-2568-p138-2": {
+      "id": "bjc-onereport-2568-p138-2",
+      "title": "แบบ 56-1 One Report 2568 ของ BJC",
+      "date": "2026-04-03",
+      "page": 138,
+      "url": "https://bjc.listedcompany.com/misc/one-report/20260403-bjc-one-report2025-th.pdf#page=138",
+      "printedPage": 136
+    },
+    "bjc-onereport-2568-p138-3": {
+      "id": "bjc-onereport-2568-p138-3",
+      "title": "แบบ 56-1 One Report 2568 ของ BJC",
+      "date": "2026-04-03",
+      "page": 138,
+      "url": "https://bjc.listedcompany.com/misc/one-report/20260403-bjc-one-report2025-th.pdf#page=138",
+      "printedPage": 136
     }
   },
   "reviewed_by": "ทีม PerfectFamily",
@@ -227,6 +243,13 @@
         ]
       },
       {
+        "text": "ทั้งบริษัท (งบการเงินรวม) มีกำไรส่วนที่เป็นของบริษัทใหญ่ปี 2568 อยู่ที่ 4,011,047 พันบาท ใกล้เคียงปี 2567 ที่ 4,001,403 พันบาท กำไรต่อหุ้น 1.00 บาท",
+        "citationIds": [
+          "bjc-onereport-2568-p138-2",
+          "bjc-onereport-2568-p138-3"
+        ]
+      },
+      {
         "text": "กลุ่มสารให้ความคงตัวในอาหารยังคงรักษาฐานตลาดและระดับยอดขายได้ใกล้เคียงกับปีก่อน แม้จะเผชิญการแข่งขันด้านราคาจากผู้ผลิตในจีน มาเลเซีย และอินโดนีเซีย",
         "citationIds": [
           "bjc-onereport-2568-p67-3"
@@ -251,7 +274,7 @@
         ]
       },
       {
-        "text": "กำไรสุทธิส่วนที่เป็นของผู้ถือหุ้นของบริษัทอยู่ที่ 2,809 ล้านบาท ลดลง 1,188 ล้านบาท หรือ 29.7% จากปีก่อน",
+        "text": "กลุ่มค้าปลีกสมัยใหม่ (Big C) มีกำไรสุทธิส่วนที่เป็นของผู้ถือหุ้นของบริษัท 2,809 ล้านบาท ลดลง 1,188 ล้านบาท หรือ 29.7% จากปีก่อน (เป็นกำไรเฉพาะกลุ่มธุรกิจนี้)",
         "citationIds": [
           "bjc-onereport-2568-p123-1"
         ]
