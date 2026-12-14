@@ -660,9 +660,11 @@ async function evolutionPage() {
       el("a", { class: "button secondary", href: "#/card/cpall" }, "กลับไปการ์ด CPALL")));
 }
 
-async function workspacePage() {
+async function workspacePage(selectedId) {
+  const hash = location.hash;
   const area = el("div", {});
-  const ups = (await getJSON("/api/updates")).body;
+  const ups = (await getJSON("/api/updates").catch(() => ({}))).body;
+  if (location.hash !== hash) return;
   const updates = Array.isArray(ups) ? ups : [];
   const render = () => {
     const watch = readWatch(), journal = readJournal();
@@ -677,6 +679,19 @@ async function workspacePage() {
           el("a", { href: "#/" }, el("span", { class: "mini-ic" }, svgIcon("bookmark")), el("span", {}, "ติดตามแบรนด์ที่คุณใช้", el("small", {}, "กดติดตามที่หน้าบริษัท")), svgIcon("arrow")),
           el("a", { href: "#/practice/cpall-1q26-profit" }, el("span", { class: "mini-ic" }, svgIcon("bulb")), el("span", {}, "ลองฝึกคิด 3 นาที", el("small", {}, "คำตอบบันทึกไว้ทบทวนได้")), svgIcon("arrow")),
           el("a", { href: "#/learn" }, el("span", { class: "mini-ic" }, svgIcon("doc")), el("span", {}, "อ่านบทเรียนสั้น", el("small", {}, "ไม่ถึง 2 นาทีต่อบท")), svgIcon("arrow")))) : null,
+      entries.length ? el("section", { class: "journal" },
+        el("h2", {}, "บันทึกจากการฝึกคิด"),
+        el("p", { class: "note" }, "เก็บในเบราว์เซอร์นี้ เปิดทบทวนคำตอบเดิมได้"),
+        entries.map(([id, e]) => el("details", { class: "journal-entry", open: id === selectedId },
+          el("summary", {}, e.title),
+          el("p", { class: "src-label" }, `บันทึกเมื่อ ${new Date(e.savedAt).toLocaleString("th-TH", { dateStyle: "medium", timeStyle: "short" })}`),
+          answerList(e.answer),
+          el("div", { class: "actions" },
+            el("a", { class: "button secondary", href: `#/practice/${encodeURIComponent(id)}` }, "ทำโจทย์นี้อีกครั้ง"),
+            el("button", { type: "button", class: "link", onclick: () => {
+              const all = readJournal(); delete all[id];
+              localStorage.setItem("hkt-journal", JSON.stringify(all)); render();
+            } }, "ลบบันทึกนี้"))))) : null,
       conts.length ? el("section", {}, el("h2", {}, "ทำต่อจากครั้งก่อน"),
         el("p", { class: "note" }, "แยกตามสิ่งที่คุณเปิดค้างไว้: หน้าบริษัท บทเรียน และโจทย์ฝึกคิด"),
         el("div", { class: "cont-list" }, conts.map(continueCard))) : null,
@@ -692,18 +707,6 @@ async function workspacePage() {
               localStorage.setItem("hkt-watch", JSON.stringify(readWatch().filter(x => x !== id))); render();
             } }, "เลิกติดตาม"));
         }))) : null,
-      entries.length ? el("section", {}, el("details", { class: "more journal" },
-        el("summary", {}, `บันทึกจากการฝึกคิด (${entries.length})`),
-        entries.map(([id, e]) => el("div", { class: "box" },
-          el("h3", {}, e.title),
-          el("p", { class: "src-label" }, `บันทึกเมื่อ ${new Date(e.savedAt).toLocaleString("th-TH", { dateStyle: "medium", timeStyle: "short" })}`),
-          answerList(e.answer),
-          el("div", { class: "actions" },
-            el("a", { class: "button secondary", href: `#/practice/${encodeURIComponent(id)}` }, "ทำโจทย์นี้อีกครั้ง"),
-            el("button", { type: "button", class: "link", onclick: () => {
-              const all = readJournal(); delete all[id];
-              localStorage.setItem("hkt-journal", JSON.stringify(all)); render();
-            } }, "ลบบันทึกนี้")))))) : null,
       typeof readProfile !== "undefined" ? el("section", { class: "ws-profile" },
         el("p", {}, readProfile().done ? profileSummary(readProfile()) : "ยังไม่ได้บอกระดับความรู้ ตอบ 2 ข้อสั้น ๆ เพื่อให้แนะนำเส้นทางได้ตรงขึ้น", " ",
           el("a", { href: "#/onboarding" }, readProfile().done ? "แก้คำตอบ" : "ตอบ 2 ข้อ"),
@@ -724,6 +727,7 @@ async function workspacePage() {
   };
   page("พื้นที่ของฉัน", "หุ้นที่ติดตาม สิ่งที่ทำค้างไว้ และบันทึกการฝึกคิด ไม่ต้องสมัครสมาชิก", area);
   render();
+  if (selectedId) area.querySelector(".journal-entry[open] > summary")?.focus();
 }
 
 function onceTrack(id, name) {
@@ -1048,7 +1052,7 @@ async function practicePage(id) {
       done
         ? el("div", { class: "panel" }, el("h2", {}, "ไปต่อ"),
             el("p", {}, readJournal()[id]
-              ? el("span", {}, "บันทึกไว้แล้ว ", el("a", { href: "#/workspace" }, "ดูในพื้นที่ของฉัน"))
+              ? el("span", {}, "บันทึกไว้แล้ว ", el("a", { href: `#/workspace/${encodeURIComponent(id)}` }, "เปิดคำตอบที่บันทึก"))
               : el("button", { type: "button", class: "secondary", onclick: () => { saveJournal(id, ex.title, mine); render(); } },
                   "บันทึกคำตอบไว้ทบทวน (เก็บในเครื่องนี้)")),
             el("div", { class: "actions" },
@@ -1163,10 +1167,12 @@ function chatBox(co) {
     const reply = el("div", { class: `msg ai answer ${body.status}` },
       body.status === "answered" && body.basis ? el("p", { class: "basis" + (body.basis === "general" ? " gen" : "") },
         body.basis === "general" ? (body.note || "ความรู้ทั่วไป ยังไม่มีเอกสารอ้างอิงในระบบ") : "ความรู้พื้นฐาน · อ้างอิงบทเรียนของหุ้นใกล้ตัว") : null,
-      el("p", {}, body.message),
-      body.citations && body.citations.length
-        ? el("p", { class: "note" }, "ที่มา: ", el("span", { class: "cites" }, body.citations.map(citeLink)))
+      Array.isArray(body.citations) && body.citations.length
+        ? el("details", { class: "answer-sources" },
+            el("summary", {}, svgIcon("doc"), `ดูแหล่งอ้างอิง (${body.citations.length})`),
+            el("ul", {}, body.citations.map(c => el("li", {}, citeLink(c)))))
         : null,
+      el("p", {}, body.message),
       body.status === "refused" && Array.isArray(body.next) && body.next.length
         ? el("div", { class: "actions" }, body.next
           .filter(n => typeof n.url === "string" && n.url.startsWith("#/"))
@@ -1183,7 +1189,7 @@ function chatBox(co) {
           } }, "คำตอบนี้ผิด?"))
         : null);
     pending.replaceWith(reply);
-    // show the start of the answer, so its sources and the "wrong?" link are found by reading on, not by hunting (UXS-05)
+    // Bring the answer and its source control into view together.
     reply.scrollIntoView({ block: "start", behavior: "smooth" });
   }
   const node = el("div", { class: "chat-wrap" },
@@ -1716,7 +1722,7 @@ function route() {
   const parts = hash.slice(2).split("/");
   const pages = {
     "": home, card: () => cardPage(parts[1] || "cpall", parts[2]), ask: () => askPage(parts[1]),
-    learn: () => parts[1] ? lessonPage(parts[1]) : learnList(), quiz: quizPage, flashcards: flashcardPage, workspace: workspacePage, evolution: evolutionPage, start: startPage, budget: budgetPage,
+    learn: () => parts[1] ? lessonPage(parts[1]) : learnList(), quiz: quizPage, flashcards: flashcardPage, workspace: () => workspacePage(parts[1]), evolution: evolutionPage, start: startPage, budget: budgetPage,
     services: servicesPage, stats: statsPage, line: linePage, mcp: mcpPage,
     practice: () => parts[1] ? practicePage(parts[1]) : practiceList(),
     status: statusPage,

@@ -1070,3 +1070,14 @@ label.pick input { margin-top: .25rem; width: 1.15rem; height: 1.15rem; flex: no
   .home3 .hero3 .search1 > button { padding-inline: .75rem; }
   .discovery-title { margin-top: 1.4rem; }
 }
+
+.answer-sources { margin: 0 0 .65rem; background: var(--mist); border-radius: .7rem; }
+.answer-sources summary, .journal-entry summary { min-height: 44px; padding: .65rem .85rem; font-weight: 600; color: var(--navy); cursor: pointer; overflow-wrap: anywhere; }
+.answer-sources summary svg { width: 1rem; height: 1rem; margin-inline: .35rem; vertical-align: -.12em; fill: none; stroke: currentColor; stroke-width: 1.7; }
+.answer-sources ul { display: grid; gap: .4rem; padding: 0 .85rem .7rem 1.8rem; margin: 0; }
+.answer-sources .cite { white-space: normal; overflow-wrap: anywhere; }
+.journal-entry { background: #fff; border: 1px solid var(--line); border-radius: var(--r-md); margin-block: .7rem; }
+.journal-entry[open] { border-color: var(--navy); }
+.journal-entry > :not(summary) { margin-inline: .85rem; }
+.journal-entry .actions { margin-bottom: .85rem; flex-wrap: wrap; }
+.answer-sources summary:focus-visible, .journal-entry summary:focus-visible { outline: 2px solid var(--navy); outline-offset: 2px; }
