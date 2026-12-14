@@ -264,10 +264,15 @@ function termFor(label, terms) {
   });
 }
 
+// one link per page, in page order (was "หน้า 64หน้า 63", QA 14 Dec); CSS puts a gap between neighbours
+function sortedCites(ids, cites) {
+  return ids.map(id => cites[id]).filter(Boolean).filter((c, i, all) => all.findIndex(o => o.url === c.url) === i)
+    .sort((a, b) => (a.printedPage || a.page || 0) - (b.printedPage || b.page || 0));
+}
 function pointList(field, cites, max) {
   const list = ((field && field.items) || []).slice(0, max || 99);
   return el("ul", { class: "points" }, list.map(item => el("li", {}, item.text, " ",
-    item.citationIds.map(id => cites[id]).filter(Boolean).filter((c, i, all) => all.findIndex(o => o.url === c.url) === i)
+    sortedCites(item.citationIds, cites)
       .map(c => el("a", { class: "pg", href: c.url, target: "_blank", rel: "noopener", onclick: () => track("citation_open", { id: c.id }) },
         `หน้า ${c.printedPage || c.page}`)))));
 }
@@ -325,7 +330,7 @@ function followButton(companyId, ticker) {
 // ภาษาง่ายเป็นร่างรอทีมตรวจ: แสดงคู่กับข้อความต้นฉบับจากรายงานเสมอ (UXC-05)
 const PLAIN_TAG = "ภาษาง่าย ร่างโดย AI · รอทีมตรวจรับรอง";
 function pageLinks(item, cites) {
-  return item.citationIds.map(id => cites[id]).filter(Boolean).filter((c, i, all) => all.findIndex(o => o.url === c.url) === i)
+  return sortedCites(item.citationIds, cites)
     .map(c => el("a", { class: "pg", href: c.url, target: "_blank", rel: "noopener", onclick: () => track("citation_open", { id: c.id }) },
       `หน้า ${c.printedPage || c.page}`));
 }
@@ -403,8 +408,10 @@ function revenueMix(mix, ticker, parentName, brandName) {
   const page = mix.printedPage || mix.page;
   const mine = mix.parts.findIndex(p => (p.examples || []).some(b => brandName && (brandName.startsWith(b) || b.startsWith(brandName))));
   const baht = n => `${n.toLocaleString("th-TH")} ล้านบาท`;
+  // "อื่น ๆ" / "รายได้อื่น" rows are not a business: count only the real groups, so the title agrees with the text below (QA 14 Dec)
+  const groups = mix.parts.filter(p => !/^(อื่น|รายได้อื่น)/.test(p.label)).length;
   return el("section", { class: "mix", "aria-label": `ภาพรวมธุรกิจของ ${ticker}` },
-    el("h3", {}, `${ticker} มีธุรกิจ ${mix.parts.length} กลุ่ม`),
+    el("h3", {}, `${ticker} มีธุรกิจหลัก ${groups} กลุ่ม`),
     el("p", { class: "mix-lead" }, `${parentName || ticker} ไม่ได้มีแค่${brandName ? ` ${brandName}` : "แบรนด์เดียว"} รายได้ปี ${mix.year} ที่รายงานแยกตามกลุ่มธุรกิจรวม ${baht(mix.totalMillion)}`),
     el("div", { class: "seg mix-bar", role: "img", "aria-label": mix.parts.map(p => `${p.label} ${p.pct}%`).join(", ") },
       mix.parts.map((p, i) => el("span", { class: `s${i + 1}`, style: `flex:${p.pct}` }, p.pct >= 9 ? el("b", {}, `${Math.round(p.pct)}%`) : null))),
@@ -460,12 +467,13 @@ async function cardPage(companyId, sectionId) {
   const sections = [
     ["biz", "ธุรกิจ", el("section", { class: "blk", id: "sec-biz", "data-terms": newTermScope() },
       el("h2", {}, "ทำธุรกิจอะไร และหาเงินจากไหน"), summaryLine(sum.biz),
-      revenueMix(c.revenue_mix, c.ticker, brand.short, brand.brand),
+      stage === "follow" ? null : revenueMix(c.revenue_mix, c.ticker, brand.short, brand.brand),
       split ? el("figure", { class: "seg-wrap" },
         el("div", { class: "seg", role: "img", "aria-label": split.parts.map(p => `${p.label} ${p.pct}%`).join(", ") },
           split.parts.map((p, i) => el("span", { class: `s${i + 1}`, style: `flex:${p.pct}` }, el("b", {}, `${p.pct}%`)))),
         el("ul", { class: "seg-legend" }, split.parts.map((p, i) => el("li", {}, el("i", { class: `s${i + 1}` }), el("b", {}, `${p.pct}%`), " ", p.label))),
-        el("figcaption", { class: "cap" }, el("span", {}, split.title),
+        el("figcaption", { class: "cap" }, el("span", {}, split.title,
+          c.revenue_mix ? " สัดส่วนกำไรนี้คิดก่อนหักรายการระหว่างบริษัทในเครือ ส่วนกล่องรายได้ด้านบนคิดหลังหัก จึงเทียบกันตรง ๆ ไม่ได้" : null),
           el("a", { class: "src", href: split.url, target: "_blank", rel: "noopener" }, svgIcon("doc"), `หน้า ${split.page}`))) : null,
       plainList(c.business_model, plain.business_model, cites, 0, 2),
       more("อ่านเพิ่ม", plainList(c.business_model, plain.business_model, cites, 2), originals([[null, c.business_model]], cites)))],
@@ -484,7 +492,7 @@ async function cardPage(companyId, sectionId) {
       moreOpen(stage === "follow", "อ่านผลจริงและประมาณการ",
         el("h3", {}, "ผลประกอบการจริง"), el("p", { class: "src-label" }, "จากรายงานของบริษัท · เกิดขึ้นแล้ว"), pointList(c.actual_results, cites),
         el("h3", {}, "ประมาณการจากบทวิเคราะห์ Trinity"),
-        el("p", { class: "src-label" }, `บทวิเคราะห์วันที่ ${c.research_date || "-"} · เป็นการคาดการณ์ อาจเปลี่ยนได้`),
+        el("p", { class: "src-label" }, `บทวิเคราะห์วันที่ ${c.research_date ? new Date(c.research_date).toLocaleDateString("th-TH", { dateStyle: "medium" }) : "-"} · เป็นการคาดการณ์ อาจเปลี่ยนได้`),
         pointList(c.forecast_results, cites), el("h3", {}, "สมมติฐานที่ใช้"), pointList(c.assumptions, cites),
         el("p", { class: "note" }, el("a", { href: "#/learn/actual-vs-forecast" }, "ผลจริงกับประมาณการต่างกันอย่างไร"))))],
     ["risk", "โอกาสและความเสี่ยง", el("section", { class: "blk", id: "sec-risk", "data-terms": newTermScope() },
@@ -539,6 +547,8 @@ async function cardPage(companyId, sectionId) {
       " คำไหนไม่คุ้น แตะ ⓘ ข้างคำนั้น")),
     el("div", { class: "readbar" },
       typeof levelSwitch !== "undefined" ? levelSwitch() : null),
+    // "อ่านงบเองได้" starts with the analyst view; the parent-company overview still comes first (QA 14 Dec)
+    stage === "follow" ? revenueMix(c.revenue_mix, c.ticker, brand.short, brand.brand) : null,
     anchors, ordered.map(s => s[2]), endBlock,
     // the one place the page says how it was made (was three lines saying the same, SiT feedback 14 Dec)
     el("p", { class: "reviewed" }, "ตัวเลขทุกตัวยกจากรายงานจริง กดเลขหน้าเพื่อเปิดต้นฉบับได้ ประโยคภาษาง่ายเขียนโดย AI และทีมกำลังตรวจ"),
@@ -891,7 +901,9 @@ function trendChart(fact) {
 
 async function practicePage(id) {
   page("กำลังโหลดโจทย์…", null);
-  const result = await getJSON(`/api/exercise?id=${encodeURIComponent(id)}`);
+  // the glossary rides with the company card: practice facts get the same ⓘ as the company page (QA 14 Dec)
+  const [result, glossary] = await Promise.all([getJSON(`/api/exercise?id=${encodeURIComponent(id)}`), getJSON("/api/card?company=cpall")]);
+  glossaryReset(glossary.ok && glossary.body && glossary.body.glossary && glossary.body.glossary.terms);
   if (!result.ok) {
     page("ไม่พบโจทย์นี้", "ลิงก์อาจผิดหรือโจทย์ถูกนำออกแล้ว", nextButton("#/card/cpall", "กลับไปที่การ์ด CPALL"));
     return;
@@ -908,7 +920,7 @@ async function practicePage(id) {
     el("p", { class: "k" }, logoPlate(ex.companyId, companyOf(ex.companyId).brand, "av"), "สถานการณ์จริงจากบทวิเคราะห์ Trinity"),
     el("p", { class: "situ-q" }, ex.question),
     ex.facts.map(trendChart).find(Boolean),
-    el("ul", { class: "facts" }, ex.facts.map(f => el("li", {}, el("span", {}, f.label), el("b", {}, f.value), " ",
+    el("ul", { class: "facts" }, ex.facts.map(f => el("li", {}, el("span", {}, withTerms(f.label)), el("b", {}, withTerms(f.value)), " ",
       el("a", { class: "pg", href: f.url, target: "_blank", rel: "noopener" }, `หน้า ${f.page}`)))));
   const area = el("div", { "aria-live": "polite" });
 
@@ -1238,8 +1250,8 @@ function chatBox(co) {
   }
   const node = el("div", { class: "chat-wrap" },
     el("div", { class: "msg ai hello" }, co.general
-      ? "สวัสดีครับ ถามเรื่องการลงทุนทั่วไปได้เลย เช่น ตัวเลขทางการเงินบอกอะไร หรือควรประเมินอะไรก่อนตัดสินใจ ถ้าถามถึงบริษัทไหน ใส่ชื่อแบรนด์มาด้วย ผมจะตอบจากรายงานของบริษัทนั้นพร้อมเลขหน้า"
-      : `สวัสดีครับ ถามเรื่อง ${co.brand} (${co.ticker}) ได้เลย ผมตอบจากรายงานจริงพร้อมเลขหน้า ถามความรู้ทั่วไปก็ได้ เช่น EPS ดูเพื่ออะไร`),
+      ? "สวัสดีครับ ถามได้เลย เช่น ตัวเลขทางการเงินบอกอะไร หรือควรประเมินอะไรก่อนตัดสินใจ ถ้าถามถึงบริษัทไหน ใส่ชื่อแบรนด์มาด้วย จะตอบจากรายงานของบริษัทนั้นพร้อมเลขหน้า"
+      : `สวัสดีครับ ถามเรื่อง ${co.brand} (${co.ticker}) ได้เลย ถามความรู้ทั่วไปก็ได้ เช่น EPS ดูเพื่ออะไร`),
     output,
     el("div", { class: "chips" }, examples),
     status,
@@ -1259,7 +1271,7 @@ function askPage(companyId) {
     el("div", { class: "ask-head" }, co.general ? genIcon : logoPlate(co.id, co.brand, "xs"),
       el("div", {}, el("h1", {}, co.general ? "ถามเรื่องการลงทุน" : `ถามเรื่อง ${co.brand}`),
         el("p", { class: "lead" }, co.general
-          ? "ถามได้เลยโดยไม่ต้องเลือกบริษัท เช่น ตัวเลขนี้บอกอะไร หรือควรประเมินอะไรก่อนตัดสินใจ อยากถามเจาะบริษัทไหน เลือกด้านล่างหรือพิมพ์ชื่อแบรนด์"
+          ? "ไม่ต้องเลือกบริษัทก็ถามได้ อยากถามเจาะบริษัทไหน เลือกด้านล่าง"
           : "ตอบจากรายงานบริษัท บทวิเคราะห์ Trinity และบทเรียน พร้อมเลขหน้า ถ้าข้อมูลไม่พอจะบอกตรง ๆ"))),
     el("p", { class: "co-switch-k" }, "ถามเรื่อง (ไม่บังคับเลือก)"),
     el("nav", { class: "co-switch", "aria-label": "เลือกเรื่องที่จะถาม" }, [GENERAL, ...COMPANY_LIST].map(o => o.id === co.id
@@ -1311,7 +1323,7 @@ async function learnList() {
   const first = (typeof profileStage !== "undefined" && profileStage() !== "new") ? ["sssg", "actual-vs-forecast", "pe"] : ["eps", "margin", "read-risks"];
   const rank = l => { const i = first.indexOf(l.id); return i < 0 ? 99 : i; };
   all.sort((a, b) => rank(a) - rank(b));
-  page("เรียนรู้ทีละเรื่อง", "บทสั้น อ่านจบในไม่ถึง 2 นาที ยกตัวอย่างจากรายงานจริงของ CPALL อ่านเรื่องไหนก่อนก็ได้",
+  page("เรียนรู้ทีละเรื่อง", "บทสั้น อ่านจบในไม่ถึง 2 นาที พร้อมตัวอย่างจากรายงานจริงของบริษัทที่คุณเปิดดู",
     el("p", { class: "read-first" }, svgIcon("doc"), el("span", {}, el("b", {}, "บทเรียนเป็นตัวช่วย ไม่ต้องอ่านก่อน"),
       " เปิดหน้าบริษัทอ่านได้เลย แล้วค่อยกลับมาอ่านเรื่องที่สงสัย")),
     el("section", { class: "review-pick", "aria-label": "ทบทวน" }, el("h2", {}, "ทบทวนสิ่งที่เรียน"),
@@ -1437,11 +1449,15 @@ async function lessonPage(id) {
 }
 
 async function quizPage() {
-  const quiz = byLevel((await getJSON("/api/quiz")).body || [], typeof profileStage !== "undefined" ? profileStage() : "new");
+  const stage = typeof profileStage !== "undefined" ? profileStage() : "new";
+  const quiz = byLevel((await getJSON("/api/quiz")).body || [], stage);
   const result = el("div", { "aria-live": "polite" });
   const form = el("form", { onsubmit: submit },
     quiz.map((q, n) => el("fieldset", {},
       el("legend", {}, `${n + 1}. ${q.question}`),
+      // same level tag as the practice list, so the reader sees why this order (QA 14 Dec)
+      q.level && LEVEL_NAME[q.level] ? el("span", { class: "ex-level" + (q.level === stage ? " fit" : "") },
+        q.level === stage ? `เหมาะกับระดับคุณ · ${LEVEL_NAME[q.level]}` : `ระดับ ${LEVEL_NAME[q.level]}`) : null,
       q.options.map((option, i) => el("label", {},
         el("input", { type: "radio", name: q.id, value: String(i), required: true }), " ", option)))),
     el("div", { class: "actions" }, el("button", { type: "submit" }, "ส่งคำตอบ")));
@@ -1462,6 +1478,7 @@ async function quizPage() {
       el("p", { class: "score" }, `ได้ ${g.score} จาก ${g.total} ข้อ`),
       // results come in file order; the questions were shown in level order
       el("ul", { class: "items" }, quiz.map(q => g.results.find(r => r.id === q.id)).filter(Boolean).map(r => el("li", {},
+        el("b", {}, `ข้อ ${quiz.findIndex(q => q.id === r.id) + 1} `),
         el("span", { class: r.correct ? "ok" : "no" }, r.correct ? "ถูก" : `ข้อที่ถูกคือ “${quiz.find(q => q.id === r.id).options[r.answer]}”`),
         " — ", r.explanation)))),
       el("div", { class: "actions" },

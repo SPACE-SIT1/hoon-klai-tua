@@ -561,7 +561,7 @@ def general_answer(question, *, json_provider=None):
     body = with_headline(result("answered", message.strip(), [{key: lookup[i][key] for key in general.CITE_KEYS} for i in ids]), headline)
     body["basis"] = "general" if response.get("usedGeneralKnowledge") or not ids else "lessons"
     if body["basis"] == "general":
-        body["note"] = general.GENERAL_NOTE
+        body["note"] = general.GENERAL_NOTE_WITH_SOURCES if ids else general.GENERAL_NOTE
     return body
 
 

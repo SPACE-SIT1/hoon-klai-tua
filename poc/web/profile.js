@@ -82,7 +82,8 @@ function welcomeScreen(onDone, editing) {
       else { draft.goals = [value]; finish(); }
     };
     view.className = "welcome";
-    view.replaceChildren(
+    // native replaceChildren prints null as the text "null": drop the parts this step does not have (QA 14 Dec)
+    view.replaceChildren(...[
       el("aside", { class: "wl-side", "aria-hidden": "true" },
         el("span", { class: "wl-tri" }),
         el("p", {}, "หุ้นอยู่ใกล้กว่าที่คิด"),
@@ -103,7 +104,7 @@ function welcomeScreen(onDone, editing) {
       el("div", { class: "wl-foot" },
         step > 0 ? el("button", { type: "button", class: "link", onclick: () => { step = 0; render(); } }, "ย้อนกลับ") : null,
         el("button", { type: "button", class: "link", onclick: skip }, editing ? "ยกเลิก" : "ข้ามไปเลือกแบรนด์"),
-        el("span", { class: "note" }, "คำตอบเก็บในเบราว์เซอร์นี้เท่านั้น เปลี่ยนได้ที่พื้นที่ของฉัน")));
+        el("span", { class: "note" }, "คำตอบเก็บในเบราว์เซอร์นี้เท่านั้น เปลี่ยนได้ที่พื้นที่ของฉัน"))].filter(Boolean));
     // focus the heading, not an option: a ring on the first option would look like it is already chosen
     const h = view.querySelector("h1"); if (h) h.focus({ preventScroll: true });
     window.scrollTo(0, 0);
@@ -174,7 +175,8 @@ function recommendedStep() {
 function profileSummary(p) {
   const st = STAGES[profileStage(p)], goal = (p.goals || [])[0];
   const g = GOAL_CHOICES.find(x => x[0] === goal);
-  return [st.label, g && g[1], `คำอธิบาย: ${LEVELS[p.level || "beginner"]}`].filter(Boolean).join(" · ");
+  // the level label already says how things are explained; a second "คำอธิบาย: มีพื้นฐาน" read like a different level (QA 14 Dec)
+  return [st.label, g && g[1]].filter(Boolean).join(" · ");
 }
 
 // ---------- ปุ่มสลับระดับคำอธิบาย ----------

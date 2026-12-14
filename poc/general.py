@@ -89,7 +89,7 @@ def evidence(question, limit=4):
 
 
 INSTRUCTIONS = (
-    "You teach investing basics to Thai beginners for a stock-learning site (polite, ครับ never ค่ะ). Keep every point consistent with the others. Answer the question in simple, friendly Thai: "
+    "You teach investing basics to Thai beginners for a stock-learning site (polite: end the answer with ครับ once at most, never on every point, never ค่ะ). Keep every point consistent with the others. Answer the question in simple, friendly Thai: "
     "put the direct answer in headline (one short sentence the reader must see first); in message give up to 5 short points "
     "(each on its own line starting with •) on how to use or read it, and end with one line on a common mistake, without repeating the headline. Use the evidence first and cite the ids you used in citationIds. "
     "If the evidence does not cover something the question needs, you may explain it from widely accepted investing knowledge; "
@@ -112,5 +112,7 @@ SCHEMA = {
     "additionalProperties": False,
 }
 GENERAL_NOTE = "บางส่วนเป็นความรู้ทั่วไปที่ AI อธิบาย ยังไม่มีเอกสารอ้างอิงในระบบ"
+# when lessons are cited too, "no document" read as a contradiction of the sources shown below (QA 14 Dec)
+GENERAL_NOTE_WITH_SOURCES = "บางส่วนอธิบายจากความรู้ทั่วไปของ AI เพิ่มจากบทเรียนที่อ้างด้านล่าง"
 SHOWN_KEYS = ("id", "title", "text")
 CITE_KEYS = ("id", "title", "url")

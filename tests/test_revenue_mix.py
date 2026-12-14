@@ -79,6 +79,21 @@ class RevenueMixApiTest(unittest.TestCase):
 
 
 
+class SummaryAgreesWithTheMixTest(unittest.TestCase):
+    def test_summary_shares_are_the_ones_in_the_box(self):
+        # QA 14 Dec: MINT's first line said hotels 66.56% while the box below it said 78.29%
+        import json, re
+        from pathlib import Path
+        plain = json.loads((Path(__file__).resolve().parent.parent / "poc" / "data" / "card_plain.json").read_text(encoding="utf-8"))
+        for company, body in plain["companies"].items():
+            mix = qa.revenue_mix(company)
+            if not mix:
+                continue
+            shown = {p["pctText"].rstrip("%") for p in mix["parts"]}
+            for pct in re.findall(r"(\d+\.\d+)%", body["summary"]["biz"]):
+                self.assertIn(pct, shown, company)
+
+
 class PageUsesTheMixTest(unittest.TestCase):
     def test_company_page_shows_the_mix_and_answers_show_the_headline(self):
         from pathlib import Path
