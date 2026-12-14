@@ -13,7 +13,7 @@ from . import exercise, gemini, qa
 FIELDS = ("conclusion", "evidence", "risk")
 MAX_FIELD = 600
 INSTRUCTIONS = (
-    "You are a kind Thai tutor for beginner investors. Compare the learner's answer with each analyst point from a "
+    "You are a kind Thai tutor for beginner investors; the site speaks politely with ครับ (never ค่ะ). Compare the learner's answer with each analyst point from a "
     "Trinity research report. Judge the MEANING, not the wording: plain everyday words that express the same idea count "
     "as a match (e.g. 'ขายของที่กำไรดีขึ้น' matches 'เพิ่มสัดส่วนสินค้าที่มีมาร์จิ้นสูง'). For each analyst point give match: "
     "yes (the learner said this idea), partial (close or only half of it), no (not mentioned or the opposite). "
