@@ -1030,3 +1030,10 @@ label.pick input { margin-top: .25rem; width: 1.15rem; height: 1.15rem; flex: no
 .mix-name em { font-style: normal; font-size: .78rem; font-weight: 600; color: var(--red); margin-top: .1rem; }
 .mix-num { display: flex; flex-direction: column; align-items: flex-end; text-align: right; } .mix-num small { color: var(--muted); font-size: .78rem; white-space: nowrap; }
 .mix .cap { font-size: .78rem; color: var(--muted); margin: .4rem 0 0; }
+
+/* levels: the 5-question check and the level tag on practice cards (SiT feedback 14 Dec) */
+.wl-check { margin-top: 1rem; background: none; border: 0; padding: .4rem 0; color: var(--navy); font-weight: 600; text-decoration: underline; text-decoration-color: var(--yellow); text-underline-offset: 4px; cursor: pointer; font: inherit; }
+.wl-gets { margin: .4rem 0 1rem; }
+.wl-key { padding-left: 1.2rem; font-size: var(--fs-sm); } .wl-key li { margin: .35rem 0; }
+.ex-level { display: inline-block; align-self: flex-start; font-size: .75rem; font-weight: 600; padding: .15rem .55rem; border-radius: 99px; background: var(--mist); color: var(--muted); }
+.ex-level.fit { background: var(--yellow-soft, #fff4c8); color: var(--navy); }
