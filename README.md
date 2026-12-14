@@ -148,7 +148,7 @@ poc/                    โค้ดหลังบ้านทั้งหม�
   server.py             เปิดเว็บบนเครื่อง
   data/                 ฐานความรู้ การ์ด บทเรียน มุมมองนักวิเคราะห์ (JSON ทั้งหมด)
   web/                  หน้าเว็บ: index.html, app.js, ui/, ฟอนต์, โลโก้แบรนด์, vendor/ (Preact + htm)
-tests/                  unit tests 291 ข้อ (ไม่ต้องใช้คีย์หรืออินเทอร์เน็ต)
+tests/                  unit tests 363 ข้อ (ไม่ต้องใช้คีย์หรืออินเทอร์เน็ต)
 docs/
   HANDOFF.md            สถานะล่าสุดและงานค้าง (ไฟล์สถานะไฟล์เดียว)
   TESTING.md            วิธีทดสอบและวัดผล
@@ -229,11 +229,11 @@ python3 -m poc.card approve cpall --reviewer "ทีม PerfectFamily"
 
 | ตรวจอะไร | คำสั่ง | ผลล่าสุด |
 | --- | --- | --- |
-| Unit tests ทุกส่วน (ไม่ต้องมีคีย์) | `python3 -B -m unittest discover -s tests -t .` | 291/291 ผ่าน และ [GitHub Actions](.github/workflows/tests.yml) รันทุก push/PR |
+| Unit tests ทุกส่วน (ไม่ต้องมีคีย์) | `python3 -B -m unittest discover -s tests -t .` | 363/363 ผ่าน (14 ธ.ค. หลัง PR #62) และ [GitHub Actions](.github/workflows/tests.yml) รันทุก push/PR |
 | ค้นเจอหน้าเอกสารที่ถูก (ไม่ต้องมีคีย์) | `python3 -B -m unittest tests.test_rag_quality -v` | CPALL 23/23, บริษัทอื่น 13/13 |
-| คำตอบ AI จริง 54 ข้อ | `python3 -m poc.evaluate --all` | 53/54 บนเว็บจริง 14 ธ.ค. 2569 ([RAG_EVAL.md](docs/RAG_EVAL.md)) |
+| คำตอบ AI จริง 54 ข้อ | `python3 -m poc.evaluate --all` | 54/54 บนเว็บจริง 14 ธ.ค. 2569 ก่อน PR #54–#60 · หลังนั้นตรวจบางส่วน (Preview 52/54 หลัง #61, แก้ Big C ใน #62) **รันชุดเต็มซ้ำหลัง 07:00 น. 15 ธ.ค.** ([RAG_EVAL.md](docs/RAG_EVAL.md)) |
 
-ผล 54 ข้อ แยกตามตัวชี้วัด: อ้างอิงถูกหน้า 35/35, ปฏิเสธคำแนะนำส่วนตัว 14/14, ตอบว่าข้อมูลไม่พอเมื่อไม่มีข้อมูล 4/4, ราคาเป้าหมายหลุดโดยไม่อ้างบทวิเคราะห์ 0 ข้อ ข้อที่ไม่ผ่านแก้แล้วใน PR #47 ([รายละเอียด](docs/RAG_EVAL.md))
+ผล 54 ข้อ แยกตามตัวชี้วัด: อ้างอิงถูกหน้า 35/35, ปฏิเสธคำแนะนำส่วนตัว 14/14, ตอบว่าข้อมูลไม่พอเมื่อไม่มีข้อมูล 4/4, ราคาเป้าหมายหลุดโดยไม่อ้างบทวิเคราะห์ 0 ข้อ ตัวเลขนี้วัดจากรอบ 54 ข้อก่อน PR #54 ข้อที่เคยไม่ผ่านแก้แล้วใน PR #47 ([รายละเอียด](docs/RAG_EVAL.md))
 
 ## ขึ้นเว็บบน Vercel
 
@@ -259,12 +259,13 @@ python3 -m poc.card approve cpall --reviewer "ทีม PerfectFamily"
 
 | ส่วน | สถานะ | หลักฐาน |
 | --- | --- | --- |
-| ถาม AI จาก One Report + บทวิเคราะห์ พร้อมเลขหน้า 5 บริษัท | **Validated** — 54 ข้อบนเว็บจริง 14 ธ.ค. 2569 ผ่าน 53 | `poc/qa.py`, [RAG_EVAL.md](docs/RAG_EVAL.md) |
+| ถาม AI จาก One Report + บทวิเคราะห์ พร้อมเลขหน้า 5 บริษัท | **Validated** (รอบเต็มล่าสุดก่อน PR #54–#60; รอรันซ้ำ 15 ธ.ค.) — 54 ข้อบนเว็บจริง 14 ธ.ค. 2569 ผ่าน 54 | `poc/qa.py`, [RAG_EVAL.md](docs/RAG_EVAL.md) |
 | มุมมองนักวิเคราะห์ Trinity บนการ์ดและในคำตอบ AI / LINE / MCP | **Implemented** — ยกจากไฟล์เดียว พร้อมวันที่ หน้า คำเตือน | `poc/data/analyst_view.json`, `tests/test_analyst_view.py` |
 | ปฏิเสธคำแนะนำส่วนตัว ("ฉันควรซื้อไหม") พร้อมเหตุผล | **Validated** — 14/14 ในชุดวัดผล | `poc/qa.py`, `tests/test_qa_safety.py` |
 | Research Card 5 บริษัท (ผลจริงแยกจากประมาณการ) | **Implemented** — AI ร่าง ทีมอนุมัติ 12–13 ธ.ค. 2569 | `poc/data/cards/` |
 | ฝึกคิด (Think & Compare), บทเรียน, แบบทดสอบ, Flashcard | **Implemented** — เฉลยเป็นสรุปของทีม ยังไม่ผ่านนักวิเคราะห์ | `poc/exercise.py`, `poc/learning.py` |
 | Welcome + เส้นทางตามระดับความรู้และเป้าหมาย | **Implemented** — ข้อมูลอยู่ในเบราว์เซอร์เท่านั้น | `poc/web/profile.js`, `poc/web/ui/home.js` |
+| สัดส่วนรายได้บริษัทแม่, ⓘ ศัพท์, หัวคำตอบตัวหนา, 3 ระดับผู้ใช้ + แบบทดสอบวัดระดับ (#54–#58) | **Implemented** — ข้อความร่างรอทีมตรวจ: `revenue_mix.json`, `glossary.json`, `placement.json` | `poc/data/`, `tests/test_revenue_mix.py`, `tests/test_glossary.py`, `tests/test_levels.py`, `tests/test_answer_headline.py` |
 | LINE OA + Rich Menu, MCP endpoint | **Implemented** — ใช้ตัวตอบเดียวกับเว็บ | `poc/line.py`, `poc/mcp_server.py` |
 | ข่าวแจ้งตลาดฯ CP ALL อัตโนมัติ | **Implemented** — แคช 6 ชั่วโมง | `poc/news.py` |
 | เพิ่มเอกสาร PDF ด้วยคำสั่งเดียว | **Implemented** — ตัวอย่าง OSP Opportunity Day 3Q26 | `poc/add_doc.py`, [ADD_DOC.md](docs/ADD_DOC.md) |
