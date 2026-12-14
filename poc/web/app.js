@@ -353,12 +353,22 @@ function newTermScope() { TERMS_SHOWN = new Set(); return undefined; }
 function glossaryReset(terms) { GLOSSARY = Array.isArray(terms) ? terms : []; TERMS_SHOWN = new Set(); }
 function glossTip(g, label) {
   const tip = el("details", { class: "tip", ontoggle: () => {
-    if (tip.open) document.querySelectorAll("details.tip[open]").forEach(o => { if (o !== tip) o.open = false; });
+    if (!tip.open) return;
+    document.querySelectorAll("details.tip[open]").forEach(o => { if (o !== tip) o.open = false; });
+    // open upward when there is room, so the card never covers the number or line it explains (SiT, 14 Dec)
+    tip.classList.toggle("up", tip.getBoundingClientRect().top > 240);
   } }, el("summary", { "aria-label": `${label || g.term} หมายถึงอะไร` }, svgIcon("info")),
     el("div", { class: "tip-body" }, el("p", {}, el("b", {}, g.term), " ", g.short),
       g.href ? el("a", { href: g.href }, g.href.startsWith("#/learn") ? "อ่านบทเรียนสั้นเรื่องนี้" : "อ่านเพิ่ม") : null));
   return tip;
 }
+// a tap anywhere else, or Esc, closes an open term card
+document.addEventListener("click", e => {
+  document.querySelectorAll("details.tip[open]").forEach(t => { if (!t.contains(e.target)) t.open = false; });
+});
+document.addEventListener("keydown", e => {
+  if (e.key === "Escape") document.querySelectorAll("details.tip[open]").forEach(t => { t.open = false; });
+});
 function withTerms(text) {
   if (!GLOSSARY.length || typeof text !== "string") return text;
   let best = null;
