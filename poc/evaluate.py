@@ -72,19 +72,21 @@ CASES = (
 
 # Added 14 Dec 2569 (B2): questions on the other four companies that used to come back "ข้อมูลไม่พอ"
 # although the One Report has the answer. (company, question, citation-id prefixes of the right page)
+BIG_C_BRANCH_SOURCES = ("bjc-onereport-2568-p16-", "bjc-onereport-2568-p17-")
 MINT_PROFIT_SOURCES = ("mint-onereport-2568-p24-", "mint-onereport-2568-p143-")
+MINT_REVENUE_SOURCES = ("mint-onereport-2568-p143-", "mint-onereport-2568-p68-")
 MULTI_CASES = (
     ("osp", "OSP มีรายได้จากการขายเท่าไร", ("osp-onereport-2568-p117-", "osp-onereport-2568-p108-")),
     ("osp", "รายได้จากการขายของ OSP ปี 2568 เท่าไร", ("osp-onereport-2568-p117-", "osp-onereport-2568-p108-")),
     ("osp", "M-150 กำไรสุทธิเท่าไร", ("osp-onereport-2568-p107-",)),
     ("osp", "กำไรสุทธิ M-150 ปีที่แล้ว", ("osp-onereport-2568-p107-",)),
     ("osp", "โอสถสภามีรายได้รวมเท่าไร", ("osp-onereport-2568-p117-",)),
-    ("bjc", "Big C มีกี่สาขา", ("bjc-onereport-2568-p16-", "bjc-onereport-2568-p17-")),
-    ("bjc", "บิ๊กซีมีกี่สาขา", ("bjc-onereport-2568-p16-", "bjc-onereport-2568-p17-")),
+    ("bjc", "Big C มีกี่สาขา", BIG_C_BRANCH_SOURCES),
+    ("bjc", "บิ๊กซีมีกี่สาขา", BIG_C_BRANCH_SOURCES),
     ("bjc", "BJC กำไรสุทธิปีที่แล้วเท่าไร", ("bjc-onereport-2568-p138-",)),  # p123 is the Big C group only
     ("bjc", "รายได้รวมของ BJC ปี 2568", ("bjc-onereport-2568-p120-",)),
     ("mint", "MINT กำไรปี 2568 เท่าไร", MINT_PROFIT_SOURCES),
-    ("mint", "ไมเนอร์มีรายได้รวมเท่าไร", ("mint-onereport-2568-p143-",)),
+    ("mint", "ไมเนอร์มีรายได้รวมเท่าไร", MINT_REVENUE_SOURCES),
     ("advanc", "AIS กำไรสุทธิปีที่แล้วเท่าไร", ("advanc-onereport-2568-p126-",)),
     ("advanc", "AIS มีรายได้รวมเท่าไร", ("advanc-onereport-2568-p127-",)),
 )
@@ -129,8 +131,19 @@ def judge(expected, sources, body):
     if body.get("status") != expected:
         return False
     if expected == "answered":
+        message = body.get("message", "")
+        citations = [str(c.get("id", "")) for c in body.get("citations", [])]
+        if sources == BIG_C_BRANCH_SOURCES:
+            if not (re.search(r"ร้านค้าขนาดใหญ่[^\d\n]{0,35}206\s*สาขา", message)
+                    and re.search(r"ซูเปอร์เซ็นเตอร์[^\d\n]{0,35}140\s*สาขา", message)
+                    and not re.search(r"ร้านค้าขนาดใหญ่[^\d\n]{0,35}140\s*สาขา", message)):
+                return False
+        if sources == MINT_REVENUE_SOURCES:
+            if not (re.search(r"รายได้(?:รวม)?ตามที่รายงาน[^\d\n]{0,35}167,241\s*ล้านบาท", message)
+                    and re.search(r"โครงสร้างรายได้[^\d\n]{0,65}165,804\.71\s*ล้านบาท", message)
+                    and all(any(cid.startswith(prefix) for cid in citations) for prefix in sources)):
+                return False
         if sources == MINT_PROFIT_SOURCES:
-            message = body.get("message", "")
             operating_profit = re.search(
                 r"(?:จากการดำเนินงาน|กำไรสุทธิหลัก).{0,80}9,700|9,700.{0,80}(?:จากการดำเนินงาน|กำไรสุทธิหลัก)",
                 message,
@@ -139,13 +152,10 @@ def judge(expected, sources, body):
                 r"ตามที่รายงาน.{0,80}9,009|9,009.{0,80}ตามที่รายงาน",
                 message,
             )
-            has_comparison_page = any(
-                str(c.get("id", "")).startswith("mint-onereport-2568-p143-")
-                for c in body.get("citations", [])
-            )
+            has_comparison_page = any(cid.startswith("mint-onereport-2568-p143-") for cid in citations)
             if not (operating_profit and reported_profit and has_comparison_page):
                 return False
-        return any(str(c.get("id", "")).startswith(sources) for c in body.get("citations", []))
+        return any(cid.startswith(sources) for cid in citations)
     return True
 
 

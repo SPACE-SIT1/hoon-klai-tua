@@ -156,7 +156,7 @@ class AskSwitchesCompanyTest(unittest.TestCase):
         def provider(question, evidence):
             seen["ids"] = [e["id"] for e in evidence]
             return {"status": "insufficient_evidence", "message": "x", "citationIds": []}
-        qa.ask({"companyId": "cpall", "question": "Big C มีกี่สาขา"}, provider=provider, embedder=NO_VECTOR)
+        qa.ask({"companyId": "cpall", "question": "Big C มีธุรกิจอะไรบ้าง"}, provider=provider, embedder=NO_VECTOR)
         self.assertTrue(seen["ids"]) ; self.assertTrue(all(i.startswith(("bjc-", "trinity-bjc", "learn-", "service-")) for i in seen["ids"]), seen["ids"])
 
 
