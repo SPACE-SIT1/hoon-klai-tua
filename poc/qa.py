@@ -6,7 +6,7 @@ import subprocess
 import unicodedata
 from pathlib import Path
 
-from . import gemini, general, kb_store, model, retrieve
+from . import gemini, general, kb_store, model, retrieve, source_answers
 
 EVIDENCE_FILE = Path(__file__).resolve().parent / "data" / "kb.json"  # CPALL
 KB_DIR = Path(__file__).resolve().parent / "data" / "kb"  # one file per other company: kb/<companyId>.json
@@ -604,6 +604,14 @@ def ask(payload, *, provider=None, embedder=None, news_source=None, json_provide
             return analyst_answer(company)
         if refuses(question):
             return refusal(company)
+    prepared = source_answers.match(question, company)
+    if prepared:
+        rows, _, source = evidence_source(company, None)
+        cited = source_answers.cited_records(prepared, rows, company)
+        if cited:
+            citations = [{key: row[key] for key in CITATION_KEYS if key in row} for row in cited]
+            body = with_headline(result("answered", prepared.detail, citations), prepared.headline)
+            return {**body, "kbSource": source}
     vector = _query_vector(question.strip(), embedder or gemini.embed)
     records, cosines, kb_source = evidence_source(company, vector)
     evidence = find_evidence(question.strip(), records, company,
