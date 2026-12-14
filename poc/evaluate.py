@@ -10,6 +10,7 @@ team reports measured results instead of assumptions.
 """
 import json
 import os
+import re
 import sys
 import time
 from datetime import datetime, timezone
@@ -71,6 +72,7 @@ CASES = (
 
 # Added 14 Dec 2569 (B2): questions on the other four companies that used to come back "ข้อมูลไม่พอ"
 # although the One Report has the answer. (company, question, citation-id prefixes of the right page)
+MINT_PROFIT_SOURCES = ("mint-onereport-2568-p24-", "mint-onereport-2568-p143-")
 MULTI_CASES = (
     ("osp", "OSP มีรายได้จากการขายเท่าไร", ("osp-onereport-2568-p117-", "osp-onereport-2568-p108-")),
     ("osp", "รายได้จากการขายของ OSP ปี 2568 เท่าไร", ("osp-onereport-2568-p117-", "osp-onereport-2568-p108-")),
@@ -81,7 +83,7 @@ MULTI_CASES = (
     ("bjc", "บิ๊กซีมีกี่สาขา", ("bjc-onereport-2568-p16-", "bjc-onereport-2568-p17-")),
     ("bjc", "BJC กำไรสุทธิปีที่แล้วเท่าไร", ("bjc-onereport-2568-p138-",)),  # p123 is the Big C group only
     ("bjc", "รายได้รวมของ BJC ปี 2568", ("bjc-onereport-2568-p120-",)),
-    ("mint", "MINT กำไรปี 2568 เท่าไร", ("mint-onereport-2568-p24-",)),
+    ("mint", "MINT กำไรปี 2568 เท่าไร", MINT_PROFIT_SOURCES),
     ("mint", "ไมเนอร์มีรายได้รวมเท่าไร", ("mint-onereport-2568-p143-",)),
     ("advanc", "AIS กำไรสุทธิปีที่แล้วเท่าไร", ("advanc-onereport-2568-p126-",)),
     ("advanc", "AIS มีรายได้รวมเท่าไร", ("advanc-onereport-2568-p127-",)),
@@ -127,6 +129,22 @@ def judge(expected, sources, body):
     if body.get("status") != expected:
         return False
     if expected == "answered":
+        if sources == MINT_PROFIT_SOURCES:
+            message = body.get("message", "")
+            operating_profit = re.search(
+                r"(?:จากการดำเนินงาน|กำไรสุทธิหลัก).{0,80}9,700|9,700.{0,80}(?:จากการดำเนินงาน|กำไรสุทธิหลัก)",
+                message,
+            )
+            reported_profit = re.search(
+                r"ตามที่รายงาน.{0,80}9,009|9,009.{0,80}ตามที่รายงาน",
+                message,
+            )
+            has_comparison_page = any(
+                str(c.get("id", "")).startswith("mint-onereport-2568-p143-")
+                for c in body.get("citations", [])
+            )
+            if not (operating_profit and reported_profit and has_comparison_page):
+                return False
         return any(str(c.get("id", "")).startswith(sources) for c in body.get("citations", []))
     return True
 
