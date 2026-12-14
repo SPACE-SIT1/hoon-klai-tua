@@ -1,6 +1,6 @@
 # ส่งต่องานโครงการหุ้นใกล้ตัว
 
-**อัปเดตล่าสุด 14 ธันวาคม 2569 (หลัง PR #47 และการจัด Repository ให้พร้อมส่ง)** — ไฟล์นี้บอกสถานะปัจจุบันเท่านั้น ประวัติและผลทดลองเก่าอยู่ใน [archive/](archive/) ถ้าไฟล์ไหนขัดกัน ให้ถือไฟล์นี้และโค้ดบน `main` เป็นหลัก
+**อัปเดตล่าสุด 14 ธันวาคม 2569 15:40 (หลัง PR #49 B7 และเปิดคลังความรู้ใน Supabase บนเว็บจริง)** — ไฟล์นี้บอกสถานะปัจจุบันเท่านั้น ประวัติและผลทดลองเก่าอยู่ใน [archive/](archive/) ถ้าไฟล์ไหนขัดกัน ให้ถือไฟล์นี้และโค้ดบน `main` เป็นหลัก
 
 **เว็บจริง:** https://hoon-klai-tua.vercel.app (merge เข้า `main` = ขึ้นเว็บจริง กรรมการตรวจจากเว็บนี้)
 
@@ -18,7 +18,7 @@
 | ข่าวแจ้งตลาดฯ | ดึงจากเว็บ CP ALL อัตโนมัติ ทุก 6 ชั่วโมง | `poc/news.py` |
 | ช่องทางอื่น | LINE OA (webhook + Rich Menu 6 ปุ่ม SiT สร้างแล้ว 14 ธ.ค.), MCP endpoint `/api/mcp` | `poc/line.py`, `poc/mcp_server.py` |
 | ใช้ผ่าน Gateway | Ask AI ใช้ Vercel AI Gateway (embedding + คำตอบ) มี fallback และจำกัดอัตราต่อเครือข่ายและต่อ session | `poc/gemini.py`, `poc/ratelimit.py` |
-| คลังความรู้ใน Supabase (B7) | ตาราง เอกสาร/เวอร์ชัน/ชิ้นข้อความ + pgvector, `poc.kb_store sync/check/history/rollback`, `poc.add_doc` ส่งเข้าฐานข้อมูลเอง, เว็บอ่านจากฐานข้อมูลเมื่อ `HOON_KB_SOURCE=db` และกลับไปใช้ไฟล์ JSON เองถ้าฐานข้อมูลไม่พร้อม **ยังไม่เปิดบน Supabase จริง** (branch `claude/b7-supabase-kb`) | `poc/kb_store.py`, `docs/supabase_kb.sql`, [KB_DATABASE.md](KB_DATABASE.md) |
+| คลังความรู้ใน Supabase (B7) | ตาราง เอกสาร/เวอร์ชัน/ชิ้นข้อความ + pgvector, `poc.kb_store sync/check/history/rollback`, `poc.add_doc` ส่งเข้าฐานข้อมูลเอง, เว็บอ่านจากฐานข้อมูลเมื่อ `HOON_KB_SOURCE=db` และกลับไปใช้ไฟล์ JSON เองถ้าฐานข้อมูลไม่พร้อม **เปิดบนเว็บจริงแล้ว 14 ธ.ค. 15:34** (PR #49; ปิดด้วยการลบ `HOON_KB_SOURCE` แล้ว Redeploy) | `poc/kb_store.py`, `docs/supabase_kb.sql`, [KB_DATABASE.md](KB_DATABASE.md) |
 | บันทึกการใช้งาน | Supabase ตาราง `events` ไม่เก็บข้อความคำถามหรือ IP หน้า `#/stats` | `poc/events.py`, `docs/supabase.sql` |
 | ตัวอย่างกดได้ | หน้า `#/demo/*` ข้อมูลสมมติ ติดป้าย "ตัวอย่าง" ชัด | `poc/web/demo.js` |
 
@@ -48,6 +48,8 @@
 - MINT: คำตอบเรียกกำไรหลัก 9,700 ล้านบาทว่า "กำไรสุทธิรวม" รอทีมดูถ้อยคำ
 - ทดสอบกับผู้ใช้จริง (ชุดทดสอบร่างไว้แล้ว) ยังไม่มีผลว่าผู้ใช้เข้าใจดีขึ้น
 - UAT Backlog ด้านฟังก์ชันและเทคนิค (P0–P3, UAT-01 Policy Review) พักไว้
+- ชุด 54 ข้อบน Preview ของ B7: 51/51 ที่ถามได้ผ่าน ค้าง 3 ข้อ (MINT รายได้รวม, ADVANC 2 ข้อ) เพราะโควตาเต็ม รันซ้ำหลัง 07:00 วันที่ 15 ธ.ค. และยังไม่ได้ถามบน Production หลังเปิดสวิตช์
+- เก็บ PDF ต้นฉบับใน Supabase Storage: **Proposed** ยังไม่ได้ทำ (ตอนนี้เก็บแค่ลิงก์ + ข้อความรายหน้า) ดู [KB_DATABASE.md](KB_DATABASE.md)
 - B4 เช็กลิสต์ตัวเลข: **ตัดออก** (SiT 14 ธ.ค.) ไม่ต้องทำ
 - คำถามบางข้อได้ `insufficient_evidence` ทั้งที่มีข้อมูล แก้ด้วยการเพิ่มข้อความยกคำต่อคำใน `company_highlights*.json` (B2, 14 ธ.ค.: ค้นคำตัดชื่อบริษัท/แบรนด์หลัก, ไฮไลต์ได้น้ำหนัก x1.5, "ปีที่แล้ว" = 2568; ชุดคำถาม 13 ข้อของ 4 บริษัทอยู่ใน `poc/evaluate.py` `MULTI_CASES` และเทสต์ `test_other_companies_find_their_source_near_the_top`)
 - โควตาถาม AI 120 ครั้ง/วัน/เครือข่าย ใช้ร่วม Preview กับ Production
