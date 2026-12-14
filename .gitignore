@@ -1,3 +1,16 @@
+# Keys and local settings: never commit (see .env.example for the names)
+.env
+.env.*
+!.env.example
+.venv/
+venv/
+
+# Local tools and caches
 .vercel
 .superpowers/
 __pycache__/
+*.pyc
+.DS_Store
+
+# Local llama.cpp model files (poc/model.py), too big for Git
+*.gguf
