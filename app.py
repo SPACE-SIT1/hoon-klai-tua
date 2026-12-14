@@ -6,7 +6,7 @@ import os
 from pathlib import Path
 from urllib.parse import parse_qs
 
-from poc import card, companies, events, exercise, gemini, learning, line, mcp_server, model, news, qa, ratelimit
+from poc import card, companies, events, exercise, gemini, general, learning, line, mcp_server, model, news, practice_check, qa, ratelimit
 
 WEB_ROOT = Path(__file__).resolve().parent / "poc" / "web"
 ASSETS = {
@@ -111,6 +111,7 @@ def ask(environ):
             provider=partial(gemini.gateway_answer, credential=credential) if credential else _provider(),
             embedder=partial(gemini.gateway_embed, credential=credential) if credential else None,
             news_source=_news_records,
+            json_provider=partial(gemini.chat_json, credential=credential) if credential else None,
         )
     except (ValueError, RecursionError) as error:
         raise BadRequest(str(error))
@@ -223,6 +224,24 @@ def get_news(environ):
 CACHE_HEADERS = {"/api/news": "public, s-maxage=21600, stale-while-revalidate=86400, stale-if-error=604800"}
 
 
+def check_answer(environ):
+    """'ช่วยเช็กคำตอบ' in practice: shares the ask quota, because it is one model call."""
+    payload = _json_body(environ)
+    session_id = payload.get("sessionId")
+    who = (f"{ratelimit.client_ip(environ)}:{session_id.strip()[:64]}"
+           if isinstance(session_id, str) and session_id.strip() else None)
+    if not ratelimit.allow("ask", environ, who=who) or (who and not ratelimit.allow("ask_ip", environ)):
+        return 429, {"status": "rate_limited", "message": SLOW_DOWN}
+    credential = None
+    if os.environ.get("VERCEL_ENV") in ("production", "preview"):
+        credential = environ.get("HTTP_X_VERCEL_OIDC_TOKEN") or os.environ.get("AI_GATEWAY_API_KEY")
+    try:
+        result = practice_check.check(payload, json_provider=partial(gemini.chat_json, credential=credential) if credential else None)
+    except (ValueError, RecursionError) as error:
+        raise BadRequest(str(error))
+    return (503 if result["status"] == "unavailable" else 200), result
+
+
 def get_exercise(environ):
     found = exercise.get(_query(environ, "id"))
     if found is None:
@@ -251,6 +270,8 @@ ROUTES = {
     ("GET", "/api/services"): lambda environ: (200, learning.services()),
     ("GET", "/api/exercises"): lambda environ: (200, exercise.list_public()),
     ("GET", "/api/exercise"): get_exercise,
+    ("POST", "/api/practice/check"): check_answer,
+    ("GET", "/api/basics"): lambda environ: (200, general.topics_public()),
     ("GET", "/api/evolution"): lambda environ: (200, exercise.evolution()),
     ("POST", "/api/event"): event,
     ("POST", "/api/line"): line_webhook,

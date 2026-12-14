@@ -110,7 +110,7 @@ function onboardingPage() {
 function recommendedStep() {
   const p = readProfile(), stage = profileStage(p), goal = (p.goals || [])[0];
   const cont = typeof continueStep !== "undefined" ? continueStep() : null;
-  if (cont) return { k: "ทำต่อจากครั้งก่อน", t: cont.t, why: "", href: cont.href, label: "ไปต่อ", co: cont.co };
+  if (cont) return { k: `ทำต่อจากครั้งก่อน · ${cont.k}`, t: cont.t, why: "", href: cont.href, label: cont.go || "ไปต่อ", co: cont.co };
   const mine = (typeof readWatch !== "undefined" && readWatch()[0]) || (typeof lastCompany !== "undefined" && lastCompany()) || "cpall";
   const brand = typeof companyOf !== "undefined" ? companyOf(mine).brand : "CPALL";
   if (goal === "start") return { k: "ตรงกับเป้าหมายของคุณ", t: "ลองคำนวณว่างบของคุณซื้อหุ้นได้กี่หุ้น", why: "ใส่ราคาเอง เห็นค่าธรรมเนียมตามที่ Trinity ประกาศ", href: "#/budget", label: "คำนวณงบ", icon: "฿" };

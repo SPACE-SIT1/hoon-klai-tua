@@ -255,3 +255,40 @@ def gateway_generate_json(system, user, max_tokens=1024, timeout=TIMEOUT, thinki
         return parse_response(output["choices"][0]["message"]["content"])
     except (KeyError, IndexError, TypeError, AttributeError, ValueError):
         return None
+
+
+def chat_json(system, user, *, schema=None, credential=None, max_tokens=1536):
+    """One JSON reply for a task with its own instructions (general questions, answer checks).
+    Vercel AI Gateway when a credential is given (primary model, then fallback), else Gemini API direct."""
+    credential = credential or os.environ.get("AI_GATEWAY_API_KEY")
+    if credential:
+        primary = os.environ.get("HOON_GEMINI_ANSWER_MODEL") or GATEWAY_ANSWER_MODEL
+        fallback = os.environ.get("HOON_GEMINI_FALLBACK_MODEL") or GATEWAY_FALLBACK_MODEL
+        started, last_error = time.monotonic(), None
+        for index, model in enumerate(dict.fromkeys([primary, fallback])):
+            remaining = ANSWER_BUDGET - (time.monotonic() - started)
+            if index > 0 and remaining < 2:
+                break
+            fmt = ({"type": "json_schema", "json_schema": {"name": "reply", "strict": True, "schema": schema}}
+                   if schema else {"type": "json_object"})
+            try:
+                output = _gateway_post("chat/completions", {
+                    "model": f"google/{model}",
+                    "messages": [{"role": "system", "content": system}, {"role": "user", "content": user}],
+                    "temperature": 0, "max_completion_tokens": max_tokens, "response_format": fmt,
+                }, timeout=min(ANSWER_TIMEOUT, max(1.0, remaining)), credential=credential)
+                return parse_response(output["choices"][0]["message"]["content"])
+            except (KeyError, IndexError, TypeError, AttributeError, ValueError) as error:
+                last_error = error
+                LOGGER.warning("AI Gateway model %s returned invalid JSON", model)
+            except (QuotaError, socket.timeout, TimeoutError, HTTPError, OSError) as error:
+                last_error = error
+                LOGGER.warning("AI Gateway model %s failed (%s)", model, type(error).__name__)
+        if not _key():
+            if isinstance(last_error, (QuotaError, OSError)):
+                raise last_error
+            return None
+    if not _key():
+        return None
+    model = os.environ.get("HOON_GEMINI_ANSWER_MODEL") or ANSWER_MODEL
+    return generate_json(system, user, max_tokens=max_tokens, timeout=ANSWER_BUDGET, thinking="minimal", model=model)
