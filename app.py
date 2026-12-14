@@ -88,7 +88,8 @@ def get_card(environ):
     mix = qa.revenue_mix(company)
     if mix:
         extra["revenue_mix"] = mix
-    extra["glossary"] = qa.glossary()
+    if company:
+        extra["glossary"] = qa.glossary()
     plain = qa.card_plain(company)
     if plain:
         extra["plain"] = plain
