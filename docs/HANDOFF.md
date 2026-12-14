@@ -1,6 +1,6 @@
 # ส่งต่องานโครงการหุ้นใกล้ตัว
 
-**อัปเดตล่าสุด 14 ธันวาคม 2569 21:30 (หลัง PR #62: สัดส่วนรายได้, ⓘ ศัพท์, 3 ระดับ + แบบทดสอบวัดระดับ, แก้ QA มือถือ, retrieval benchmark)** — ไฟล์นี้บอกสถานะปัจจุบันเท่านั้น ประวัติและผลทดลองเก่าอยู่ใน [archive/](archive/) ถ้าไฟล์ไหนขัดกัน ให้ถือไฟล์นี้และโค้ดบน `main` เป็นหลัก
+**อัปเดตล่าสุด 14 ธันวาคม 2569 22:04 น. ICT หลัง PR #64 ขึ้นเว็บจริง** — ไฟล์นี้บอกสถานะปัจจุบันเท่านั้น ประวัติและผลทดลองเก่าอยู่ใน [archive/](archive/) ถ้าไฟล์ไหนขัดกัน ให้ถือไฟล์นี้และโค้ดบน `main` เป็นหลัก
 
 **เว็บจริง:** https://hoon-klai-tua.vercel.app (merge เข้า `main` = ขึ้นเว็บจริง กรรมการตรวจจากเว็บนี้)
 
@@ -10,7 +10,8 @@
 | --- | --- | --- |
 | 5 บริษัท | CPALL (7-Eleven), ADVANC (AIS), BJC (Big C), OSP (M-150), MINT (Swensen's) การ์ดอนุมัติโดยทีม PerfectFamily ฝึกคิด/Evolution/ข่าวล่าสุดยังเฉพาะ CPALL | `poc/companies.py`, `poc/data/cards/` |
 | เส้นทางผู้ใช้ | Welcome 2 คำถาม (ข้ามได้) → ค้นแบรนด์ → การ์ดบริษัท → ถาม AI / ฝึกคิด / บทเรียน / งบซื้อหุ้น / เปิดบัญชี Trinity ระดับความรู้กำหนดความซับซ้อน เป้าหมายกำหนดขั้นต่อไป ข้อมูลทุกส่วนยังเปิดดูได้ | `poc/web/app.js`, `poc/web/profile.js`, `poc/web/ui/home.js` |
-| ถาม AI (RAG) | ค้นผสม BM25 + embedding จากฐานความรู้ JSON ตอบพร้อมเลขหน้า ตรวจรหัสอ้างอิง ตัดชื่อบริษัท/แบรนด์ออกจากคำค้นและให้น้ำหนักไฮไลต์ (#40) เติมปีไทยให้ช่วงเวลาแบบ 3Q/26 ก่อนส่งให้ AI (#43) | `poc/qa.py`, `poc/retrieve.py`, `poc/gemini.py` |
+| ถาม AI (RAG) | ค้นผสม BM25 + embedding จาก Supabase โดยมีไฟล์ JSON สำรอง ตอบพร้อมเลขหน้า ตรวจรหัสอ้างอิง ตัดชื่อบริษัท/แบรนด์ออกจากคำค้นและให้น้ำหนักไฮไลต์ (#40) เติมปีไทยให้ช่วงเวลาแบบ 3Q/26 ก่อนส่งให้ AI (#43) | `poc/qa.py`, `poc/retrieve.py`, `poc/gemini.py` |
+| ป้ายตัวเลขใน Ask AI (#64) | ตอบคำถามที่ตรงขอบเขตด้วยข้อความอ้างอิงจากคลังความรู้ที่เปิดใช้งาน แยกยอดร้านขนาดใหญ่กับประเภทร้าน Big C ฐานรายได้และกำไร MINT และสัดส่วนค่าใช้จ่ายต่อยอดขายของ CPALL ขึ้น Production ที่ commit `d18ea7a` แล้ว | `poc/source_answers.py`, `tests/test_source_answers.py`, [PR #64](https://github.com/SPACE-SIT1/hoon-klai-tua/pull/64) |
 | มุมมองนักวิเคราะห์ Trinity | คำแนะนำ/ราคาเป้าหมาย + เหตุผลและความเสี่ยงที่ยกจากบทวิเคราะห์ (#42) แสดงบนการ์ดและ **AI, LINE, MCP ตอบได้** ครบ 5 บริษัท จากไฟล์เดียว พร้อมวันที่ หน้า ลิงก์ PDF และคำเตือน (SiT อนุมัติ 13 ธ.ค.) | `poc/data/analyst_view.json` |
 | คำถาม "ฉันควรซื้อไหม" | ปฏิเสธพร้อมเหตุผล แล้วแสดงมุมมอง Trinity ให้ใช้ตัดสินใจเอง (#41) | `poc/qa.py` (`refusal`, `PERSONAL_ADVICE`) |
 | เพิ่มเอกสาร | คำสั่งเดียว `python3 -m poc.add_doc` ดึง PDF → สร้างชิ้น → embed → รายงานคุณภาพ (#43) ตัวอย่างแรก: OSP Opportunity Day 3Q26 (66 ชิ้น) | `poc/add_doc.py`, [ADD_DOC.md](ADD_DOC.md) |
@@ -28,7 +29,7 @@
 | บันทึกการใช้งาน | Supabase ตาราง `events` ไม่เก็บข้อความคำถามหรือ IP หน้า `#/stats` | `poc/events.py`, `docs/supabase.sql` |
 | ตัวอย่างกดได้ | หน้า `#/demo/*` ข้อมูลสมมติ ติดป้าย "ตัวอย่าง" ชัด | `poc/web/demo.js` |
 
-ทดสอบ: `python3 -B -m unittest discover -s tests -t .` (363 ข้อ ณ 14 ธ.ค. หลัง PR #62) และ GitHub Actions `tests.yml` รันทุก PR วัดคำตอบ AI 54 ข้อ: `python3 -m poc.evaluate --all` วิธีทั้งหมดอยู่ใน [TESTING.md](TESTING.md) ผลอยู่ใน [RAG_EVAL.md](RAG_EVAL.md)
+**ผลทดสอบหลัง PR #64** — Unit tests 373/373 ชุด Ask AI บน Preview 54/54 และตรวจเฉพาะเคสที่แก้บน Production หลัง merge ผ่าน 6/6 ทุกข้อใช้ฐานข้อมูล ดูวิธีใน [TESTING.md](TESTING.md) และผลรายรอบใน [RAG_EVAL.md](RAG_EVAL.md)
 
 ## กติกาที่ใช้อยู่
 
@@ -52,13 +53,11 @@
 - ลิขสิทธิ์โลโก้แบรนด์และสิทธิ์ใช้บทวิเคราะห์ Trinity กับผู้จัด
 
 **ยังไม่ได้ทำ / ยังไม่ได้วัด**
-- **สถานะ eval 54 ข้อ (ตรงตามหลักฐาน):** 54/54 บนเว็บจริงเมื่อ 14 ธ.ค. **ก่อน PR #54–#60** (รอบ 53/54 แล้วแก้ BJC ใน #47 และ 3 ข้อที่ติดโควตาผ่านครบ) หลังจากนั้นมีแค่การตรวจบางส่วน: Preview หลัง #61 ได้ 52/54 และข้อ Big C "กี่สาขา" แก้ใน #62 แต่ **ยังไม่ได้รันชุดเต็ม 54 ข้อซ้ำหลัง #62** ต้องรันบนเว็บจริงหลังโควตา Ask AI รีเซ็ต 07:00 น. 15 ธ.ค. (Preview อยู่หลัง Vercel Authentication จึงรัน `poc.evaluate` จาก Terminal ได้แค่กับเว็บจริง หรือยิง `/api/ask` ผ่าน Chrome ที่ล็อกอินไว้) ดู [RAG_EVAL.md](RAG_EVAL.md)
+- **รอตรวจชุดเต็ม 54 ข้อบน Production หลัง PR #64** รอบหลัง merge ตรวจเฉพาะ 6 เคสที่แก้ ดู [RAG_EVAL.md](RAG_EVAL.md)
 - Retrieval benchmark (#61): ชุด source label + `python3 -m poc.retrieval_benchmark` เทียบ keyword / hybrid / RRF ผลยังไม่เปลี่ยน Production retrieval
-- MINT: ตรวจ extracted text ของ One Report หน้า 12, 24, 143 แล้วพบว่า 9,700 ล้านบาทคือกำไรสุทธิหลัก/จากการดำเนินงาน (ไม่รวมรายการครั้งเดียว) ส่วน 9,009 ล้านบาทคือกำไรสุทธิตามที่รายงาน; ปรับ eval source label, prompt และ judge แล้ว Preview spot check 1 คำถามเวลา 20:43 ตอบแยกสองฐานและลิงก์หน้า PDF 13/143 ถูกต้อง แต่ยังไม่ใช่ eval ครบชุดหรือการทบทวนอิสระ ดู [RAG_EVAL.md](RAG_EVAL.md)
 - รัน Hybrid/RRF ซ้ำหลังปรับ MINT source label เมื่อ 20:32 น.; ผลยังเท่าเดิม (Hit@6/10 = 100% ทั้งคู่, MRR Hybrid 0.867 / RRF 0.900) จึงยังไม่เปลี่ยน Production retrieval
 - ทดสอบกับผู้ใช้จริง (ชุดทดสอบร่างไว้แล้ว) ยังไม่มีผลว่าผู้ใช้เข้าใจดีขึ้น
 - UAT Backlog ด้านฟังก์ชันและเทคนิค (P0–P3, UAT-01 Policy Review) พักไว้
-- ชุด 54 ข้อบน Preview ของ B7: 51/51 ที่ถามได้ผ่าน อีก 3 ข้อ (MINT รายได้รวม, ADVANC 2 ข้อ) ที่เคยติดโควตา ถามบน Production แล้ว 14 ธ.ค. 19:30 ผ่านครบ รวม 54/54 และยืนยัน `kbSource: database` บนเว็บจริง
 - เก็บ PDF ต้นฉบับใน Supabase Storage: **Implemented (14 ธ.ค. #51)** `poc/pdf_store.py` + `docs/supabase_pdfs.sql` + add_doc อัปโหลดเอง; อัปโหลด PDF เดิมครบ 15 ไฟล์ของ 5 บริษัทแล้วกับ Storage จริง ดู [KB_DATABASE.md](KB_DATABASE.md)
 - B4 เช็กลิสต์ตัวเลข: **ตัดออก** (SiT 14 ธ.ค.) ไม่ต้องทำ
 - คำถามบางข้อได้ `insufficient_evidence` ทั้งที่มีข้อมูล แก้ด้วยการเพิ่มข้อความยกคำต่อคำใน `company_highlights*.json` (B2, 14 ธ.ค.: ค้นคำตัดชื่อบริษัท/แบรนด์หลัก, ไฮไลต์ได้น้ำหนัก x1.5, "ปีที่แล้ว" = 2568; ชุดคำถาม 13 ข้อของ 4 บริษัทอยู่ใน `poc/evaluate.py` `MULTI_CASES` และเทสต์ `test_other_companies_find_their_source_near_the_top`)
