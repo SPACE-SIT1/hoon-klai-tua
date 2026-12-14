@@ -148,7 +148,7 @@ poc/                    โค้ดหลังบ้านทั้งหม�
   server.py             เปิดเว็บบนเครื่อง
   data/                 ฐานความรู้ การ์ด บทเรียน มุมมองนักวิเคราะห์ (JSON ทั้งหมด)
   web/                  หน้าเว็บ: index.html, app.js, ui/, ฟอนต์, โลโก้แบรนด์, vendor/ (Preact + htm)
-tests/                  unit tests 363 ข้อ (ไม่ต้องใช้คีย์หรืออินเทอร์เน็ต)
+tests/                  unit tests 373 ข้อ (ไม่ต้องใช้คีย์หรืออินเทอร์เน็ต)
 docs/
   HANDOFF.md            สถานะล่าสุดและงานค้าง (ไฟล์สถานะไฟล์เดียว)
   TESTING.md            วิธีทดสอบและวัดผล
@@ -229,11 +229,11 @@ python3 -m poc.card approve cpall --reviewer "ทีม PerfectFamily"
 
 | ตรวจอะไร | คำสั่ง | ผลล่าสุด |
 | --- | --- | --- |
-| Unit tests ทุกส่วน (ไม่ต้องมีคีย์) | `python3 -B -m unittest discover -s tests -t .` | 363/363 ผ่าน (14 ธ.ค. หลัง PR #62) และ [GitHub Actions](.github/workflows/tests.yml) รันทุก push/PR |
+| Unit tests ทุกส่วน (ไม่ต้องมีคีย์) | `python3 -B -m unittest discover -s tests -t .` | 373/373 ผ่าน (14 ธ.ค. PR #64) และ [GitHub Actions](.github/workflows/tests.yml) รันทุก push/PR |
 | ค้นเจอหน้าเอกสารที่ถูก (ไม่ต้องมีคีย์) | `python3 -B -m unittest tests.test_rag_quality -v` | CPALL 23/23, บริษัทอื่น 13/13 |
-| คำตอบ AI จริง 54 ข้อ | `python3 -m poc.evaluate --all` | 54/54 บนเว็บจริง 14 ธ.ค. 2569 ก่อน PR #54–#60 · หลังนั้นตรวจบางส่วน (Preview 52/54 หลัง #61, แก้ Big C ใน #62) **รันชุดเต็มซ้ำหลัง 07:00 น. 15 ธ.ค.** ([RAG_EVAL.md](docs/RAG_EVAL.md)) |
+| คำตอบ AI จริง | `python3 -m poc.evaluate --all` | PR #64 ผ่าน 54/54 บน Preview และผ่าน 6/6 ในการตรวจเฉพาะเคสที่แก้บน Production หลัง merge ([RAG_EVAL.md](docs/RAG_EVAL.md)) |
 
-ผล 54 ข้อ แยกตามตัวชี้วัด: อ้างอิงถูกหน้า 35/35, ปฏิเสธคำแนะนำส่วนตัว 14/14, ตอบว่าข้อมูลไม่พอเมื่อไม่มีข้อมูล 4/4, ราคาเป้าหมายหลุดโดยไม่อ้างบทวิเคราะห์ 0 ข้อ ตัวเลขนี้วัดจากรอบ 54 ข้อก่อน PR #54 ข้อที่เคยไม่ผ่านแก้แล้วใน PR #47 ([รายละเอียด](docs/RAG_EVAL.md))
+ชุดเต็มบน Preview ของ PR #64 ตอบได้พร้อมที่มาตามเกณฑ์ 36/36 ปฏิเสธคำแนะนำส่วนตัว 14/14 และแจ้งข้อมูลไม่พอ 4/4 ตรวจ Production หลัง merge สำหรับ Big C, MINT และ CPALL โดยบันทึกผลแยกตาม deployment [ผลประเมิน RAG](docs/RAG_EVAL.md)
 
 ## ขึ้นเว็บบน Vercel
 
@@ -259,7 +259,7 @@ python3 -m poc.card approve cpall --reviewer "ทีม PerfectFamily"
 
 | ส่วน | สถานะ | หลักฐาน |
 | --- | --- | --- |
-| ถาม AI จาก One Report + บทวิเคราะห์ พร้อมเลขหน้า 5 บริษัท | **Validated** (รอบเต็มล่าสุดก่อน PR #54–#60; รอรันซ้ำ 15 ธ.ค.) — 54 ข้อบนเว็บจริง 14 ธ.ค. 2569 ผ่าน 54 | `poc/qa.py`, [RAG_EVAL.md](docs/RAG_EVAL.md) |
+| ถาม AI จาก One Report + บทวิเคราะห์ พร้อมเลขหน้า 5 บริษัท | **Validated** — Preview ของ PR #64 ผ่าน 54/54 และ Production หลัง merge ตรวจเฉพาะเคสที่แก้ผ่าน 6/6 เมื่อ 14 ธ.ค. 2569 | `poc/qa.py`, [RAG_EVAL.md](docs/RAG_EVAL.md) |
 | มุมมองนักวิเคราะห์ Trinity บนการ์ดและในคำตอบ AI / LINE / MCP | **Implemented** — ยกจากไฟล์เดียว พร้อมวันที่ หน้า คำเตือน | `poc/data/analyst_view.json`, `tests/test_analyst_view.py` |
 | ปฏิเสธคำแนะนำส่วนตัว ("ฉันควรซื้อไหม") พร้อมเหตุผล | **Validated** — 14/14 ในชุดวัดผล | `poc/qa.py`, `tests/test_qa_safety.py` |
 | Research Card 5 บริษัท (ผลจริงแยกจากประมาณการ) | **Implemented** — AI ร่าง ทีมอนุมัติ 12–13 ธ.ค. 2569 | `poc/data/cards/` |
