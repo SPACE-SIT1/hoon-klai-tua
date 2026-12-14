@@ -6,7 +6,7 @@ import subprocess
 import unicodedata
 from pathlib import Path
 
-from . import gemini, model, retrieve
+from . import gemini, general, model, retrieve
 
 EVIDENCE_FILE = Path(__file__).resolve().parent / "data" / "kb.json"  # CPALL
 KB_DIR = Path(__file__).resolve().parent / "data" / "kb"  # one file per other company: kb/<companyId>.json
@@ -448,18 +448,80 @@ def _history(payload):
     return [h.strip() for h in history]
 
 
-def ask(payload, *, provider=None, embedder=None, news_source=None):
+GENERAL_REFUSAL = (
+    "ระบบไม่บอกว่าหุ้นตัวไหนน่าซื้อ ควรซื้อ ขาย หรือลงเงินเท่าไร เพราะขึ้นกับเป้าหมายและความเสี่ยงของแต่ละคน "
+    "แต่ช่วยอธิบายวิธีประเมินได้ ลองถามเช่น \"ก่อนลงทุนควรประเมินอะไรบ้าง\" หรือเลือกบริษัทเพื่อดูมุมมองนักวิเคราะห์ Trinity พร้อมที่มา"
+)
+
+
+def general_answer(question, *, json_provider=None):
+    """A general investing question, answered from lessons + the team's basics, or labelled general knowledge."""
+    rows = general.evidence(question)
+    shown = [{key: row[key] for key in general.SHOWN_KEYS} for row in rows]
+    try:
+        response = (json_provider or gemini.chat_json)(
+            general.INSTRUCTIONS, json.dumps({"question": question, "evidence": shown}, ensure_ascii=False),
+            schema=general.SCHEMA)
+    except gemini.QuotaError:
+        return result("unavailable", BUSY)
+    except (OSError, ValueError, RecursionError) as error:
+        logging.getLogger(__name__).warning("general answer failed: %s", type(error).__name__)
+        return result("unavailable", "ระบบถามตอบขัดข้อง กรุณาลองใหม่")
+    if not isinstance(response, dict):
+        return result("unavailable", "ระบบถามตอบยังไม่พร้อมใช้งาน กรุณาลองใหม่")
+    if response.get("status") == "refused":
+        return {**result("refused", GENERAL_REFUSAL), "basis": "general"}
+    message = response.get("message")
+    if response.get("status") != "answered" or not isinstance(message, str) or not message.strip():
+        return result("unavailable", "ระบบถามตอบยังไม่พร้อมใช้งาน กรุณาลองใหม่")
+    lookup = {row["id"]: row for row in rows}
+    ids = [i for i in dict.fromkeys(response.get("citationIds") or []) if isinstance(i, str) and i in lookup]
+    cited = [f"{lookup[i]['title']} {lookup[i]['text']}" for i in ids]
+    # a concept answer explains "ราคาเป้าหมาย" or "คำแนะนำ ซื้อ/ถือ/ขาย"; only an actual call is blocked
+    if ANSWER_ADVICE.search(message) or RATING_WORD.search(message):
+        return {**result("refused", GENERAL_REFUSAL), "basis": "general"}
+    named = detect_company(message, default=None)
+    if named and not any(detect_company(text, default=None) == named for text in cited):
+        logging.getLogger(__name__).warning("general answer named a company: %s", named)
+        return result("insufficient_evidence", INSUFFICIENT)
+    missing = ungrounded_numbers(message, cited, question)
+    if missing and "สมมติ" not in message:
+        logging.getLogger(__name__).warning("general answer had numbers not in its sources: %s", missing[:5])
+        return result("insufficient_evidence", INSUFFICIENT)
+    body = result("answered", message.strip(), [{key: lookup[i][key] for key in general.CITE_KEYS} for i in ids])
+    body["basis"] = "general" if response.get("usedGeneralKnowledge") or not ids else "lessons"
+    if body["basis"] == "general":
+        body["note"] = general.GENERAL_NOTE
+    return body
+
+
+def ask(payload, *, provider=None, embedder=None, news_source=None, json_provider=None):
     if not isinstance(payload, dict):
         raise ValueError("กรุณาส่งคำถามในรูปแบบ JSON object")
-    if payload.get("companyId") not in qa_companies():
+    # "general" (or no company): the visitor did not pick one; a company named in the question still gets its documents
+    open_question = payload.get("companyId") in (None, "", "general")
+    if not open_question and payload.get("companyId") not in qa_companies():
         raise ValueError("ส่วนทดลองถามตอบรองรับเฉพาะบริษัทที่ทีมอนุญาตเอกสารแล้ว")
     question = payload.get("question")
     if not isinstance(question, str) or not 1 <= len(question.strip()) <= 500:
         raise ValueError("กรุณาใส่คำถาม 1–500 ตัวอักษร")
 
     history = _history(payload)
+    named = detect_company(question, default=None)
+    # on a company page a target-price question still gets Trinity's view for that company
+    if general.is_general(question.strip(), named) and (open_question or not asks_analyst_view(question)):
+        return general_answer(question.strip(), json_provider=json_provider)
+    if open_question and not named:
+        asked = f"{question.strip()} (คำถามก่อนหน้า: {history[-1]})" if history and is_follow_up(question) else question.strip()
+        named = detect_company(asked, default=None)
+        if not named:
+            if asks_analyst_view(asked):
+                return result("insufficient_evidence", "บอกชื่อบริษัทหรือแบรนด์ด้วยนะครับ เช่น \"ราคาเป้าหมาย CPALL\" แล้วจะตอบจากบทวิเคราะห์ Trinity พร้อมหน้าอ้างอิง")
+            if refuses(asked):
+                return {**result("refused", GENERAL_REFUSAL), "basis": "general"}
+            return general_answer(asked, json_provider=json_provider)
     # a question that names another of the five companies ("Big C" asked on the CPALL page) is answered for it
-    company = detect_company(question, default=payload["companyId"])
+    company = named or payload["companyId"]
     if asks_analyst_view(question):
         return analyst_answer(company)  # Trinity's own call, quoted from the file, no model
     if refuses(question):
