@@ -85,6 +85,9 @@ def get_card(environ):
     split = qa.profit_split(company)
     if split:
         extra["profit_split"] = split
+    mix = qa.revenue_mix(company)
+    if mix:
+        extra["revenue_mix"] = mix
     plain = qa.card_plain(company)
     if plain:
         extra["plain"] = plain
