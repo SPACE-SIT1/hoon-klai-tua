@@ -35,9 +35,9 @@ class FollowUpTest(unittest.TestCase):
 
     def test_new_topic_ignores_history(self):
         seen, provider = capture()
-        qa.ask({"companyId": "cpall", "question": "EPS คืออะไร", "history": ["กำไรสุทธิปี 2568 ของ CPALL เท่าไร"]},
+        qa.ask({"companyId": "cpall", "question": "7-Eleven มีกี่สาขา", "history": ["กำไรสุทธิปี 2568 ของ CPALL เท่าไร"]},
                provider=provider, embedder=NO_VECTOR)
-        self.assertEqual(seen["question"], "EPS คืออะไร")
+        self.assertEqual(seen["question"], "7-Eleven มีกี่สาขา")
 
     def test_advice_follow_up_is_still_refused(self):
         body = qa.ask({"companyId": "cpall", "question": "แล้วควรซื้อไหม", "history": ["กำไรสุทธิปี 2568 เท่าไร"]},
