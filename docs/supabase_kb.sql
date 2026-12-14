@@ -117,3 +117,6 @@ $$;
 
 revoke all on function public.kb_activate, public.kb_similarity, public.kb_status from public, anon, authenticated;
 grant execute on function public.kb_activate, public.kb_similarity, public.kb_status to service_role;
+
+-- Tell Supabase's REST API about the new tables right away (otherwise: "Could not find the table").
+notify pgrst, 'reload schema';
