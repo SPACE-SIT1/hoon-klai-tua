@@ -22,7 +22,8 @@ def _cos(a, b):
 class FakeSupabase:
     KEYS = {"kb_documents": ("company_id", "doc_id"),
             "kb_document_versions": ("company_id", "doc_id", "version"),
-            "kb_chunks": ("company_id", "chunk_id", "version")}
+            "kb_chunks": ("company_id", "chunk_id", "version"),
+            "kb_pdf_files": ("company_id", "doc_id", "sha256")}
 
     def __init__(self):
         self.tables = {name: [] for name in self.KEYS}
@@ -82,7 +83,8 @@ class FakeSupabase:
                 else:
                     defaults = {"kb_documents": {"active_version": 0},
                                 "kb_document_versions": {"activated_at": None},
-                                "kb_chunks": {"active": False}}[name]
+                                "kb_chunks": {"active": False},
+                                "kb_pdf_files": {"uploaded_at": "2026-12-14T00:00:00"}}[name]
                     table.append({**defaults, **item})
             return None
         if method == "PATCH":
