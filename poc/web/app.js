@@ -102,6 +102,8 @@ function backLink(hash) {
 function page(title, lead, ...content) {
   view.className = "";
   view.replaceChildren(...[title ? backLink() : null, title ? el("h1", {}, title) : null, lead ? el("p", { class: "lead" }, lead) : null, ...content.flat()].filter(Boolean));
+  const heading = title || view.querySelector("h1")?.textContent;
+  document.title = heading ? `${heading} · หุ้นใกล้ตัว` : "หุ้นใกล้ตัว";
   view.focus({ preventScroll: true });
   window.scrollTo(0, 0);
 }
@@ -114,15 +116,19 @@ function errorText(result, fallback) {
 function home() {
   const view = document.getElementById("view");
   // first visit: a Welcome screen with one question at a time, skippable; nothing else competes with it
+  document.title = "หุ้นใกล้ตัว";
   if (typeof welcomeNeeded !== "undefined" && welcomeNeeded()) { welcomeScreen(() => home()); return; }
   view.className = "wide";
   view.replaceChildren();
-  document.title = "หุ้นใกล้ตัว";
-  import("/ui/home.js").then(m => m.renderHome(view, {
-    getJSON, session, whatsNew, continueCard,
-    nextStep: () => (typeof recommendedStep !== "undefined" ? recommendedStep() : null),
-    profileLine: () => (typeof profileSummary !== "undefined" ? profileSummary(readProfile()) : ""),
-  }));
+  const hash = location.hash;
+  import("/ui/home.js").then(m => {
+    if (location.hash !== hash) return;
+    m.renderHome(view, {
+      getJSON, session, whatsNew, continueCard,
+      nextStep: () => (typeof recommendedStep !== "undefined" ? recommendedStep() : null),
+      profileLine: () => (typeof profileSummary !== "undefined" ? profileSummary(readProfile()) : ""),
+    });
+  });
 }
 
 // ---------- มีอะไรใหม่ตั้งแต่ครั้งก่อน: เทียบกับวันที่เข้ามาครั้งก่อนที่จำไว้ในเบราว์เซอร์นี้ ----------
@@ -459,7 +465,6 @@ async function cardPage(companyId, sectionId) {
       document.getElementById(`sec-${id}`).scrollIntoView({ behavior: "smooth", block: "start" });
     } }, label)));
 
-  document.title = `${brand.brand} · ${c.ticker} · หุ้นใกล้ตัว`;
   page(null, null, el("div", { class: "cp one", style: `--tint:${TINTS[companyId] || "#f3f3f8"}` },
     el("a", { class: "back", href: "#/" }, svgIcon("back"), "สำรวจแบรนด์"),
     el("div", { class: "idrow co-hero", style: `--tint:${TINTS[companyId] || "#f3f3f8"}` }, logoPlate(companyId, brand.brand, "id"),
@@ -1173,7 +1178,6 @@ function askPage(companyId) {
   const co = COMPANY_LIST.some(c => c.id === companyId) ? companyOf(companyId) : GENERAL;
   const chat = chatBox(co);
   const genIcon = el("span", { class: "mini-ic gen-ic", "aria-hidden": "true" }, svgIcon("bulb"));
-  document.title = co.general ? "ถาม AI · หุ้นใกล้ตัว" : `ถาม AI · ${co.ticker} · หุ้นใกล้ตัว`;
   page(null, null, backLink(),
     el("div", { class: "ask-head" }, co.general ? genIcon : logoPlate(co.id, co.brand, "xs"),
       el("div", {}, el("h1", {}, co.general ? "ถามเรื่องการลงทุน" : `ถามเรื่อง ${co.brand}`),
@@ -1356,23 +1360,47 @@ async function lessonPage(id) {
 }
 
 async function quizPage() {
-  const quiz = (await getJSON("/api/quiz")).body || [];
+  const hash = location.hash;
+  const response = await getJSON("/api/quiz").catch(() => null);
+  if (location.hash !== hash) return;
+  const title = "แบบทดสอบความเข้าใจ";
+  const quiz = response?.body;
+  if (!response?.ok || !Array.isArray(quiz) || !quiz.length) {
+    page(title, "โหลดแบบทดสอบไม่สำเร็จ กรุณาลองใหม่",
+      el("button", { type: "button", onclick: quizPage }, "ลองโหลดอีกครั้ง"));
+    return;
+  }
   const result = el("div", { "aria-live": "polite" });
-  const form = el("form", { onsubmit: submit },
+  const error = el("p", { class: "quiz-error", role: "alert" });
+  const send = el("button", { type: "submit" }, "ส่งคำตอบ");
+  const form = el("form", { novalidate: true, onsubmit: submit, onchange: () => { error.textContent = ""; } },
     quiz.map((q, n) => el("fieldset", {},
       el("legend", {}, `${n + 1}. ${q.question}`),
       q.options.map((option, i) => el("label", {},
         el("input", { type: "radio", name: q.id, value: String(i), required: true }), " ", option)))),
-    el("div", { class: "actions" }, el("button", { type: "submit" }, "ส่งคำตอบ")));
+    error, el("div", { class: "actions" }, send));
   async function submit(e) {
     e.preventDefault();
+    if (send.disabled) return;
     const answers = {};
-    for (const q of quiz) {
-      const picked = form.querySelector(`input[name="${q.id}"]:checked`);
-      if (picked) answers[q.id] = Number(picked.value);
+    error.textContent = "";
+    result.replaceChildren();
+    for (const [index, group] of [...form.querySelectorAll("fieldset")].entries()) {
+      const picked = group.querySelector("input:checked");
+      if (!picked) {
+        error.textContent = `กรุณาเลือกคำตอบข้อ ${index + 1}`;
+        group.append(error);
+        group.querySelector("input").focus();
+        return;
+      }
+      answers[quiz[index].id] = Number(picked.value);
     }
-    const graded = await postJSON("/api/assessment", { answers, sessionId: session() });
-    if (!graded.ok) {
+    send.disabled = true;
+    send.textContent = "กำลังตรวจคำตอบ…";
+    const graded = await postJSON("/api/assessment", { answers, sessionId: session() }).catch(() => null);
+    send.disabled = false;
+    send.textContent = "ส่งคำตอบ";
+    if (!graded?.ok) {
       result.replaceChildren(el("p", { class: "panel" }, "ส่งคำตอบไม่สำเร็จ กรุณาลองใหม่"));
       return;
     }
@@ -1388,8 +1416,8 @@ async function quizPage() {
         el("a", { class: "button", href: "#/learn" }, "กลับไปบทเรียน")));
     result.scrollIntoView({ behavior: "smooth" });
   }
-  page(null, null, reviewTabs("quiz"), el("h1", {}, "แบบทดสอบความเข้าใจ"),
-    el("p", { class: "lead" }, "6 ข้อ เลือกคำตอบทุกข้อแล้วกด \"ส่งคำตอบ\" ด้านล่าง ระบบตรวจทันทีพร้อมคำอธิบาย"), form, result);
+  page(null, null, reviewTabs("quiz"), el("h1", {}, title),
+    el("p", { class: "lead" }, `${quiz.length} ข้อ เลือกคำตอบทุกข้อแล้วกด “ส่งคำตอบ” ระบบตรวจทันทีพร้อมคำอธิบาย`), form, result);
 }
 
 // ---------- Budget Explorer: คำนวณจากตัวเลขที่ผู้ใช้กรอกเอง ไม่แนะนำว่าควรซื้ออะไร ----------

@@ -333,7 +333,12 @@ svg.ic { width: 1.1rem; height: 1.1rem; stroke: currentColor; fill: none; stroke
 
 .brand-grid3 { display: grid; gap: 1.6rem 1.2rem; grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr)); margin-top: 1.8rem; }
 .brand-grid3 > * { min-width: 0; }
-.bc { display: block; text-decoration: none; color: var(--ink); }
+.bc { position: relative; }
+.bc > a { display: block; border-radius: var(--r-md); text-decoration: none; color: var(--ink); }
+.bc > a:focus-visible, .bc .follow:focus-visible { outline: 2px solid var(--navy); outline-offset: 3px; }
+.brand-state { grid-column: 1 / -1; }
+.quiz-error { color: var(--brand-ink); font-weight: 600; }
+.quiz-error:empty { margin: 0; }
 .bc .pic { position: relative; aspect-ratio: 4 / 3.1; border-radius: var(--r-md); overflow: hidden; transition: transform .15s ease; }
 .bc:hover .pic { transform: translateY(-2px); }
 .bc .pic .plate { position: absolute; left: 14%; top: 24%; width: 72%; height: 52%; }

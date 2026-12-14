@@ -129,8 +129,7 @@ function BrandCard({ co }) {
   const [on, setOn] = useState(() => {
     try { return (JSON.parse(localStorage.getItem("hkt-watch")) || []).includes(co.companyId); } catch (_) { return false; }
   });
-  function toggle(e) {
-    e.preventDefault(); e.stopPropagation();
+  function toggle() {
     let list = [];
     try { list = JSON.parse(localStorage.getItem("hkt-watch")) || []; } catch (_) { list = []; }
     if (!Array.isArray(list)) list = [];
@@ -139,16 +138,18 @@ function BrandCard({ co }) {
     setOn(next.includes(co.companyId));
   }
   const f = co.figure;
-  return html`<a class="bc" href=${`#/card/${co.companyId}`}>
-    <div class="pic" style=${`background:${ui.tint || "#f3f3f8"}`}>
-      <button type="button" class=${"follow" + (on ? " on" : "")} aria-pressed=${on ? "true" : "false"}
+  return html`<article class="bc">
+    <button type="button" class=${"follow" + (on ? " on" : "")} aria-pressed=${on ? "true" : "false"}
         aria-label=${on ? `ติดตาม ${co.ticker} อยู่ กดเพื่อเลิกติดตาม` : `ติดตาม ${co.ticker}`} onClick=${toggle}><${Icon} d=${ICON_BOOKMARK} /><span>${on ? "ติดตามอยู่" : "ติดตาม"}</span></button>
-      <${Logo} co=${co} />
-    </div>
-    <h3>${mainBrand(co)}</h3>
-    <div class="co">${ui.short || co.name} · ${co.ticker}</div>
-    ${f ? html`<div class="fig"><span class="fl">${f.label}${/ปี \d{4}/.test(f.label) ? "" : ` ${f.period}`}</span><span class="fv"><b>${f.value}</b> ${f.unit} ${f.change ? html`<span class=${changeClass(f.change)}>${f.change}</span>` : null}</span></div>` : null}
-  </a>`;
+    <a href=${`#/card/${co.companyId}`}>
+      <div class="pic" style=${`background:${ui.tint || "#f3f3f8"}`}>
+        <${Logo} co=${co} />
+      </div>
+      <h3>${mainBrand(co)}</h3>
+      <div class="co">${ui.short || co.name} · ${co.ticker}</div>
+      ${f ? html`<div class="fig"><span class="fl">${f.label}${/ปี \d{4}/.test(f.label) ? "" : ` ${f.period}`}</span><span class="fv"><b>${f.value}</b> ${f.unit} ${f.change ? html`<span class=${changeClass(f.change)}>${f.change}</span>` : null}</span></div>` : null}
+    </a>
+  </article>`;
 }
 
 function Slot({ node }) {
@@ -175,8 +176,17 @@ function Next({ step, line, directory }) {
 function Home({ deps }) {
   const [directory, setDirectory] = useState([]);
   const [extras, setExtras] = useState({});
+  const [load, setLoad] = useState("loading");
+  const [attempt, setAttempt] = useState(0);
   useEffect(() => {
-    deps.getJSON("/api/brands").then(r => setDirectory(r.ok && Array.isArray(r.body) ? r.body : []));
+    let active = true;
+    deps.getJSON("/api/brands").then(r => {
+      if (!r.ok || !Array.isArray(r.body)) throw new Error("Invalid brand directory");
+      if (active) { setDirectory(r.body); setLoad("ready"); }
+    }).catch(() => { if (active) setLoad("error"); });
+    return () => { active = false; };
+  }, [attempt]);
+  useEffect(() => {
     setExtras({ news: deps.whatsNew(), step: deps.nextStep(), line: deps.profileLine() });
   }, []);
 
@@ -190,9 +200,11 @@ function Home({ deps }) {
 
     <section class="brand-grid3" aria-label="แบรนด์">
       ${directory.length ? directory.map(co => html`<${BrandCard} key=${co.companyId} co=${co} />`)
-        : html`<p class="note">กำลังโหลดแบรนด์…</p>`}
+        : load === "error" ? html`<div class="brand-state"><p role="status">โหลดรายชื่อแบรนด์ไม่สำเร็จ</p>
+          <button type="button" class="secondary" onClick=${() => { setLoad("loading"); setAttempt(attempt + 1); }}>ลองโหลดอีกครั้ง</button></div>`
+        : html`<p class="brand-state note" role="status">${load === "ready" ? "ยังไม่มีแบรนด์ให้สำรวจ" : "กำลังโหลดแบรนด์…"}</p>`}
     </section>
-    <p class="fig-note">ตัวเลขบนการ์ดคือกำไรสุทธิปี 2568 จาก One Report ของแต่ละบริษัท ชื่อกำไรต่างกันเล็กน้อยตามที่บริษัทรายงาน เช่น BJC ใช้กำไรส่วนที่เป็นของผู้ถือหุ้นบริษัท และ MINT ใช้กำไรสุทธิจากการดำเนินงาน</p>
+    ${directory.length ? html`<p class="fig-note">ตัวเลขบนการ์ดคือกำไรสุทธิปี 2568 จาก One Report ของแต่ละบริษัท ชื่อกำไรต่างกันเล็กน้อยตามที่บริษัทรายงาน เช่น BJC ใช้กำไรส่วนที่เป็นของผู้ถือหุ้นบริษัท และ MINT ใช้กำไรสุทธิจากการดำเนินงาน</p>` : null}
 
     <${Next} step=${extras.step} line=${extras.line} directory=${directory} />
     <${Slot} node=${extras.news} />
