@@ -4,7 +4,7 @@
 
 | ระดับ | ตรวจอะไร | ต้องใช้ API Key ไหม | คำสั่ง | ผลล่าสุด |
 | --- | --- | --- | --- | --- |
-| 1. Unit tests | โค้ดทุกส่วนทำงานตามที่ตั้งใจ รวมถึงกฎความปลอดภัย (ปฏิเสธคำแนะนำส่วนตัว ห้ามตัวเลขที่ไม่มีในเอกสาร) | ไม่ต้อง ไม่ต่ออินเทอร์เน็ต | `python3 -B -m unittest discover -s tests -t .` | 312 ข้อผ่านทั้งหมด (14 ธ.ค. 2569) และ GitHub Actions รันให้ทุก push/PR |
+| 1. Unit tests | โค้ดทุกส่วนทำงานตามที่ตั้งใจ รวมถึงกฎความปลอดภัย (ปฏิเสธคำแนะนำส่วนตัว ห้ามตัวเลขที่ไม่มีในเอกสาร) | ไม่ต้อง ไม่ต่ออินเทอร์เน็ต | `python3 -B -m unittest discover -s tests -t .` | 323 ข้อผ่านใน worktree นี้ และ GitHub Actions รันให้ทุก push/PR |
 | 2. Retrieval eval (ค้นเจอหน้าที่ถูกไหม) | คำถามในชุดวัดผลทุกข้อที่ควรตอบได้ ระบบค้นเจอหน้าเอกสารที่ถูกต้อง | ไม่ต้อง (ค้นด้วยคำอย่างเดียว) | `python3 -B -m unittest tests.test_rag_quality -v` | CPALL 23/23 ข้อเจอหน้าที่ถูก, บริษัทอื่น 13/13 ข้อเจอใน 3 อันดับแรก |
 | 3. End-to-end eval (คำตอบ AI จริง) | ถามจริงผ่านโค้ดเดียวกับ `/api/ask` แล้วตรวจสถานะคำตอบ + เอกสารที่อ้าง | ต้องมี `GEMINI_API_KEY` หรือยิงเว็บที่ขึ้นแล้ว | `python3 -m poc.evaluate --all` | 53/54 บนเว็บจริง 14 ธ.ค. 2569 ดู [RAG_EVAL.md](RAG_EVAL.md) |
 
@@ -33,11 +33,38 @@ python3 -B -m unittest tests.test_qa_safety -v      # รันไฟล์เ�
 | AI client | `test_gemini.py`, `test_retry.py` | เรียก Gemini/Gateway, ลองใหม่เมื่อช้า, โมเดลสำรอง |
 | PDF ต้นฉบับใน Supabase Storage | `test_pdf_store.py` | อัปโหลด/ไม่ซ้ำ/เก็บไฟล์ใหม่เคียงไฟล์เก่า/ดาวน์โหลดตรวจ hash/ปฏิเสธไฟล์ที่ไม่ใช่ PDF หรือใหญ่เกิน (Storage จำลอง) |
 | คลังความรู้ใน Supabase | `test_kb_store.py` | sync/เวอร์ชัน/ย้อนกลับ, ค้นจากฐานข้อมูลได้หลักฐานเท่าไฟล์ JSON, ฐานข้อมูลล่มแล้วกลับไปใช้ไฟล์ (Supabase จำลอง; ผลกับ Postgres + pgvector จริงอยู่ใน [KB_DATABASE.md](KB_DATABASE.md)) |
-| ชุดวัดผล | `test_evaluate.py` | เกณฑ์ตัดสินของ `poc.evaluate` และสัดส่วนประเภทคำถาม |
+| ชุดวัดผล | `test_evaluate.py` | เกณฑ์ตัดสินสถานะ/แหล่งอ้างอิง รวมถึงแยกชื่อกำไร MINT 9,700 กับ 9,009 ล้านบาท |
 
 ## 2. Retrieval eval (ไม่ต้องใช้คีย์)
 
 `tests/test_rag_quality.py` คลาส `RetrievalEvalTest` เอาคำถามทุกข้อในชุดวัดผลที่ "ควรตอบได้" มาค้นในฐานความรู้จริง (`poc/data/kb.json`, `poc/data/kb/*.json`) ด้วยการค้นคำอย่างเดียว แล้วตรวจว่าหน้าที่ถูกต้องอยู่ในผลค้น ถ้าพลาดแม้ข้อเดียว เทสต์ล้ม จึงใช้กันไม่ให้การแก้โค้ดทำให้ค้นแย่ลง
+
+ชุด source labels สำหรับวิเคราะห์อันดับอยู่ใน `poc.retrieval_benchmark.build_dataset()` โดยนำ prefix ที่ทีมกำหนดใน `poc/evaluate.py` มาแปลงเป็น chunk IDs จริงในคลังความรู้ ขณะนี้ได้ 30 candidate cases; ยกเว้น 2 คำถามมุมมอง Trinity ที่ตอบจาก `analyst_view.json` นอก retrieval และ 4 คำถามที่ label กว้างถึงทั้งเอกสาร/หลายเอกสาร จึงยังใช้เป็น retrieval ground truth ไม่ได้ Labels เหล่านี้ระบุแหล่งที่ยอมรับได้ ไม่ได้ยืนยันว่าเป็นรายการหลักฐานที่ครบถ้วน จึงรายงาน Source Hit@k และ MRR แต่ยังไม่เรียก Recall หรือคำนวณ nDCG
+
+รัน keyword-only baseline แบบไม่เรียก API: `python3 -m poc.retrieval_benchmark` ผลนี้ใช้คลัง JSON ในเครื่องและไม่มี query embeddings จึง **ไม่ใช่ผลของ hybrid search บน Production**; ใช้เป็น baseline ของ lexical retrieval เท่านั้น
+
+เปรียบเทียบ hybrid 50/50 กับ RRF โดยส่งเฉพาะ 30 คำถาม eval เข้า Vercel AI Gateway เพื่อสร้าง query embeddings (ไม่ส่งเอกสารหรือคำถามผู้ใช้จริง):
+
+```sh
+vercel env run -e production -- sh -c 'cd /path/to/worktree && python3 -m poc.retrieval_benchmark --compare-hybrid-rrf'
+```
+
+คำสั่งนี้ต้องรันจาก checkout ที่ Vercel CLI ใช้โหลด environment (เช่นโฟลเดอร์ที่มี `.env.local`) และเปลี่ยน `/path/to/worktree` เป็น path ของ worktree ที่มีโค้ด benchmark ผลใช้ knowledge base JSON ใน worktree ไม่ใช่ Supabase Production; รายงาน Source Hit@6/@10 และ MRR ระดับหน้าเอกสาร เพราะ source labels เดิมเป็นแหล่งที่ยอมรับได้ ไม่ใช่ relevance labels ที่ครบถ้วน
+
+ผลล่าสุดที่ผู้ใช้รันผ่าน Vercel AI Gateway เมื่อ 14 ธ.ค. 2569 เวลา 20:32 น. หลังขยาย MINT source label (30 candidate cases, ตัดออก 6 ข้อ; ผลเหมือนรอบ 20:07 น.):
+
+| บริษัท | Cases | Hybrid MRR | RRF MRR |
+| --- | ---: | ---: | ---: |
+| ADVANC | 2 | 1.000 | 1.000 |
+| BJC | 4 | 0.875 | 0.875 |
+| CPALL | 17 | 0.794 | 0.853 |
+| MINT | 2 | 1.000 | 1.000 |
+| OSP | 5 | 1.000 | 1.000 |
+| รวม | 30 | 0.867 | 0.900 |
+
+ทั้งสองวิธีได้ Source Hit@6 และ Hit@10 เท่ากันที่ 100%; RRF เพิ่ม macro MRR 0.033 (ส่วน CPALL เพิ่ม 0.059) ผลนี้เป็นการวัดบน JSON ในเครื่อง ไม่ได้ค้น Supabase Production, ไม่ได้วัด latency/cost และ labels ยังไม่ผ่านการตรวจรับรองโดยผู้เชี่ยวชาญ จึงยังไม่ใช่เหตุผลพอให้เปลี่ยน Production retrieval
+
+ผลรอบ 20:32 น. ใช้ source label ปัจจุบันที่รับหน้า 24 และ 143 สำหรับคำถาม MINT แล้ว ตัวเลขไม่เปลี่ยนจากรอบก่อน: Hit@6/Hit@10 ยังคง 100% ทั้งสองวิธี และ RRF MRR 0.900 เทียบกับ Hybrid 0.867
 
 ดูว่าคำถามหนึ่งข้อค้นเจอหน้าไหน (ไม่มีคีย์ก็ได้ จะเห็นหลักฐานแต่ไม่มีคำตอบ AI):
 

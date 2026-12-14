@@ -51,6 +51,38 @@ class AllCompaniesTest(unittest.TestCase):
         self.assertEqual(len(cases), len(evaluate.CASES) + len(evaluate.MULTI_CASES))
         self.assertIn(("bjc", "BJC กำไรสุทธิปีที่แล้วเท่าไร", "answered", ("bjc-onereport-2568-p138-",)), cases)
 
+    def test_mint_profit_case_accepts_page_that_distinguishes_the_two_figures(self):
+        case = next(row for row in evaluate.cases(all_companies=True)
+                    if row[0:2] == ("mint", "MINT กำไรปี 2568 เท่าไร"))
+        body = {
+            "status": "answered",
+            "message": "กำไรสุทธิจากการดำเนินงาน 9,700 ล้านบาท ส่วนกำไรสุทธิตามที่รายงาน 9,009 ล้านบาท",
+            "citations": [{"id": "mint-onereport-2568-p143-2"}],
+        }
+        self.assertTrue(evaluate.judge(case[2], case[3], body))
+
+    def test_mint_profit_case_preserves_the_basis_of_both_numbers(self):
+        case = next(row for row in evaluate.cases(all_companies=True)
+                    if row[0:2] == ("mint", "MINT กำไรปี 2568 เท่าไร"))
+        wrong_label = {
+            "status": "answered",
+            "message": "กำไรสุทธิรวม 9,700 ล้านบาท และกำไรสุทธิตามที่รายงาน 9,009 ล้านบาท",
+            "citations": [{"id": "mint-onereport-2568-p143-2"}],
+        }
+        correct_labels_without_detail_page = {
+            "status": "answered",
+            "message": "กำไรสุทธิจากการดำเนินงาน 9,700 ล้านบาท ส่วนกำไรสุทธิตามที่รายงาน 9,009 ล้านบาท",
+            "citations": [{"id": "mint-onereport-2568-p24-highlight1"}],
+        }
+        correct_answer = {
+            "status": "answered",
+            "message": "ปี 2568 กำไรสุทธิจากการดำเนินงาน (ไม่รวมรายการครั้งเดียว) 9,700 ล้านบาท ส่วนกำไรสุทธิตามที่รายงาน 9,009 ล้านบาท",
+            "citations": [{"id": "mint-onereport-2568-p143-2"}],
+        }
+        self.assertFalse(evaluate.judge(case[2], case[3], wrong_label))
+        self.assertFalse(evaluate.judge(case[2], case[3], correct_labels_without_detail_page))
+        self.assertTrue(evaluate.judge(case[2], case[3], correct_answer))
+
     def test_question_is_sent_with_its_company(self):
         from unittest.mock import patch
         with patch("poc.qa.ask", return_value={"status": "answered", "message": "m", "citations": []}) as fake:
