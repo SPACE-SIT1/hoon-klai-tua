@@ -44,7 +44,7 @@ flowchart LR
 - **แคช:** เว็บจำชิ้นข้อความของแต่ละบริษัทไว้ 5 นาที ถ้าฐานข้อมูลตอบไม่ได้ จะใช้ไฟล์ JSON ไป 1 นาทีแล้วค่อยลองใหม่
 - **ส่วนที่ยังอ่านจากไฟล์:** การ์ดวิจัย ตัวเลขเด่น และมุมมองนักวิเคราะห์ ยังอ่านไฟล์ที่ทีมอนุมัติ (ไม่เปลี่ยนตามฐานข้อมูล) เพื่อให้สิ่งที่ทีมรับรองแล้วไม่ขยับเอง
 
-## ขั้นตอนเปิดใช้ (SiT ทำครั้งเดียว)
+## ขั้นตอนเปิดใช้ (ทำครั้งเดียว)
 
 **ขั้น 1: สร้างตารางใน Supabase (2 นาที)**
 1. เปิด https://supabase.com/dashboard แล้วเลือกโปรเจกต์เดียวกับที่เก็บ events
@@ -52,13 +52,12 @@ flowchart LR
 3. เปิดไฟล์ [docs/supabase_kb.sql](supabase_kb.sql) คัดลอกทั้งไฟล์ วางลงช่อง แล้วกด **Run** (มุมขวาล่าง)
 4. ต้องเห็น `Success. No rows returned` (รันซ้ำได้ ไม่เสียหาย)
 
-**ขั้น 2: ใส่ค่า Supabase ใน Terminal บน Mac** (ใช้ค่าเดียวกับใน Vercel)
+**ขั้น 2: ใส่ค่า Supabase ใน Terminal** (ใช้ค่าเดียวกับใน Vercel)
 1. Supabase → **Project Settings** (รูปเฟือง) → **Data API** คัดลอก **Project URL**
 2. **Project Settings → API Keys** คัดลอกคีย์ **secret** (`sb_secret_...`) หรือ `service_role` (อย่าส่งคีย์นี้ในแชต)
 3. ใน Terminal:
    ```bash
-   cd ~/Desktop/hoon-klai-tua
-   git fetch && git checkout claude/b7-supabase-kb && git pull
+   cd hoon-klai-tua
    export SUPABASE_URL="https://xxxx.supabase.co"      # วาง Project URL
    export SUPABASE_SERVICE_KEY="วางคีย์ secret"
    ```
@@ -73,7 +72,7 @@ python3 -m poc.kb_store status    # จำนวนเอกสาร ชิ้�
 **ขั้น 4: เปิดสวิตช์บน Vercel (เริ่มที่ Preview ก่อน)**
 1. Vercel → โปรเจกต์ hoon-klai-tua → **Settings → Environment Variables** → **Add New**
 2. Key `HOON_KB_SOURCE` Value `db` เลือก Environment **Preview** อย่างเดียว → **Save**
-3. ไปที่ **Deployments** กด ⋯ ที่ Preview ล่าสุดของ branch `claude/b7-supabase-kb` → **Redeploy**
+3. ไปที่ **Deployments** กด ⋯ ที่ Preview ล่าสุด → **Redeploy**
 4. เปิด `<ลิงก์ Preview>/api/kb` ต้องเห็น `"source": "database"` และ `"database": "ok"`
 5. เมื่อทดสอบผ่านและสั่ง merge แล้ว ค่อยเพิ่มค่าเดียวกันให้ **Production**
 
@@ -95,7 +94,7 @@ python3 -m poc.kb_store status    # จำนวนเอกสาร ชิ้�
 ## ทดสอบแล้วอย่างไร
 
 - **Unit tests** `tests/test_kb_store.py` (21 ข้อ) ใช้ Supabase จำลองในหน่วยความจำ: sync/อ่านกลับได้ข้อมูลเดิม, เวอร์ชันใหม่/ย้อนกลับ/ปิดเอกสาร, เติม embedding ทีหลัง, โหลดพังกลางทาง, แคช, ฐานข้อมูลล่มแล้วกลับไปใช้ JSON, `add_doc` ส่งเฉพาะเอกสารของตัวเอง และหลักฐานที่ค้นได้จากฐานข้อมูลเท่ากับจากไฟล์
-- **ทดสอบกับฐานข้อมูลจริง (14 ธ.ค. 2569, ในเครื่องของ Claude):** Postgres 16 + pgvector + PostgREST 12 (ตัวเดียวกับที่ Supabase ใช้) รัน `supabase_kb.sql` สองรอบไม่ error, `sync` ทั้ง 5 บริษัท 4,955 ชิ้นใน ~3 วินาที, `check` ตรงกันทุกชิ้น, คำถามชุดวัดผล 54 ข้อได้หลักฐานชุดเดียวกันและลำดับเดียวกันระหว่างฐานข้อมูลกับไฟล์ (ใช้ embedding ของเอกสารแทน embedding คำถาม เพราะในเครื่องนั้นไม่มีคีย์ AI) และปิดฐานข้อมูลแล้วคำตอบกลับไปใช้ JSON
+- **ทดสอบกับฐานข้อมูลจริง (14 ธ.ค. 2569, ฐานข้อมูลทดสอบแยกจากของจริง):** Postgres 16 + pgvector + PostgREST 12 (ตัวเดียวกับที่ Supabase ใช้) รัน `supabase_kb.sql` สองรอบไม่ error, `sync` ทั้ง 5 บริษัท 4,955 ชิ้นใน ~3 วินาที, `check` ตรงกันทุกชิ้น, คำถามชุดวัดผล 54 ข้อได้หลักฐานชุดเดียวกันและลำดับเดียวกันระหว่างฐานข้อมูลกับไฟล์ (ใช้ embedding ของเอกสารแทน embedding คำถาม เพราะในเครื่องนั้นไม่มีคีย์ AI) และปิดฐานข้อมูลแล้วคำตอบกลับไปใช้ JSON
 - **Supabase จริงของทีม (14 ธ.ค. 2569 15:00):** `sync` + `check` ตรงกันทุกชิ้น 4,955 ชิ้น, Preview ที่เปิด `HOON_KB_SOURCE=db` ตอบ 51/51 ข้อที่ถามได้ผ่านเกณฑ์ (เวลาเฉลี่ย 3.1 วินาที) ดู [RAG_EVAL.md](RAG_EVAL.md)
 - **Production หลังเปิดสวิตช์ (14 ธ.ค. 19:30):** ถามจริง 3 ข้อที่ค้างจากโควตา (MINT รายได้รวม, AIS กำไรสุทธิ, AIS รายได้รวม) ผ่านทั้ง 3 ข้อ `kbSource: database` ที่มาตรงหน้าที่คาดไว้ รวมชุด 54 ข้อผ่านครบ
 
@@ -119,4 +118,4 @@ python3 -m poc.pdf_store get <บริษัท> <docId> <ไฟล์ที่
 
 หลังจากนั้น `python3 -m poc.add_doc ...` ส่ง PDF ต้นฉบับขึ้นเองในขั้นตอนสุดท้าย (ถ้าอัปโหลดไม่สำเร็จ ข้อความยังเข้าฐานข้อมูลตามปกติ)
 
-สถานะ: เทสต์จำลอง (`tests/test_pdf_store.py`) ผ่าน และ 14 ธ.ค. SiT อัปโหลดจริงครบ 15 ไฟล์ (5 บริษัท) กับ Supabase Storage สำเร็จ
+สถานะ: เทสต์จำลอง (`tests/test_pdf_store.py`) ผ่าน และ 14 ธ.ค. ทีมอัปโหลดจริงครบ 15 ไฟล์ (5 บริษัท) กับ Supabase Storage สำเร็จ
