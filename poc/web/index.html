@@ -8,8 +8,10 @@
   <link rel="preload" href="/fonts/Anuphan-thai.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="/app.css">
   <link rel="stylesheet" href="/ui/ui.css">
+  <link rel="stylesheet" href="/ui/guide.css">
   <script src="/demo.js" defer></script>
   <script src="/profile.js" defer></script>
+  <script src="/ui/guide.js" defer></script>
   <script src="/app.js" defer></script>
 </head>
 <body>
@@ -20,18 +22,20 @@
         <a href="#/" data-nav="#/">สำรวจแบรนด์</a>
         <a href="#/learn" data-nav="#/learn">เรียนรู้</a>
         <a href="#/practice" data-nav="#/practice">ฝึกคิด</a>
+        <a href="#/ask" data-nav="#/ask">ถาม AI</a>
       </nav>
       <div class="site-act">
         <a class="ghost" href="#/workspace" data-nav="#/workspace">พื้นที่ของฉัน</a>
         <a class="pill-ghost" href="#/start">เปิดบัญชีกับ Trinity</a>
       </div>
+      <a class="help-btn" href="#/guide" data-nav="#/guide" aria-label="คู่มือการใช้งาน: แต่ละปุ่มทำอะไร"><span class="help-q" aria-hidden="true">?</span><span class="help-t">คู่มือ</span></a>
     </div>
   </header>
   <main id="view" tabindex="-1" aria-live="polite"></main>
   <footer class="foot">
     <p><strong>ข้อมูลเพื่อการเรียนรู้ ไม่ใช่คำแนะนำการลงทุน</strong> · AI ตอบจากรายงานที่เผยแพร่สาธารณะ และไม่แนะนำซื้อขาย</p>
     <p>เก็บสถิติแบบไม่ระบุตัวตน (รหัสสุ่มของเบราว์เซอร์และหน้าที่เปิด) ไม่เก็บข้อความคำถาม ชื่อ อีเมล หรือ IP · คำถามที่ถาม AI ส่งไปประมวลผลที่ Google Gemini · โลโก้และเครื่องหมายการค้าเป็นของเจ้าของแต่ละราย ใช้เพื่อระบุบริษัทเท่านั้น</p>
-    <p class="foot-links"><a href="#/services">บริการ Trinity</a> · <a href="#/status">อะไรใช้ได้จริง</a> · <a href="#/vision">ฟีเจอร์ทั้งหมด</a> · <a href="#/line">LINE</a> · <a href="#/mcp">MCP</a></p>
+    <p class="foot-links"><a href="#/guide">คู่มือการใช้งาน</a> · <a href="#/services">บริการ Trinity</a> · <a href="#/status">อะไรใช้ได้จริง</a> · <a href="#/vision">ฟีเจอร์ทั้งหมด</a> · <a href="#/line">LINE</a> · <a href="#/mcp">MCP</a></p>
   </footer>
   <nav class="bottomnav" aria-label="เมนูหลัก (มือถือ)">
     <a href="#/" data-nav="#/"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21"/></svg><span>สำรวจ</span></a>
