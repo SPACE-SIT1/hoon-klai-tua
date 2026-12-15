@@ -50,6 +50,15 @@ class FirstTimeGuideTest(unittest.TestCase):
         for key in ("card", "ask", "practice", "learn", "workspace"):
             self.assertRegex(self.guide, rf"\n  {key}: {{ t: ")
 
+    def test_every_feature_has_how_to_steps_and_tips_link_to_them(self):
+        block = self.guide[self.guide.index("const GUIDE_FEATURES"):self.guide.index("const GUIDE_SIGNS")]
+        ids = re.findall(r'\n    \["([a-z]+)", "', block)
+        self.assertGreaterEqual(len(ids), 14)
+        self.assertEqual(block.count("\n    [\""), len(ids))
+        for key in ("card", "ask", "practice", "learn", "workspace"):
+            self.assertIn(key, ids)  # page tips open #/guide/<key>
+        self.assertIn("guidePage(parts[1])", self.app)
+
     def test_guide_keeps_the_no_advice_rule_and_stays_local(self):
         self.assertIn("ไม่บอกว่าคุณควรซื้อตัวไหน", self.guide)
         self.assertNotIn("fetch(", self.guide)  # what was seen stays in this browser (only anonymous track events)

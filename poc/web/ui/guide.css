@@ -68,3 +68,13 @@ body.touring { overflow: hidden; }
 .gd-faq { margin: .4rem 0; }
 .gd-faq p { margin: .4rem 0 .2rem; color: var(--muted); }
 .gd-card .ctx-go { margin: .2rem 0 0; align-self: flex-start; padding-left: 0; }
+.gd-how { margin: .3rem 0 .1rem; border-top: 1px solid var(--line); padding-top: .5rem; }
+.gd-how summary { cursor: pointer; font-weight: 600; font-size: .92rem; color: var(--ink); min-height: 32px; display: flex; align-items: center; }
+.gd-how ol { margin: .4rem 0 .2rem; padding-left: 1.3rem; display: grid; gap: .35rem; font-size: .9rem; color: var(--ink); line-height: 1.5; }
+.gd-grid { align-items: start; }
+.gd-card.gd-focus { border-color: var(--navy); box-shadow: 0 0 0 3px var(--yellow); scroll-margin-top: 5.5rem; }
+.gd-card { scroll-margin-top: 5.5rem; }
+.gd-how summary { list-style: none; justify-content: space-between; }
+.gd-how summary::-webkit-details-marker { display: none; }
+.gd-how summary::after { content: "+"; font-size: 1.2rem; font-weight: 500; color: var(--muted); }
+.gd-how[open] summary::after { content: "−"; }
