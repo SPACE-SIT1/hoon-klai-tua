@@ -213,6 +213,8 @@ const ICONS = {
   bookmark: "M6.5 3.5h11v17l-5.5-4-5.5 4z",
   back: "M19 12H5M11 6l-6 6 6 6",
   ext: "M14 4h6v6M20 4l-9 9M18 14v5H5V6h5",
+  share: "M4 13v7h16v-7M12 3v12M7 8l5-5 5 5",
+  pen: "M4 20h4L19 9l-4-4L4 16zM13.5 6.5l4 4",
 };
 function svgIcon(name, cls = "ic") {
   const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
@@ -330,6 +332,85 @@ function followButton(companyId, ticker) {
   });
   paint();
   return btn;
+}
+
+// ---------- แชร์: ลิงก์มีแค่ที่อยู่ของหน้า เปิดแล้วเข้าหน้านั้นได้เลย ไม่ต้องสมัคร ไม่มีข้อมูลของผู้อ่านใน URL (gap 4, 15 Dec) ----------
+function shareLink(hash) { return `${location.origin}/${hash}`; }
+
+function copyFallback(url) {
+  // no clipboard (old browser / plain http): show the link selected so the reader can copy it by hand
+  document.querySelectorAll(".toast").forEach(t => t.remove());
+  const input = el("input", { type: "text", readonly: true, value: url, "aria-label": "ลิงก์ของหน้านี้", onfocus: e => e.target.select() });
+  const t = el("div", { class: "toast share-toast", role: "status" }, el("span", {}, "คัดลอกลิงก์นี้ไปส่งได้เลย"), input,
+    el("button", { type: "button", class: "link", onclick: () => t.remove() }, "ปิด"));
+  document.body.append(t);
+  input.focus();
+  setTimeout(() => t.remove(), 15000);
+}
+
+function shareButton(hash, title, text) {
+  const btn = el("button", { type: "button", class: "share-btn", "aria-label": `แชร์ลิงก์หน้า ${title}` }, svgIcon("share"), el("span", {}, "แชร์"));
+  btn.addEventListener("click", async () => {
+    const url = shareLink(hash);
+    if (navigator.share) {
+      try { await navigator.share({ title, text, url }); return; }
+      catch (err) { if (err && err.name === "AbortError") return; } // closed the share sheet
+    }
+    try { await navigator.clipboard.writeText(url); toast("คัดลอกลิงก์แล้ว ส่งให้เพื่อนได้เลย"); }
+    catch (_) { copyFallback(url); }
+  });
+  return btn;
+}
+
+// ---------- สมมติฐานของฉัน: ข้อความอิสระต่อหุ้น เก็บในเบราว์เซอร์นี้เท่านั้น ไม่ส่งขึ้นเซิร์ฟเวอร์ (gap 4, 15 Dec) ----------
+const NOTES_KEY = "hkt-notes";
+const NOTE_MAX = 1000;
+const whenThai = iso => new Date(iso).toLocaleString("th-TH", { dateStyle: "medium", timeStyle: "short" });
+function readNotes() {
+  const all = readStore(NOTES_KEY, {}, isPlain);
+  return Object.fromEntries(Object.entries(all).filter(([id, n]) => COMPANY_LIST.some(c => c.id === id)
+    && isPlain(n) && typeof n.text === "string" && n.text.trim() && typeof n.savedAt === "string"));
+}
+function saveNote(id, text) {
+  const all = readNotes();
+  const clean = String(text || "").slice(0, NOTE_MAX);
+  if (clean.trim()) all[id] = { text: clean, savedAt: new Date().toISOString() }; else delete all[id];
+  localStorage.setItem(NOTES_KEY, JSON.stringify(all));
+}
+
+function noteBox(companyId, label) {
+  const co = companyOf(companyId);
+  const saved = readNotes()[companyId];
+  const area = el("textarea", { id: `note-${companyId}`, rows: "4", maxlength: String(NOTE_MAX),
+    placeholder: `เช่น ฉันคิดว่า ${co.brand} จะขายดีขึ้นเพราะ… สิ่งที่จะทำให้ฉันเปลี่ยนใจคือ…` });
+  area.value = saved ? saved.text : "";
+  const status = el("p", { class: "hypo-status", "aria-live": "polite" }, saved ? `บันทึกล่าสุด ${whenThai(saved.savedAt)}` : "ยังไม่ได้จด พิมพ์แล้วบันทึกให้เอง");
+  let timer;
+  const commit = () => {
+    clearTimeout(timer);
+    saveNote(companyId, area.value);
+    const now = readNotes()[companyId];
+    status.textContent = now ? `บันทึกแล้ว ${whenThai(now.savedAt)}` : "ลบข้อความแล้ว";
+  };
+  area.addEventListener("input", () => { clearTimeout(timer); status.textContent = "กำลังบันทึก…"; timer = setTimeout(commit, 700); });
+  area.addEventListener("blur", () => { if (timer) commit(); timer = null; });
+  return el("div", { class: "hypo" },
+    el("label", { for: area.id }, label || `สมมติฐานของคุณเรื่อง ${co.brand}`), area, status);
+}
+
+// what the reader wrote earlier, shown as it was before they read something new (Research Evolution)
+function noteReview(companyId) {
+  const co = companyOf(companyId), saved = readNotes()[companyId];
+  return el("section", { class: "panel hypo-review", "aria-label": "ทบทวนสิ่งที่คุณจดไว้" },
+    el("h2", { style: "margin-top:0" }, "ทบทวนสิ่งที่คุณจดไว้"),
+    saved
+      ? [el("p", { class: "src-label" }, `คุณจดไว้เมื่อ ${whenThai(saved.savedAt)}`),
+        el("blockquote", { class: "hypo-quote" }, saved.text),
+        el("p", {}, "อ่านสิ่งที่เปลี่ยนไปด้านบนแล้ว สมมติฐานของคุณยังเหมือนเดิมไหม มีข้อไหนที่ข้อมูลใหม่ทำให้ต้องคิดใหม่ ถ้าเปลี่ยนใจ แก้ไว้ตรงนี้ได้เลย")]
+      : el("p", {}, `ยังไม่ได้จดสมมติฐานเรื่อง ${co.brand} ลองจดสั้น ๆ ว่าคุณคิดอย่างไร แล้วกลับมาเทียบเมื่อมีบทวิเคราะห์ฉบับใหม่`),
+    el("details", { class: "more", open: !saved }, el("summary", {}, saved ? "แก้สมมติฐาน" : "จดสมมติฐาน"),
+      noteBox(companyId)),
+    el("p", { class: "note" }, "เก็บในเบราว์เซอร์นี้เท่านั้น ไม่ส่งไปที่ไหน"));
 }
 
 // ภาษาง่ายเป็นร่างรอทีมตรวจ: แสดงคู่กับข้อความต้นฉบับจากรายงานเสมอ (UXC-05)
@@ -527,6 +608,12 @@ async function cardPage(companyId, sectionId) {
       ? (hasPractice ? { t: "ลองคิดแบบนักวิเคราะห์", why: stage === "new" ? "ยอดขายโต 5.5% แต่กำไรโต 20.2% คุณคิดว่าเพราะอะไร" : "ผลจริงต่างจากประมาณการอย่างไร และเพราะอะไร", href: stage === "new" ? "#/practice/cpall-1q26-profit" : "#/practice/cpall-2026-forecast", label: "เริ่มโจทย์" }
         : { t: `มีอะไรสงสัยเรื่อง ${brand.brand} ถามได้เลย`, why: "AI ตอบจากรายงานจริง พร้อมเลขหน้าให้เปิดตรวจ", href: `#/ask/${companyId}`, label: "ถาม AI" })
       : { t: `ดู ${near.brand} ต่อไหม`, why: nearWhy, href: `#/card/${near.id}`, label: `เปิด ${near.brand}` };
+  const noteBlock = el("section", { class: "blk hypo-blk", id: "sec-note", "aria-label": "สมมติฐานของฉัน" },
+    el("h2", {}, "จดสมมติฐานของคุณ"),
+    el("p", { class: "note" }, "อ่านแล้วคิดอย่างไรกับบริษัทนี้ จดสั้น ๆ ด้วยคำของคุณเอง และอะไรจะทำให้คุณเปลี่ยนใจ แล้วกลับมาทบทวนเมื่อมีข้อมูลใหม่ เก็บในเบราว์เซอร์นี้เท่านั้น ไม่ส่งไปที่ไหน"),
+    noteBox(companyId),
+    el("p", { class: "note" }, el("a", { href: "#/workspace" }, "ดูสมมติฐานทุกหุ้นในพื้นที่ของฉัน"),
+      companyId === "cpall" ? [" · ", el("a", { href: "#/evolution" }, "ทบทวนกับบทวิเคราะห์ที่เปลี่ยนไป")] : null));
   const endBlock = el("section", { class: "endcta", "aria-label": "ขั้นต่อไป" },
     el("h2", {}, end.t), end.why ? el("p", {}, end.why) : null,
     el("a", { class: "button", href: end.href }, end.label));
@@ -546,7 +633,9 @@ async function cardPage(companyId, sectionId) {
       el("div", { class: "who" }, el("h1", {}, brand.brand),
         el("p", { class: "belongs" }, "เป็นธุรกิจของ ", el("b", {}, brand.short || (co ? co.name : brand.ticker)), " · หุ้น ", el("b", {}, c.ticker),
           siblings.length ? ` · บริษัทเดียวกันยังมี ${siblings.join(", ")}` : null)),
-      followButton(companyId, c.ticker)),
+      el("div", { class: "co-acts" }, followButton(companyId, c.ticker),
+        shareButton(`#/card/${companyId}`, `${brand.brand} · ${c.ticker} · หุ้นใกล้ตัว`,
+          `${brand.brand} (${c.ticker}) ทำธุรกิจอะไร หาเงินจากไหน อ่านสรุปจากรายงานจริงพร้อมเลขหน้าที่หุ้นใกล้ตัว`))),
     // users asked whether lessons must come first: they do not (user test, 14 Dec)
     el("p", { class: "read-first" }, svgIcon("doc"), el("span", {}, el("b", {}, "อ่านได้เลย ไม่ต้องเรียนก่อน"),
       " คำไหนไม่คุ้น แตะ ⓘ ข้างคำนั้น")),
@@ -554,7 +643,7 @@ async function cardPage(companyId, sectionId) {
       typeof levelSwitch !== "undefined" ? levelSwitch() : null),
     // "อ่านงบเองได้" starts with the analyst view; the parent-company overview still comes first (QA 14 Dec)
     stage === "follow" ? revenueMix(c.revenue_mix, c.ticker, brand.short, brand.brand) : null,
-    anchors, ordered.map(s => s[2]), endBlock,
+    anchors, ordered.map(s => s[2]), noteBlock, endBlock,
     // the one place the page says how it was made (was three lines saying the same, SiT feedback 14 Dec)
     el("p", { class: "reviewed" }, "ตัวเลขทุกตัวยกจากรายงานจริง กดเลขหน้าเพื่อเปิดต้นฉบับได้ ประโยคภาษาง่ายเขียนโดย AI และทีมกำลังตรวจ"),
     el("a", { class: "ask-float", href: `#/ask/${companyId}` }, svgIcon("chat"), "ถาม AI")));
@@ -707,6 +796,7 @@ async function evolutionPage() {
     ...d.rows.map(r => el("div", { class: "panel" }, el("h2", { style: "margin-top:0" }, r.topic),
       el("div", { class: "compare" }, side(r.before, d.before), side(r.after, d.after)),
       el("p", {}, el("strong", {}, "อะไรเปลี่ยน: "), r.change))),
+    noteReview("cpall"),
     el("div", { class: "actions" }, el("a", { class: "button", href: "#/practice/cpall-2026-forecast" }, "ฝึกคิด: ผลจริงกับประมาณการ"),
       el("a", { class: "button secondary", href: "#/card/cpall" }, "กลับไปการ์ด CPALL")));
 }
@@ -715,11 +805,14 @@ async function workspacePage() {
   const area = el("div", {});
   const ups = (await getJSON("/api/updates")).body;
   const updates = Array.isArray(ups) ? ups : [];
+  const noteExtra = new Set(); // companies the reader picked to write about on this page
   const render = () => {
-    const watch = readWatch(), journal = readJournal();
+    const watch = readWatch(), journal = readJournal(), notes = readNotes();
+    const noteIds = COMPANY_LIST.map(o => o.id).filter(id => watch.includes(id) || notes[id] || noteExtra.has(id));
+    const noteOthers = COMPANY_LIST.filter(o => !noteIds.includes(o.id));
     const entries = Object.entries(journal).sort((a, b) => String(b[1].savedAt).localeCompare(String(a[1].savedAt)));
     const conts = continueItems();
-    const empty = !watch.length && !entries.length && !conts.length;
+    const empty = !watch.length && !entries.length && !conts.length && !noteIds.length;
     area.replaceChildren(...[
       empty ? el("section", { class: "ws-empty" },
         el("h2", {}, "เริ่มจากอย่างใดอย่างหนึ่งก็ได้"),
@@ -743,6 +836,23 @@ async function workspacePage() {
               localStorage.setItem("hkt-watch", JSON.stringify(readWatch().filter(x => x !== id))); render();
             } }, "เลิกติดตาม"));
         }))) : null,
+      el("section", { class: "ws-notes" }, el("h2", {}, "สมมติฐานของฉัน"),
+        el("p", { class: "note" }, noteIds.length
+          ? "คุณคิดอย่างไรกับแต่ละหุ้น และอะไรจะทำให้เปลี่ยนใจ แก้ได้ตลอด บันทึกให้เอง"
+          : "จดสั้น ๆ ว่าคุณคิดอย่างไรกับหุ้นที่สนใจ แล้วกลับมาทบทวนเมื่อมีข้อมูลใหม่ หุ้นที่ติดตามจะมีช่องจดให้ที่นี่"),
+        noteIds.length ? el("div", { class: "hypo-grid" }, noteIds.map(id => {
+          const o = companyOf(id);
+          return el("div", { class: "hypo-card" },
+            el("a", { class: "wmain", href: `#/card/${encodeURIComponent(id)}` }, logoPlate(o.id, o.brand, "av"),
+              el("span", {}, o.brand, el("small", {}, `${o.short} · ${o.ticker}`))),
+            noteBox(id, `สมมติฐานเรื่อง ${o.brand}`),
+            id === "cpall" ? el("a", { class: "ctx-go", href: "#/evolution" }, "ทบทวนกับบทวิเคราะห์ที่เปลี่ยนไป", svgIcon("arrow")) : null);
+        })) : null,
+        noteOthers.length ? el("label", { class: "hypo-add" }, "จดเรื่องหุ้นอื่น ",
+          el("select", { onchange: e => { if (e.target.value) { noteExtra.add(e.target.value); render();
+            requestAnimationFrame(() => document.getElementById(`note-${e.target.value}`)?.focus()); } } },
+            el("option", { value: "" }, "เลือกบริษัท"), noteOthers.map(o => el("option", { value: o.id }, `${o.brand} (${o.ticker})`)))) : null,
+        el("p", { class: "note" }, "เก็บในเบราว์เซอร์นี้เท่านั้น ไม่ส่งไปที่ไหน")),
       entries.length ? el("section", {}, el("details", { class: "more journal" },
         el("summary", {}, `บันทึกจากการฝึกคิด (${entries.length})`),
         entries.map(([id, e]) => el("div", { class: "box" },
@@ -768,7 +878,7 @@ async function workspacePage() {
         el("a", { href: "#/line" }, el("span", { class: "mini-ic" }, svgIcon("chat")), el("span", {}, "ถามผ่าน LINE", el("small", {}, "ใช้ระบบตอบเดียวกับเว็บ")), svgIcon("arrow"))),
       el("p", { class: "note ws-foot" }, "ข้อมูลในหน้านี้เก็บไว้ในเบราว์เซอร์นี้เท่านั้น ไม่ส่งขึ้นเซิร์ฟเวอร์ ถ้าล้างข้อมูลเบราว์เซอร์หรือเปลี่ยนเครื่องจะหายไป ",
         el("button", { type: "button", class: "link", onclick: () => {
-          ["hkt-watch", "hkt-journal", "hkt-flash", "hkt-lessons", "hkt-profile", "hkt-last-sec", "hkt-last-lesson", "hkt-next-lesson", LAST_CO, ...(typeof DEMO_KEYS !== "undefined" ? DEMO_KEYS : [])].forEach(k => localStorage.removeItem(k)); render();
+          ["hkt-watch", "hkt-journal", NOTES_KEY, "hkt-flash", "hkt-lessons", "hkt-profile", "hkt-last-sec", "hkt-last-lesson", "hkt-next-lesson", LAST_CO, ...(typeof DEMO_KEYS !== "undefined" ? DEMO_KEYS : [])].forEach(k => localStorage.removeItem(k)); render();
         } }, "ลบข้อมูลทั้งหมดในเครื่องนี้")),
       el("p", { class: "note" }, "เกี่ยวกับต้นแบบนี้: ", el("a", { href: "#/status" }, "อะไรใช้ได้จริง"), " · ", el("a", { href: "#/vision" }, "ฟีเจอร์ทั้งหมด"),
         " · ", el("a", { href: "#/mcp" }, "MCP"), " · ", el("a", { href: "#/stats" }, "สถิติการใช้งาน"))].filter(Boolean));
@@ -1450,7 +1560,9 @@ async function lessonPage(id) {
     real,
     el("div", { class: "actions" },
       el("button", { type: "button", onclick: finish }, next ? "เข้าใจแล้ว อ่านเรื่องถัดไป" : "เข้าใจแล้ว ลองทำแบบทดสอบ"),
-      el("a", { class: "button secondary", href: `#/card/${coId}/${LESSON_SECTION[id] || "num"}` }, `กลับไปดู ${co.brand}`)));
+      el("a", { class: "button secondary", href: `#/card/${coId}/${LESSON_SECTION[id] || "num"}` }, `กลับไปดู ${co.brand}`)),
+    el("p", { class: "lesson-share" }, "บทนี้ช่วยใครได้บ้าง ส่งต่อได้เลย ",
+      shareButton(`#/learn/${id}`, `${lesson.title} · หุ้นใกล้ตัว`, `บทเรียนสั้น: ${lesson.title} อ่านจบในไม่กี่นาที ที่หุ้นใกล้ตัว`)));
 }
 
 async function quizPage() {
