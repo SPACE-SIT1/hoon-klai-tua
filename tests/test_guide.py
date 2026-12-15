@@ -30,33 +30,32 @@ class FirstTimeGuideTest(unittest.TestCase):
         self.assertIn("startTour()", home[:home.index("\n}\n")])
 
     def test_every_tour_target_exists_in_the_page(self):
-        sources = self.shell + (WEB / "ui" / "home.js").read_text(encoding="utf-8")
-        block = self.guide[self.guide.index("const TOUR_STEPS"):self.guide.index("function visibleTarget")]
-        for line in [l for l in block.splitlines() if "at: [" in l]:
-            group = line.split("at: [", 1)[1].split("], t:", 1)[0]
-            selectors = re.findall(r'"([^"]+)"', group)
-            found = False
-            for sel in selectors:
-                last = sel.split()[-1]
-                token = last.split("[")[0].lstrip(".#") or last
-                attr = re.search(r"\[data-nav='([^']+)'\]", sel)
-                if attr:
-                    found = found or f'data-nav="{attr.group(1)}"' in sources
-                else:
-                    found = found or token in sources
-            self.assertTrue(found, group)
+        sources = self.shell + self.app + (WEB / "ui" / "home.js").read_text(encoding="utf-8")
+        block = self.guide[self.guide.index("const TOURS"):self.guide.index("function tourKeyFor")]
+        selectors = re.findall(r'"([^"]*[.#][^"]*)"', block.replace("ASK_BTN", ""))
+        selectors += re.findall(r'"(#bn-ask)"', self.guide)
+        names = set()
+        for sel in selectors:
+            if " " in sel and not sel.startswith((".", "#", "form", "details", "ol")):
+                continue  # Thai text that happens to contain a dot
+            names |= set(re.findall(r"\.([a-z][\w-]*)", sel)) | set(re.findall(r"#([a-z][\w-]*)", sel))
+        self.assertGreater(len(names), 30)
+        for name in sorted(names):
+            self.assertIn(name, sources, name)
 
-    def test_page_tips_cover_the_main_pages(self):
-        for key in ("card", "ask", "practice", "learn", "workspace"):
-            self.assertRegex(self.guide, rf"\n  {key}: {{ t: ")
+    def test_every_feature_page_has_a_tour(self):
+        for key in ("home", "card", "ask", "practice", "exercise", "learn", "lesson", "flashcards", "quiz",
+                    "budget", "start", "workspace", "evolution"):
+            self.assertRegex(self.guide, rf"\n  {key}: {{ name: ")
+        self.assertIn("guideAfterRoute(hash)", self.app)
 
-    def test_every_feature_has_how_to_steps_and_tips_link_to_them(self):
+    def test_every_feature_has_how_to_steps(self):
         block = self.guide[self.guide.index("const GUIDE_FEATURES"):self.guide.index("const GUIDE_SIGNS")]
         ids = re.findall(r'\n    \["([a-z]+)", "', block)
         self.assertGreaterEqual(len(ids), 14)
         self.assertEqual(block.count("\n    [\""), len(ids))
         for key in ("card", "ask", "practice", "learn", "workspace"):
-            self.assertIn(key, ids)  # page tips open #/guide/<key>
+            self.assertIn(key, ids)
         self.assertIn("guidePage(parts[1])", self.app)
 
     def test_guide_keeps_the_no_advice_rule_and_stays_local(self):
