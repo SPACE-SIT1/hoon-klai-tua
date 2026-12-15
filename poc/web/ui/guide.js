@@ -9,7 +9,7 @@ const GUIDE_KEY = "hkt-guide";
 
 function guideState() {
   const s = readStore(GUIDE_KEY, {}, v => v !== null && typeof v === "object" && !Array.isArray(v));
-  return { intro: s.intro === true, tour: s.tour === true, tips: Array.isArray(s.tips) ? s.tips.filter(x => typeof x === "string") : [] };
+  return { intro: s.intro === true, tour: s.tour === true, tours: Array.isArray(s.tours) ? s.tours.filter(x => typeof x === "string") : [] };
 }
 function saveGuide(change) { localStorage.setItem(GUIDE_KEY, JSON.stringify({ ...guideState(), ...change })); }
 
@@ -94,28 +94,107 @@ function introScreen(onDone, replay) {
   render();
 }
 
-// ---------- 2) ทัวร์ชี้ปุ่มหลักบนหน้าแรก ----------
-// each step names the elements it may point at; the first one visible on this screen size is used
-const TOUR_STEPS = [
-  { at: [".search1"], t: "ค้นหาแบรนด์ที่คุณรู้จัก",
-    d: "พิมพ์ชื่อร้าน สินค้า บริษัท หรือชื่อหุ้น เช่น เซเว่น, AIS หรือ CPALL แล้วเลือกจากรายการ เพื่อเปิดหน้าบริษัทนั้น" },
-  { at: [".brand-grid3 .bc"], t: "การ์ดบริษัท",
-    d: "แตะการ์ดเพื่อเปิดหน้าบริษัท: ทำธุรกิจอะไร ทำเงินได้เท่าไร โอกาสและความเสี่ยง และมุมมองนักวิเคราะห์ Trinity ปุ่ม \"ติดตาม\" เก็บบริษัทไว้ในพื้นที่ของฉัน" },
-  { at: ["#bn-ask", ".topnav [data-nav='#/ask']"], t: "ถาม AI",
-    d: "พิมพ์คำถามภาษาธรรมดาได้เลย AI ตอบจากรายงานจริงพร้อมเลขหน้าให้ตรวจ ถ้ากดตอนเปิดหน้าบริษัทอยู่ จะถามเรื่องบริษัทนั้นทันที" },
-  { at: [".bottomnav [data-nav='#/learn']", ".topnav [data-nav='#/learn']"], t: "เรียนรู้",
-    d: "บทเรียนสั้นไม่เกิน 2 นาที Flashcard ทบทวนศัพท์ และแบบทดสอบ เลือกเรียนเฉพาะเรื่องที่ยังไม่เข้าใจได้" },
-  { at: [".bottomnav [data-nav='#/practice']", ".topnav [data-nav='#/practice']"], t: "ฝึกคิด",
-    d: "โจทย์จากตัวเลขจริง ลองสรุปด้วยความคิดของคุณ แล้วเทียบเหตุผลกับนักวิเคราะห์ Trinity มี AI ช่วยเช็กว่าคำตอบตรงประเด็นไหนบ้าง" },
-  { at: [".bottomnav [data-nav='#/workspace']", ".site-act [data-nav='#/workspace']"], t: "พื้นที่ของฉัน",
-    d: "รวมบริษัทที่ติดตาม คำตอบที่บันทึกไว้ เครื่องคำนวณงบซื้อหุ้นแรก ขั้นตอนเปิดบัญชี และบริการของ Trinity" },
-  { at: [".help-btn"], t: "กลับมาดูได้ทุกเมื่อ",
-    d: "แตะปุ่ม ? เพื่อเปิดคู่มือ: อ่านว่าแต่ละปุ่มทำอะไร ดูทัวร์นี้อีกครั้ง หรือดูหน้าแนะนำซ้ำ" },
-];
+// ---------- 2) ทัวร์ชี้ปุ่ม: หน้าแรก และทุกหน้าฟีเจอร์ ----------
+// a step: { at: [selectors] (first visible one is used) or null, t: title, d: text }
+// at: null, or a target that only appears later (soft: true), shows the box in the middle of the screen
+const ASK_BTN = ["#bn-ask", ".topnav [data-nav='#/ask']"];
+const TOURS = {
+  home: { name: "หน้าแรก", steps: [
+    { at: [".search1"], t: "ค้นหาแบรนด์ที่คุณรู้จัก",
+      d: "พิมพ์ชื่อร้าน สินค้า บริษัท หรือชื่อหุ้น เช่น เซเว่น, AIS หรือ CPALL แล้วเลือกจากรายการ เพื่อเปิดหน้าบริษัทนั้น" },
+    { at: [".brand-grid3 .bc"], t: "การ์ดบริษัท",
+      d: "แตะการ์ดเพื่อเปิดหน้าบริษัท: ทำธุรกิจอะไร ทำเงินได้เท่าไร โอกาสและความเสี่ยง และมุมมองนักวิเคราะห์ Trinity ปุ่ม \"ติดตาม\" เก็บบริษัทไว้ในพื้นที่ของฉัน" },
+    { at: ASK_BTN, t: "ถาม AI",
+      d: "พิมพ์คำถามภาษาธรรมดาได้เลย AI ตอบจากรายงานจริงพร้อมเลขหน้าให้ตรวจ ถ้ากดตอนเปิดหน้าบริษัทอยู่ จะถามเรื่องบริษัทนั้นทันที" },
+    { at: [".bottomnav [data-nav='#/learn']", ".topnav [data-nav='#/learn']"], t: "เรียนรู้",
+      d: "บทเรียนสั้นไม่เกิน 2 นาที Flashcard ทบทวนศัพท์ และแบบทดสอบ เลือกเรียนเฉพาะเรื่องที่ยังไม่เข้าใจได้" },
+    { at: [".bottomnav [data-nav='#/practice']", ".topnav [data-nav='#/practice']"], t: "ฝึกคิด",
+      d: "โจทย์จากตัวเลขจริง ลองสรุปด้วยความคิดของคุณ แล้วเทียบเหตุผลกับนักวิเคราะห์ Trinity มี AI ช่วยเช็กว่าคำตอบตรงประเด็นไหนบ้าง" },
+    { at: [".bottomnav [data-nav='#/workspace']", ".site-act [data-nav='#/workspace']"], t: "พื้นที่ของฉัน",
+      d: "รวมบริษัทที่ติดตาม คำตอบที่บันทึกไว้ เครื่องคำนวณงบซื้อหุ้นแรก ขั้นตอนเปิดบัญชี และบริการของ Trinity" },
+    { at: [".help-btn"], t: "ทุกหน้ามีทัวร์สอนใช้",
+      d: "เมื่อเข้าหน้าฟีเจอร์ครั้งแรก จะมีทัวร์แบบนี้สอนทีละปุ่ม อยากดูซ้ำเมื่อไร แตะปุ่ม ? มุมขวาบน" }] },
+  card: { name: "หน้าบริษัท", steps: [
+    { at: [".co-hero"], t: "นี่คือหน้าบริษัท", d: "บอกว่าแบรนด์นี้เป็นธุรกิจของบริษัทไหน ชื่อหุ้นอะไร และบริษัทเดียวกันมีแบรนด์อะไรอีก" },
+    { at: [".follow-btn"], t: "ติดตามบริษัท", d: "แตะ \"ติดตาม\" เพื่อเก็บบริษัทนี้ไว้ในพื้นที่ของฉัน หน้าแรกจะบอกเมื่อมีบทวิเคราะห์หรือข่าวใหม่ของบริษัทนี้" },
+    { at: [".readbar .mode.level", ".mode.level"], t: "เลือกระดับของคุณ", d: "เริ่มจากศูนย์ / พอรู้พื้นฐาน / อ่านงบเองได้ ระบบเรียงส่วนและความละเอียดของคำอธิบายใหม่ทันที ตัวเลขเหมือนเดิมทุกระดับ" },
+    { at: [".anchors"], t: "แถบส่วนของหน้า", d: "หน้านี้มี 4 ส่วน: ธุรกิจ → ผลประกอบการ → โอกาสและความเสี่ยง → มุมมอง Trinity แตะชื่อส่วนเพื่อข้ามไปได้เลย" },
+    { at: ["#sec-biz .mix", "#sec-biz .sum", "#sec-biz"], t: "ทำธุรกิจอะไร หาเงินจากไหน", d: "อ่านประโยคสรุปและแถบสัดส่วนรายได้ก่อน ถ้าอยากรู้ละเอียด กด \"อ่านเพิ่ม\" จะเห็นรายละเอียดและข้อความต้นฉบับจากรายงาน" },
+    { at: ["#sec-num .big", "#sec-num"], t: "ตัวเลขสำคัญของปีล่าสุด", d: "ตัวเลขใหญ่คือรายได้หรือกำไรของปี พร้อม % เทียบปีก่อน แตะ \"One Report หน้า …\" เพื่อเปิดรายงานต้นฉบับหน้านั้นตรวจเอง" },
+    { at: ["#sec-num details.tip > summary", "details.tip > summary"], t: "ไม่เข้าใจคำไหน แตะ ⓘ", d: "ⓘ ข้างคำศัพท์จะเปิดคำอธิบายสั้น ๆ และลิงก์ไปบทเรียนเรื่องนั้น" },
+    { at: ["#sec-risk .or", "#sec-risk"], t: "โอกาสและความเสี่ยง", d: "ซ้ายคือสิ่งที่ช่วยให้บริษัทโต ขวาคือสิ่งที่อาจทำให้ผลออกมาไม่ดี อ่านทั้งสองฝั่งก่อนตัดสินใจทุกครั้ง" },
+    { at: ["#sec-view .aview", "#sec-view"], t: "มุมมองนักวิเคราะห์ Trinity", d: "คำแนะนำ ราคาเป้าหมาย และวันที่ออกบท กด \"ทำไมนักวิเคราะห์มองแบบนี้\" เพื่อดูเหตุผลและความเสี่ยงที่ยกมาจากบทวิเคราะห์" },
+    { at: [".ask-float", "#bn-ask"], t: "สงสัยตรงไหน ถาม AI", d: "ถามเรื่องบริษัทนี้ได้ทันที เช่น \"กำไรมาจากไหน\" AI ตอบจากรายงานพร้อมเลขหน้า" }] },
+  ask: { name: "ถาม AI", steps: [
+    { at: [".co-switch"], t: "เลือกเรื่องที่จะถาม", d: "\"ทั่วไป\" สำหรับความรู้การลงทุนพื้นฐาน หรือเลือกโลโก้บริษัทเพื่อถามเจาะบริษัทนั้น (ไม่บังคับเลือก)" },
+    { at: [".chips"], t: "ไม่รู้จะถามอะไร แตะคำถามตัวอย่าง", d: "แตะแล้วระบบถามให้ทันที เป็นวิธีเริ่มที่ง่ายที่สุด" },
+    { at: [".composer"], t: "พิมพ์คำถามเอง", d: "พิมพ์ภาษาธรรมดาแล้วกด \"ส่งคำถาม\" รอ 5–15 วินาที ระหว่างนั้นระบบค้นจากรายงานให้" },
+    { at: null, t: "อ่านคำตอบอย่างไร", d: "บรรทัดตัวหนาคือข้อสรุป ด้านล่างคือรายละเอียดและ \"ที่มา\" แตะเลขหน้าเพื่อเปิดเอกสาร ถามต่อได้ เช่น \"แล้วปีก่อนล่ะ\" เปลี่ยนเรื่องกด \"เริ่มเรื่องใหม่\" ถ้าคำตอบดูผิดกด \"คำตอบนี้ผิด?\"" },
+    { at: null, t: "AI ไม่บอกให้ซื้อหรือขาย", d: "ถ้าถามว่า \"ควรซื้อไหม\" AI จะอธิบายเหตุผลที่ตอบแทนไม่ได้ แล้วแสดงมุมมองนักวิเคราะห์ Trinity พร้อมที่มาให้คุณตัดสินใจเอง" }] },
+  practice: { name: "รายการโจทย์ฝึกคิด", steps: [
+    { at: [".ex:has(.ex-level.fit)", ".ex"], t: "เลือกโจทย์", d: "แต่ละการ์ดคือโจทย์จากตัวเลขจริง ราว 3 นาที เริ่มจากข้อที่มีป้าย \"เหมาะกับระดับคุณ\" ก่อนได้ แตะเพื่อเริ่ม" },
+    { at: [".progress"], t: "ความคืบหน้า", d: "นับว่าทำโจทย์ไปกี่ข้อแล้ว คำตอบที่บันทึกไว้ไปอยู่ในพื้นที่ของฉัน" },
+    { at: null, t: "ในโจทย์มีทัวร์อีกรอบ", d: "เมื่อเปิดโจทย์ข้อแรก จะมีทัวร์สอนว่าตอบอย่างไรและเทียบกับนักวิเคราะห์ตรงไหน" }] },
+  exercise: { name: "โจทย์ฝึกคิด", steps: [
+    { at: [".situ"], t: "อ่านสถานการณ์ก่อน", d: "โจทย์และตัวเลขจริงจากรายงานหรือบทวิเคราะห์ Trinity ใช้ตัวเลขชุดนี้ประกอบเหตุผลของคุณ" },
+    { at: ["details.pre > summary"], t: "ทบทวนพื้นฐานก่อนก็ได้", d: "ไม่บังคับ ตอบ 2 ข้อสั้น ๆ เพื่อเช็กว่าเข้าใจศัพท์ในโจทย์ ไม่มีคะแนน" },
+    { at: ["form.think"], t: "ตอบด้วยความคิดของคุณ", d: "แบบแตะเลือก: เลือกเหตุผลและความเสี่ยงที่คุณคิด แบบเขียนเอง: ตอบ 3 ช่อง คิดว่าเพราะอะไร หลักฐาน และอะไรทำให้ข้อสรุปผิดได้ ไม่มีถูกผิด" },
+    { at: ["form.think .note .link"], t: "สลับวิธีตอบ", d: "ยังไม่ถนัดเขียน เลือกแบบแตะเลือก อยากอธิบายเอง เปลี่ยนเป็นแบบเขียนเอง" },
+    { at: ["form.think .actions button"], t: "เทียบกับนักวิเคราะห์", d: "ตอบเสร็จแล้วกดปุ่มนี้ จะเห็นเหตุผลของนักวิเคราะห์ Trinity พร้อมเลขหน้า เทียบกับคำตอบของคุณ" },
+    { at: null, t: "หลังเทียบแล้วทำอะไรต่อ", d: "กด \"ให้ AI ช่วยเช็กคำตอบ\" ระบบบอกทีละประเด็นว่า ตรงแล้ว / ตรงบางส่วน / ยังไม่ได้พูดถึง แล้วกด \"บันทึกคำตอบไว้ทบทวน\" กลับมาแก้ได้ในพื้นที่ของฉัน" }] },
+  learn: { name: "เรียนรู้", steps: [
+    { at: [".lesson-list"], t: "เลือกบทเรียน", d: "บทละไม่เกิน 2 นาที เลือกเรื่องที่ยังไม่เข้าใจได้เลย ไม่ต้องเรียงลำดับ บทที่อ่านแล้วมี ✓" },
+    { at: [".review-btns"], t: "ทบทวนสิ่งที่เรียน", d: "Flashcard พลิกดูความหมายศัพท์ แบบทดสอบ 6 ข้อตรวจทันที และความรู้พื้นฐานรวมคำอย่าง EPS, P/E, ปันผล" },
+    { at: [".progress"], t: "ความคืบหน้า", d: "นับว่าอ่านไปกี่บทแล้ว เก็บไว้ในเบราว์เซอร์นี้" }] },
+  lesson: { name: "บทเรียน", steps: [
+    { at: [".mode.level"], t: "ระดับคำอธิบาย", d: "เปลี่ยนระดับเพื่อให้คำแนะนำการอ่านตรงกับคุณ" },
+    { at: [".lesson-body"], t: "เนื้อหาบทเรียน", d: "อ่านทีละย่อหน้า ตัวอย่างมาจากบริษัทจริง คำสำคัญอยู่ท้ายบท" },
+    { at: [".ctx"], t: "ตัวอย่างจากของจริง", d: "กล่องนี้ชี้ว่าเรื่องในบทนี้เห็นได้ตรงไหนของบริษัทจริง กด \"ดูหน้าบริษัท\" เพื่อไปดูตัวเลขจริง" },
+    { at: [".actions button:not(.secondary)", ".actions button"], t: "อ่านจบแล้วไปต่อ", d: "กด \"เข้าใจแล้ว อ่านเรื่องถัดไป\" ระบบจำว่าอ่านบทนี้แล้ว และพาไปบทถัดไป (บทสุดท้ายจะพาไปแบบทดสอบ)" }] },
+  flashcards: { name: "Flashcard", steps: [
+    { at: [".seg-tabs"], t: "สลับ Flashcard / แบบทดสอบ", d: "สองแบบนี้อยู่ด้วยกัน แตะเพื่อสลับได้" },
+    { at: [".flash-card"], t: "แตะการ์ดเพื่อพลิก", d: "ด้านหน้าคือคำศัพท์ แตะแล้วเห็นความหมาย" },
+    { at: null, t: "จำได้หรือยัง", d: "หลังพลิก กด \"จำได้แล้ว\" ถ้าจำได้ หรือ \"ทบทวนอีกครั้ง\" ถ้ายังไม่แน่ใจ คำที่ยังไม่จำจะวนกลับมา" },
+    { at: [".progress"], t: "ความคืบหน้า", d: "นับว่าจำได้แล้วกี่คำจากทั้งหมด" }] },
+  quiz: { name: "แบบทดสอบ", steps: [
+    { at: ["form fieldset"], t: "เลือกคำตอบทีละข้อ", d: "ข้อละ 1 คำตอบ ป้ายใต้ข้อบอกระดับของคำถาม" },
+    { at: ["form .actions button"], t: "ส่งคำตอบ", d: "ตอบครบแล้วกด \"ส่งคำตอบ\" ระบบตรวจทันทีพร้อมคำอธิบายทุกข้อ กด \"ทำใหม่\" เพื่อลองอีกรอบ" }] },
+  budget: { name: "คำนวณงบซื้อหุ้น", steps: [
+    { at: ["#b-budget"], t: "ใส่งบที่อยากลอง", d: "กี่บาทก็ได้ เช่น 1,000 หรือ 5,000" },
+    { at: ["#b-price"], t: "ใส่ราคาหุ้นต่อหุ้นเอง", d: "ดูราคาล่าสุดได้จากแอปซื้อขายหรือเว็บตลาดหลักทรัพย์ เว็บนี้ไม่มีราคาสด" },
+    { at: ["#b-channel"], t: "เลือกช่องทางซื้อขาย", d: "ค่าธรรมเนียมแต่ละช่องทางต่างกัน ตามอัตราที่ Trinity ประกาศ" },
+    { at: null, t: "อ่านผลลัพธ์", d: "เห็นว่าซื้อได้กี่หุ้น มูลค่าหุ้น ค่าธรรมเนียม และรวมจ่าย ถ้าต่ำกว่า 100 หุ้นต้องซื้อในกระดานเศษหุ้น (Odd Lot) ผลเป็นการประมาณ ไม่ใช่คำแนะนำ" }] },
+  start: { name: "ขั้นตอนเปิดบัญชี", steps: [
+    { at: ["ol.items"], t: "ไล่ทีละขั้น", d: "ถามตัวเองก่อน → เตรียมเอกสาร → กรอกข้อมูลและแบบประเมิน → ยืนยันตัวตน → รออนุมัติ → ฝากเงิน ติ๊กเก็บไว้ได้ในเครื่องนี้" },
+    { at: ["ol.items + .actions .button"], t: "ไปหน้าเปิดบัญชีของ Trinity", d: "พร้อมแล้วกดปุ่มนี้ เปิดเว็บทางการของ Trinity ในแท็บใหม่ หุ้นใกล้ตัวไม่ได้เปิดบัญชีแทนคุณ" },
+    { at: [".panel:has(h2)"], t: "อยากคุยกับเจ้าหน้าที่ก่อน", d: "ดูเบอร์และช่องทางติดต่อทางการของ Trinity ได้ที่นี่" }] },
+  workspace: { name: "พื้นที่ของฉัน", steps: [
+    { at: [".watch-grid", ".ws-empty"], t: "บริษัทที่ติดตาม", d: "บริษัทที่คุณกด \"ติดตาม\" จะมาอยู่ตรงนี้ พร้อมอัปเดตล่าสุด ยังไม่มีก็เริ่มจากปุ่มในกล่องนี้ได้" },
+    { at: [".cont-list"], t: "ทำต่อจากครั้งก่อน", d: "หน้าบริษัท บทเรียน หรือโจทย์ที่เปิดค้างไว้ แตะเพื่อกลับไปทำต่อ" },
+    { at: ["details.journal", ".answer-list"], t: "คำตอบฝึกคิดที่บันทึก", d: "ทบทวนสิ่งที่คุณเคยคิด กด \"แก้คำตอบ\" หรือ \"ทำโจทย์นี้อีกครั้ง\" ได้" },
+    { at: [".ws-profile"], t: "ระดับและเป้าหมายของคุณ", d: "กด \"แก้คำตอบ\" เพื่อเปลี่ยนระดับหรือเป้าหมาย เว็บจะเรียงเนื้อหาใหม่ให้" },
+    { at: [".ws-profile ~ .tool-row"], t: "เครื่องมือเริ่มลงทุน", d: "คำนวณงบซื้อหุ้นแรก ขั้นตอนเปิดบัญชี บริการ Trinity และถามผ่าน LINE" },
+    { at: [".ws-foot"], t: "ข้อมูลอยู่ในเครื่องนี้", d: "ทุกอย่างในหน้านี้เก็บในเบราว์เซอร์นี้เท่านั้น อยากเริ่มใหม่กด \"ลบข้อมูลทั้งหมดในเครื่องนี้\"" }] },
+  evolution: { name: "บทวิเคราะห์เปลี่ยนไปอย่างไร", steps: [
+    { at: [".compare"], t: "เทียบฉบับเก่ากับฉบับใหม่", d: "แต่ละหัวข้อมีสองกล่อง: บทวิเคราะห์ฉบับเก่า (บอกวันที่) กับฉบับใหม่ อ่านแล้วดูว่ามุมมองเปลี่ยนไปอย่างไร" },
+    { at: [".compare a.cite"], t: "ตรวจต้นฉบับ", d: "แตะเลขหน้าเพื่อเปิดบทวิเคราะห์ฉบับนั้น" },
+    { at: [".badge.warn"], t: "ป้ายสถานะ", d: "บอกว่าสรุปนี้ทีมทำเองจากบทวิเคราะห์ และยังรอตรวจ" },
+    { at: [".actions .button"], t: "ลองคิดต่อ", d: "ไปโจทย์ฝึกคิด \"ผลจริงกับประมาณการ\" เพื่อฝึกใช้สิ่งที่เพิ่งอ่าน" }] },
+};
+
+// which tour belongs to a page
+function tourKeyFor(hash) {
+  const [, page, sub] = hash.match(/^#\/([a-z]*)\/?([^/]*)/) || [];
+  if (!page) return "home";
+  if (page === "practice") return sub ? "exercise" : "practice";
+  if (page === "learn") return sub ? "lesson" : "learn";
+  return TOURS[page] && page !== "home" ? page : null;
+}
 
 function visibleTarget(selectors) {
-  for (const sel of selectors) {
-    const node = document.querySelector(sel);
+  for (const sel of selectors || []) {
+    let node = null;
+    try { node = document.querySelector(sel); } catch (_) { node = null; } // :has() on an old browser
     if (node && node.getClientRects().length) {
       const r = node.getBoundingClientRect();
       if (r.width > 0 && r.height > 0 && getComputedStyle(node).visibility !== "hidden") return node;
@@ -124,23 +203,50 @@ function visibleTarget(selectors) {
   return null;
 }
 
+function tourSeen(key) { const s = guideState(); return key === "home" ? s.tour : s.tours.includes(key); }
+function markTourSeen(key) {
+  if (key === "home") saveGuide({ tour: true });
+  else saveGuide({ tours: [...new Set([...guideState().tours, key])] });
+}
 function tourNeeded() { const s = guideState(); return s.intro && !s.tour; }
 
 let tourOpen = null;
-// waits for the home page (rendered by Preact after a module import) before pointing at anything
+// home: waits for the brand grid (Preact renders it after a module import)
 function startTour(force) {
   if (tourOpen || (!force && !tourNeeded())) return;
   let tries = 0;
   const wait = () => {
     if (location.hash && location.hash !== "#/") return;
-    if (document.querySelector(".brand-grid3 .bc")) runTour();
+    if (document.querySelector(".brand-grid3 .bc")) runTour("home");
     else if (++tries < 60) setTimeout(wait, 100);
   };
   wait();
 }
 
-function runTour() {
-  const steps = TOUR_STEPS.filter(s => visibleTarget(s.at));
+// feature pages: wait until the first step's element is on the page (most pages load their data first)
+function startPageTour(key, force) {
+  const tour = TOURS[key];
+  if (!tour || tourOpen || document.body.dataset.welcome || (!force && (tourSeen(key) || !guideState().intro))) return;
+  const hash = location.hash;
+  const firstAt = (tour.steps.find(s => s.at) || {}).at;
+  let tries = 0, extra = 0;
+  // once the first target is up, give parts that load later (e.g. the real-company box) ~1 s to appear
+  const allThere = () => tour.steps.every(s => !s.at || visibleTarget(s.at));
+  const wait = () => {
+    if (location.hash !== hash || tourOpen) return;
+    if (!firstAt || visibleTarget(firstAt)) {
+      if (!allThere() && ++extra < 7) return setTimeout(wait, 150);
+      setTimeout(() => { if (location.hash === hash && !tourOpen) runTour(key); }, 250);
+    } else if (++tries < 40) setTimeout(wait, 150);
+  };
+  wait();
+}
+
+function runTour(key) {
+  const tour = TOURS[key];
+  // a step pointing at something not on this page (e.g. a section this company lacks) is left out;
+  // at: null steps explain what comes after a tap and always stay
+  const steps = tour.steps.filter(s => !s.at || visibleTarget(s.at));
   if (!steps.length) return;
   let i = 0, target = null;
   const layer = el("div", { class: "tour-layer" });
@@ -156,115 +262,106 @@ function runTour() {
       el("button", { type: "button", class: "link", onclick: () => close("skip") }, "ข้ามทัวร์"),
       el("span", { class: "tour-btns" }, back, next)));
   const place = () => {
-    if (!target) return;
-    const r = target.getBoundingClientRect(), pad = 6;
-    Object.assign(hole.style, { top: `${r.top - pad}px`, left: `${r.left - pad}px`, width: `${r.width + pad * 2}px`, height: `${r.height + pad * 2}px` });
     const vw = document.documentElement.clientWidth, vh = window.innerHeight;
-    const w = Math.min(340, vw - 24);
+    const w = Math.min(360, vw - 24);
     pop.style.width = `${w}px`;
     const ph = pop.offsetHeight;
+    if (!target) { // no element: the box sits in the middle and the whole page is dimmed
+      Object.assign(hole.style, { top: `${vh / 2}px`, left: `${vw / 2}px`, width: "0px", height: "0px" });
+      Object.assign(pop.style, { top: `${Math.max(8, (vh - ph) / 2)}px`, left: `${(vw - w) / 2}px` });
+      return;
+    }
+    const r = target.getBoundingClientRect(), pad = 6;
+    Object.assign(hole.style, { top: `${r.top - pad}px`, left: `${r.left - pad}px`, width: `${r.width + pad * 2}px`, height: `${r.height + pad * 2}px` });
     const below = r.bottom + pad + 12, above = r.top - pad - 12 - ph;
-    const top = below + ph <= vh - 8 ? below : Math.max(8, above);
+    let top = below + ph <= vh - 8 ? below : above >= 8 ? above : Math.max(8, vh - ph - 8); // tall target: keep the box on screen
     const left = Math.min(Math.max(12, r.left + r.width / 2 - w / 2), vw - w - 12);
     Object.assign(pop.style, { top: `${top}px`, left: `${left}px` });
   };
   const go = n => {
     i = Math.max(0, Math.min(n, steps.length - 1));
     const s = steps[i];
-    target = visibleTarget(s.at);
-    if (!target) { close("lost"); return; }
-    const fixed = getComputedStyle(target).position === "fixed" || target.closest(".bottomnav, .site");
-    if (!fixed) target.scrollIntoView({ block: "center", behavior: "instant" });
+    target = s.at ? visibleTarget(s.at) : null;
+    if (target) {
+      const fixed = getComputedStyle(target).position === "fixed" || target.closest(".bottomnav, .site, .ask-float");
+      if (!fixed) {
+        const r = target.getBoundingClientRect();
+        // a tall block: show its top part, leaving room for the box underneath
+        target.scrollIntoView({ block: r.height > window.innerHeight * 0.45 ? "start" : "center", behavior: "instant" });
+        if (r.height > window.innerHeight * 0.45) window.scrollBy(0, -90);
+      }
+    }
     title.textContent = s.t; text.textContent = s.d;
-    count.textContent = `${i + 1} จาก ${steps.length}`;
+    count.textContent = `${tour.name} · ${i + 1} จาก ${steps.length}`;
     back.style.display = i === 0 ? "none" : "";
-    next.textContent = i === steps.length - 1 ? "เข้าใจแล้ว เริ่มใช้งาน" : "ถัดไป";
+    next.textContent = i === steps.length - 1 ? "เข้าใจแล้ว" : "ถัดไป";
     requestAnimationFrame(place);
     next.focus({ preventScroll: true });
   };
-  const key = e => {
+  const keyDown = e => {
     if (e.key === "Escape") { e.preventDefault(); close("skip"); }
     else if (e.key === "ArrowRight") { e.preventDefault(); next.click(); }
     else if (e.key === "ArrowLeft" && i > 0) { e.preventDefault(); go(i - 1); }
     else if (e.key === "Tab") { // keep focus inside the tour box
-      const f = [...pop.querySelectorAll("button:not([hidden])")];
+      const f = [...pop.querySelectorAll("button")].filter(b => b.style.display !== "none");
       const at = f.indexOf(document.activeElement);
       if (e.shiftKey && at <= 0) { e.preventDefault(); f[f.length - 1].focus(); }
       else if (!e.shiftKey && at === f.length - 1) { e.preventDefault(); f[0].focus(); }
     }
   };
   const close = how => {
-    saveGuide({ tour: true });
-    track("guide_tour", { how, step: i + 1 });
+    markTourSeen(key);
+    track("guide_tour", { tour: key, how, step: i + 1 });
     window.removeEventListener("resize", place); window.removeEventListener("scroll", place, true);
-    window.removeEventListener("keydown", key, true); window.removeEventListener("hashchange", onHash);
+    window.removeEventListener("keydown", keyDown, true); window.removeEventListener("hashchange", onHash);
     layer.remove(); hole.remove(); pop.remove();
     document.body.classList.remove("touring");
     tourOpen = null;
-    if (how === "done" || how === "skip") toast("ดูทัวร์ซ้ำได้จากปุ่ม ? มุมขวาบน");
+    if (how === "skip" || (how === "done" && key === "home")) toast("ดูทัวร์ซ้ำได้จากปุ่ม ? มุมขวาบน");
+    if (how === "done" && key !== "home") window.scrollTo({ top: 0, behavior: "instant" });
   };
   const onHash = () => close("left");
   tourOpen = close;
   document.body.classList.add("touring");
   document.body.append(layer, hole, pop);
   window.addEventListener("resize", place); window.addEventListener("scroll", place, true);
-  window.addEventListener("keydown", key, true); window.addEventListener("hashchange", onHash);
+  window.addEventListener("keydown", keyDown, true); window.addEventListener("hashchange", onHash);
   go(0);
 }
 
-// ---------- 3) คำแนะนำครั้งแรกในแต่ละหน้า ----------
-const PAGE_TIPS = {
-  card: { t: "หน้าบริษัทอ่านอย่างไร", points: [
-    "อ่านทีละส่วน: ธุรกิจ → ผลประกอบการ → ความเสี่ยง → มุมมอง Trinity แตะชื่อส่วนเพื่อข้ามไปได้",
-    "แตะ ⓘ ดูความหมายศัพท์ แตะ \"หน้า …\" เปิดรายงานต้นฉบับ",
-    "\"ระดับของคุณ\" ปรับความละเอียด \"ติดตาม\" เก็บบริษัทไว้ในพื้นที่ของฉัน"] },
-  ask: { t: "ถาม AI ใช้อย่างไร", points: [
-    "เลือกบริษัทเพื่อถามเจาะ หรือ \"ทั่วไป\" สำหรับเรื่องพื้นฐาน เช่น P/E คืออะไร",
-    "บรรทัดตัวหนาคือข้อสรุป ด้านล่างมีเลขหน้าเอกสารที่ใช้ตอบ ข้อมูลไม่พอ AI จะบอกตรง ๆ",
-    "AI ไม่ตอบว่าควรซื้อหรือขาย แต่แสดงมุมมองนักวิเคราะห์ Trinity พร้อมที่มาให้คุณตัดสินใจเอง"] },
-  practice: { t: "ฝึกคิดทำอย่างไร", points: [
-    "เริ่มจากโจทย์ที่ติดป้าย \"เหมาะกับระดับคุณ\" ใช้ตัวเลขจริง ราว 3 นาทีต่อข้อ",
-    "ตอบด้วยคำของคุณ: ข้อสรุป หลักฐาน ความเสี่ยง ไม่ถนัดเขียนก็เลือกจากตัวเลือกได้",
-    "กด \"เทียบกับนักวิเคราะห์\" ดูเหตุผลของ Trinity และให้ AI ช่วยเช็กคำตอบ"] },
-  learn: { t: "เรียนรู้แบบไม่ต้องเรียงลำดับ", points: [
-    "บทเรียนละไม่เกิน 2 นาที เลือกเฉพาะเรื่องที่ยังไม่เข้าใจได้",
-    "Flashcard ทบทวนศัพท์ แบบทดสอบเช็กความเข้าใจ ตรวจทันที",
-    "\"ความรู้พื้นฐาน\" รวมคำอย่าง EPS, P/E, ปันผล"] },
-  workspace: { t: "พื้นที่ของฉันมีอะไร", points: [
-    "บริษัทที่ติดตาม คำตอบฝึกคิดที่บันทึก และสิ่งที่ทำค้างไว้",
-    "เครื่องมือเริ่มลงทุน: คำนวณงบซื้อหุ้นแรก ขั้นตอนเปิดบัญชี บริการ Trinity",
-    "เก็บในเบราว์เซอร์นี้ ล้างข้อมูลเบราว์เซอร์หรือเปลี่ยนเครื่องจะไม่ตามไป"] },
-};
-
-// the first time someone opens one of these pages, one dismissible box under the page title says what is on it
-function pageTip(key) {
-  const tip = PAGE_TIPS[key];
-  const view = document.getElementById("view");
-  if (!tip || !view || document.body.dataset.welcome || guideState().tips.includes(key) || view.querySelector(".page-tip")) return;
-  const box = el("aside", { class: "page-tip", "aria-label": `คำแนะนำ: ${tip.t}` },
-    el("p", { class: "pt-k" }, guideIcon("info"), "ครั้งแรกในหน้านี้"),
-    el("h2", {}, tip.t),
-    el("ul", {}, tip.points.map(p => el("li", {}, p))),
-    el("div", { class: "pt-act" },
-      el("button", { type: "button", onclick: () => {
-        saveGuide({ tips: [...new Set([...guideState().tips, key])] });
-        track("guide_tip", { page: key });
-        box.remove();
-      } }, "เข้าใจแล้ว"),
-      el("a", { href: "#/guide" }, "อ่านคู่มือทั้งหมด")));
-  // under the page heading: climb from the h1 to the block that holds it, then skip the lead line
-  const h = view.querySelector("h1");
-  if (!h) { view.prepend(box); return; }
-  let anchor = h;
-  while (anchor.parentElement && anchor.parentElement !== view && anchor.parentElement.children.length < 4) anchor = anchor.parentElement;
-  const after = anchor.nextElementSibling && anchor.nextElementSibling.classList.contains("lead") ? anchor.nextElementSibling : anchor;
-  after.after(box);
+// header ? button: on a page with a tour it teaches that page; elsewhere it opens the guide
+function syncHelpButton(hash) {
+  const btn = document.querySelector(".help-btn");
+  if (!btn) return;
+  const key = tourKeyFor(hash);
+  const label = btn.querySelector(".help-t");
+  if (key && key !== "home" && TOURS[key]) {
+    btn.dataset.tour = key;
+    if (label) label.textContent = "สอนใช้หน้านี้";
+    btn.setAttribute("aria-label", `ทัวร์สอนใช้หน้า${TOURS[key].name}`);
+  } else {
+    delete btn.dataset.tour;
+    if (label) label.textContent = "คู่มือ";
+    btn.setAttribute("aria-label", "คู่มือการใช้งาน: แต่ละปุ่มทำอะไร");
+  }
 }
+document.addEventListener("click", e => {
+  const btn = e.target.closest && e.target.closest(".help-btn");
+  if (!btn || !btn.dataset.tour) return;
+  e.preventDefault();
+  if (tourOpen) return;
+  runTour(btn.dataset.tour);
+});
 
+// ---------- 3) หลังเปิดแต่ละหน้า: ทัวร์ครั้งแรก หรือทัวร์ที่สั่งจากหน้าคู่มือ ----------
+const TOUR_NEXT = "hkt-tour-next";
 function guideAfterRoute(hash) {
-  const key = (hash.match(/^#\/([a-z]+)/) || [, ""])[1];
-  const tipKey = { card: "card", ask: "ask", practice: hash === "#/practice" ? "practice" : null, learn: hash === "#/learn" ? "learn" : null, workspace: "workspace" }[key];
-  if (tipKey) pageTip(tipKey);
+  syncHelpButton(hash);
+  const key = tourKeyFor(hash);
+  if (!key || key === "home") return;
+  const asked = sessionStorage.getItem(TOUR_NEXT);
+  if (asked) sessionStorage.removeItem(TOUR_NEXT);
+  startPageTour(key, asked === key);
 }
 
 // ---------- 4) หน้าคู่มือ #/guide ----------
@@ -277,24 +374,88 @@ const GUIDE_MENU = [
   ["baht", "เปิดบัญชีกับ Trinity (มุมขวาบนบนคอมพิวเตอร์)", "ขั้นตอนก่อนเปิดบัญชี แล้วพาไปหน้าเปิดบัญชีทางการของ Trinity"],
 ];
 
+// each feature: [id, name, what it does, link, link label, how-to steps]; #/guide/<id> opens its steps
 const GUIDE_FEATURES = [
   ["Understand · เข้าใจหุ้นก่อนลงทุน", [
-    ["ค้นจากแบรนด์", "พิมพ์ชื่อร้าน สินค้า หรือชื่อหุ้น แล้วรู้ว่าเป็นของบริษัทไหน", "#/", "ไปหน้าแรก"],
-    ["หน้าบริษัท (Research Card)", "สรุปธุรกิจ ผลประกอบการ ประมาณการ โอกาส ความเสี่ยง จากรายงานจริง ทุกข้อมีเลขหน้า", "#/card/cpall", "เปิด 7-Eleven"],
-    ["มุมมองนักวิเคราะห์ Trinity", "คำแนะนำ ราคาเป้าหมาย เหตุผล และความเสี่ยงจากบทวิเคราะห์ พร้อมวันที่ออกบท", "#/card/cpall/view", "ดูมุมมอง"],
-    ["ถาม AI", "ตอบจากรายงานบริษัท บทวิเคราะห์ และบทเรียน ไม่แนะนำซื้อขาย", "#/ask", "ลองถาม"],
-    ["บทเรียนสั้น", "เรื่องละไม่เกิน 2 นาที เช่น EPS, อัตรากำไร, P/E, อ่านความเสี่ยง", "#/learn", "เปิดบทเรียน"],
-    ["Flashcard และแบบทดสอบ", "ทบทวนศัพท์และเช็กความเข้าใจ ตรวจทันที", "#/flashcards", "เปิด Flashcard"],
-    ["ฝึกคิด (Think & Compare)", "ตอบโจทย์ด้วยเหตุผลของคุณ แล้วเทียบกับนักวิเคราะห์ มี AI ช่วยเช็กคำตอบ", "#/practice", "ลองฝึกคิด"]]],
+    ["search", "ค้นจากแบรนด์", "พิมพ์ชื่อร้าน สินค้า หรือชื่อหุ้น แล้วรู้ว่าเป็นของบริษัทไหน", "#/", "ไปหน้าแรก", [
+      "ที่หน้าแรก พิมพ์ในช่องค้นหา เช่น \"เซเว่น\", \"AIS\" หรือ \"CPALL\"",
+      "เลือกบริษัทจากรายการที่ขึ้นมา หรือกดปุ่ม \"ค้นหา\"",
+      "ไม่อยากพิมพ์ก็แตะการ์ดโลโก้แบรนด์ใต้ช่องค้นหาได้เลย",
+      "แตะ \"ติดตาม\" บนการ์ด เพื่อเก็บบริษัทนั้นไว้ในพื้นที่ของฉัน"]],
+    ["level", "ตั้งระดับและเป้าหมายของคุณ", "เว็บเรียงเนื้อหาและเลือกความละเอียดของคำอธิบายให้ตรงกับคุณ", "#/onboarding", "ตอบ 2 ข้อ", [
+      "ครั้งแรกที่เข้าเว็บ ตอบ 2 ข้อ: รู้จักการลงทุนแค่ไหน และอยากได้อะไรจากเว็บนี้ (ข้ามได้)",
+      "ไม่แน่ใจระดับตัวเอง กด \"ไม่แน่ใจ? ตอบ 5 ข้อสั้น ๆ แล้วเราเลือกให้\"",
+      "เปลี่ยนระดับได้ทุกเมื่อที่ปุ่ม \"ระดับของคุณ\" บนหน้าบริษัท หรือ \"แก้คำตอบ\" ในพื้นที่ของฉัน",
+      "ระดับเปลี่ยนแค่ลำดับและความละเอียด ตัวเลขและที่มาเหมือนเดิมทุกระดับ"]],
+    ["card", "หน้าบริษัท (Research Card)", "สรุปธุรกิจ ผลประกอบการ ประมาณการ โอกาส ความเสี่ยง จากรายงานจริง ทุกข้อมีเลขหน้า", "#/card/cpall", "เปิด 7-Eleven", [
+      "เปิดจากหน้าแรก: ค้นหาหรือแตะการ์ดแบรนด์",
+      "แตะชื่อส่วนในแถบด้านบน (ธุรกิจ / ผลประกอบการ / โอกาสและความเสี่ยง / มุมมอง Trinity) เพื่อข้ามไปส่วนนั้น",
+      "อ่านประโยคสั้นก่อน แล้วกด \"อ่านเพิ่ม\" เมื่ออยากเห็นรายละเอียดและข้อความต้นฉบับจากรายงาน",
+      "คำไหนไม่คุ้น แตะ ⓘ ข้างคำนั้น ตัวเลขไหนอยากตรวจ แตะ \"หน้า …\" เพื่อเปิด PDF หน้านั้น",
+      "ท้ายหน้ามีขั้นต่อไปที่แนะนำ หรือกด \"ถาม AI\" เพื่อถามเรื่องบริษัทนี้ต่อ"]],
+    ["analyst", "มุมมองนักวิเคราะห์ Trinity", "คำแนะนำ ราคาเป้าหมาย เหตุผล และความเสี่ยงจากบทวิเคราะห์ พร้อมวันที่ออกบท", "#/card/cpall/view", "ดูมุมมอง", [
+      "เปิดหน้าบริษัท แล้วแตะ \"มุมมอง Trinity\" ในแถบด้านบน",
+      "ดูคำแนะนำ ราคาเป้าหมาย และวันที่ออกบทวิเคราะห์",
+      "อ่านเหตุผลและความเสี่ยงที่ยกมาจากบทวิเคราะห์ แตะเลขหน้าเพื่อเปิดฉบับเต็ม",
+      "เป็นความเห็น ณ วันที่ออกบท ราคาวันนี้อาจต่างไปแล้ว ใช้ประกอบการคิดของคุณเอง ไม่ใช่คำแนะนำส่วนบุคคล"]],
+    ["ask", "ถาม AI", "ตอบจากรายงานบริษัท บทวิเคราะห์ และบทเรียน ไม่แนะนำซื้อขาย", "#/ask", "ลองถาม", [
+      "กด \"ถาม AI\" ในเมนู (บนมือถือคือปุ่มกลมตรงกลางด้านล่าง) ถ้ากดตอนอยู่หน้าบริษัท จะถามเรื่องบริษัทนั้นทันที",
+      "เลือกเรื่องที่จะถามด้านบน: \"ทั่วไป\" สำหรับความรู้พื้นฐาน หรือเลือกบริษัท (ไม่บังคับ)",
+      "พิมพ์คำถามแล้วกด \"ส่งคำถาม\" หรือแตะคำถามตัวอย่าง รอ 5–15 วินาที",
+      "อ่านบรรทัดตัวหนาก่อน (ข้อสรุป) แล้วดูรายละเอียดและ \"ที่มา\" แตะเลขหน้าเพื่อตรวจเอง",
+      "ถามต่อในเรื่องเดิมได้ เช่น \"แล้วปีก่อนล่ะ\" เปลี่ยนเรื่องกด \"เริ่มเรื่องใหม่\" ถ้าคำตอบดูผิด กด \"คำตอบนี้ผิด?\""]],
+    ["learn", "บทเรียนสั้นและความรู้พื้นฐาน", "เรื่องละไม่เกิน 2 นาที เช่น EPS, อัตรากำไร, P/E, อ่านความเสี่ยง", "#/learn", "เปิดบทเรียน", [
+      "กด \"เรียนรู้\" ในเมนู",
+      "เลือกบทที่อยากรู้ ไม่ต้องเรียนตามลำดับ บทที่อ่านแล้วจะมี ✓",
+      "อ่านจบ กด \"เข้าใจแล้ว อ่านเรื่องถัดไป\" หรือกดกลับไปดูตัวเลขจริงของบริษัท",
+      "อยากดูศัพท์ทั้งหมดแบบสั้น ๆ กด \"ความรู้พื้นฐาน\" ในหน้าเรียนรู้"]],
+    ["review", "Flashcard และแบบทดสอบ", "ทบทวนศัพท์และเช็กความเข้าใจ ตรวจทันที", "#/flashcards", "เปิด Flashcard", [
+      "ในหน้าเรียนรู้ กด \"Flashcard\" หรือ \"แบบทดสอบ\" (สลับกันได้ที่แถบด้านบน)",
+      "Flashcard: แตะการ์ดเพื่อพลิกดูความหมาย แล้วกด \"จำได้แล้ว\" หรือ \"ทบทวนอีกครั้ง\"",
+      "แบบทดสอบ: เลือกคำตอบทุกข้อ แล้วกด \"ส่งคำตอบ\" ระบบตรวจทันทีพร้อมคำอธิบายแต่ละข้อ",
+      "อยากลองอีกรอบ กด \"ทำใหม่\" หรือกด \"ทบทวนด้วย Flashcard\""]],
+    ["practice", "ฝึกคิด (Think & Compare)", "ตอบโจทย์ด้วยเหตุผลของคุณ แล้วเทียบกับนักวิเคราะห์ มี AI ช่วยเช็กคำตอบ", "#/practice", "ลองฝึกคิด", [
+      "กด \"ฝึกคิด\" ในเมนู แล้วเลือกโจทย์ เริ่มจากข้อที่มีป้าย \"เหมาะกับระดับคุณ\" ก็ได้",
+      "อ่านสถานการณ์และตัวเลขจริงจากบทวิเคราะห์ Trinity",
+      "ตอบด้วยคำของคุณ: คิดว่าเพราะอะไร หลักฐานที่ใช้ และอะไรทำให้ข้อสรุปผิดได้ ถ้ายังไม่ถนัดเขียน กด \"ลองแบบแตะเลือกคำตอบ\"",
+      "กด \"เทียบกับนักวิเคราะห์\" เพื่อดูเหตุผลของ Trinity พร้อมเลขหน้า",
+      "กด \"ให้ AI ช่วยเช็กคำตอบ\" ระบบบอกทีละประเด็นว่า ตรงแล้ว / ตรงบางส่วน / ยังไม่ได้พูดถึง",
+      "กด \"บันทึกคำตอบไว้ทบทวน\" แล้วกลับมาดูหรือแก้ได้ในพื้นที่ของฉัน"]]]],
   ["Start Small · เริ่มตามความพร้อม", [
-    ["คำนวณงบซื้อหุ้น (Budget Explorer)", "ใส่งบและราคาเอง ดูว่าซื้อได้กี่หุ้น ค่าธรรมเนียมตามที่ Trinity ประกาศ", "#/budget", "ลองคำนวณ"],
-    ["ขั้นตอนเปิดบัญชี", "เตรียมอะไรบ้าง แล้วพาไปหน้าเปิดบัญชีออนไลน์ของ Trinity", "#/start", "ดูขั้นตอน"],
-    ["บริการ Trinity", "บริการและช่องทางติดต่อทางการที่เกี่ยวกับสิ่งที่คุณเรียน", "#/services", "ดูบริการ"]]],
+    ["budget", "คำนวณงบซื้อหุ้น (Budget Explorer)", "ใส่งบและราคาเอง ดูว่าซื้อได้กี่หุ้น ค่าธรรมเนียมตามที่ Trinity ประกาศ", "#/budget", "ลองคำนวณ", [
+      "ในพื้นที่ของฉัน กด \"คำนวณงบซื้อหุ้นแรก\"",
+      "กรอก \"งบที่อยากลองตั้ง\" เป็นบาท",
+      "กรอกราคาหุ้นต่อหุ้นเอง (ดูราคาล่าสุดได้จากแอปซื้อขายหรือเว็บตลาดหลักทรัพย์)",
+      "ดูผล: ซื้อได้กี่หุ้น มูลค่าหุ้น ค่าธรรมเนียม และรวมจ่าย ถ้าต่ำกว่า 100 หุ้น ระบบบอกว่าต้องซื้อในกระดานเศษหุ้น (Odd Lot)",
+      "ลองเปลี่ยนงบดูว่าค่าธรรมเนียมขั้นต่ำกินสัดส่วนเงินเท่าไร ผลเป็นการประมาณ ไม่ใช่คำแนะนำ"]],
+    ["start", "ขั้นตอนเปิดบัญชี", "เตรียมอะไรบ้าง แล้วพาไปหน้าเปิดบัญชีออนไลน์ของ Trinity", "#/start", "ดูขั้นตอน", [
+      "กด \"เปิดบัญชีกับ Trinity\" (มุมขวาบนบนคอมพิวเตอร์ หรือในพื้นที่ของฉัน)",
+      "อ่าน \"ถามตัวเองก่อน\" ว่าพร้อมลงทุนหรือยัง",
+      "ไล่ขั้นตอน: เตรียมเอกสาร → กรอกข้อมูลและทำแบบประเมินความเหมาะสม → ยืนยันตัวตน → รออนุมัติ → ฝากเงิน ติ๊กเก็บไว้ได้ในเครื่องนี้",
+      "พร้อมแล้วกด \"ไปหน้าเปิดบัญชีออนไลน์ของ Trinity\" อยากคุยก่อนกด \"ดูช่องทางติดต่อเจ้าหน้าที่\""]],
+    ["services", "บริการ Trinity", "บริการและช่องทางติดต่อทางการที่เกี่ยวกับสิ่งที่คุณเรียน", "#/services", "ดูบริการ", [
+      "ในพื้นที่ของฉันหรือท้ายหน้าเว็บ กด \"บริการ Trinity\"",
+      "เลือกบริการที่สนใจ เช่น บทวิเคราะห์ คอร์ส Trinity Academy หรือบัญชีหุ้น",
+      "ทุกปุ่มเปิดเว็บทางการของ Trinity ในแท็บใหม่ หุ้นใกล้ตัวไม่เก็บข้อมูลส่วนตัวของคุณ"]]]],
   ["Grow Together · เรียนรู้ต่อเนื่อง", [
-    ["ติดตามบริษัท + บันทึกการเรียนรู้", "กดติดตามที่หน้าบริษัท คำตอบฝึกคิดถูกเก็บไว้ทบทวน", "#/workspace", "เปิดพื้นที่ของฉัน"],
-    ["บทวิเคราะห์เปลี่ยนไปอย่างไร (Research Evolution)", "เทียบบทวิเคราะห์ Trinity ฉบับเก่ากับฉบับใหม่ของ CPALL", "#/evolution", "ดูการเปลี่ยนแปลง"],
-    ["มีอะไรใหม่ตั้งแต่ครั้งก่อน", "หน้าแรกบอกบทวิเคราะห์ โจทย์ หรือบทเรียนใหม่ตั้งแต่ครั้งก่อนที่คุณเข้ามา", "#/", "ดูหน้าแรก"],
-    ["ถามผ่าน LINE", "ถามเรื่อง 5 บริษัทใน LINE ได้เหมือนบนเว็บ", "#/line", "ดู LINE"]]],
+    ["workspace", "ติดตามบริษัท + บันทึกการเรียนรู้", "กดติดตามที่หน้าบริษัท คำตอบฝึกคิดถูกเก็บไว้ทบทวน", "#/workspace", "เปิดพื้นที่ของฉัน", [
+      "กด \"ติดตาม\" ที่หน้าบริษัทหรือการ์ดบนหน้าแรก",
+      "กด \"ของฉัน\" (มือถือ) หรือ \"พื้นที่ของฉัน\" (คอมพิวเตอร์)",
+      "ดูหุ้นที่ติดตาม สิ่งที่ทำค้างไว้ และคำตอบฝึกคิดที่บันทึก กด \"ทำโจทย์นี้อีกครั้ง\" หรือ \"แก้คำตอบ\" เพื่อทบทวน",
+      "ข้อมูลอยู่ในเบราว์เซอร์นี้ อยากเริ่มใหม่กด \"ลบข้อมูลทั้งหมดในเครื่องนี้\""]],
+    ["evolution", "บทวิเคราะห์เปลี่ยนไปอย่างไร (Research Evolution)", "เทียบบทวิเคราะห์ Trinity ฉบับเก่ากับฉบับใหม่ของ CPALL", "#/evolution", "ดูการเปลี่ยนแปลง", [
+      "เปิดหน้า 7-Eleven → \"มุมมอง Trinity\" → \"บทวิเคราะห์เปลี่ยนไปอย่างไรตั้งแต่ต้นปี\" (หรือกดปุ่มด้านล่าง)",
+      "อ่านทีละหัวข้อ: ฉบับเก่าว่าอย่างไร ฉบับใหม่ว่าอย่างไร และ \"อะไรเปลี่ยน\"",
+      "แตะเลขหน้าของทั้งสองฉบับเพื่อตรวจเอง",
+      "ลองต่อด้วยโจทย์ \"ฝึกคิด: ผลจริงกับประมาณการ\""]],
+    ["whatsnew", "มีอะไรใหม่ตั้งแต่ครั้งก่อน", "หน้าแรกบอกบทวิเคราะห์ โจทย์ หรือบทเรียนใหม่ตั้งแต่ครั้งก่อนที่คุณเข้ามา", "#/", "ดูหน้าแรก", [
+      "กลับมาเปิดหน้าแรกในวันอื่น",
+      "ดูกล่องอัปเดตด้านล่างหน้าแรก จะบอกสิ่งที่เพิ่มมาตั้งแต่ครั้งก่อน บริษัทที่คุณติดตามมีป้ายบอก",
+      "ครั้งแรกที่เข้าจะยังไม่มีกล่องนี้ เพราะยังไม่มี \"ครั้งก่อน\" ให้เทียบ"]],
+    ["line", "ถามผ่าน LINE", "ถามเรื่อง 5 บริษัทใน LINE ได้เหมือนบนเว็บ", "#/line", "ดู LINE", [
+      "ในพื้นที่ของฉัน กด \"ถามผ่าน LINE\" แล้วกดเพิ่มเพื่อน LINE หุ้นใกล้ตัว",
+      "พิมพ์คำถามที่มีชื่อแบรนด์หรือชื่อหุ้น เช่น \"7-Eleven กำไรปีที่แล้วเท่าไร\"",
+      "คำตอบมาจากระบบเดียวกับเว็บ พร้อมที่มา ใช้ปุ่มเมนูใต้แชตเพื่อเปิดหน้าต่าง ๆ บนเว็บ"]]]],
 ];
 
 const GUIDE_SIGNS = [
@@ -315,7 +476,17 @@ const GUIDE_FAQ = [
   ["ซื้อขายหุ้นในเว็บนี้ได้ไหม", "ไม่ได้ การเปิดบัญชีและซื้อขายจริงทำผ่านระบบทางการของ Trinity เว็บนี้พาไปหน้าทางการให้"],
 ];
 
-function guidePage() {
+// which feature card on the guide can start which page tour
+const FEATURE_TOUR = { search: "home", card: "card", analyst: "card", ask: "ask", learn: "learn", review: "flashcards",
+  practice: "practice", budget: "budget", start: "start", workspace: "workspace", evolution: "evolution" };
+function playTour(key, href) {
+  if (key === "home") { location.hash = "#/"; setTimeout(() => startTour(true), 50); return; }
+  sessionStorage.setItem(TOUR_NEXT, key);
+  if (location.hash === href) { sessionStorage.removeItem(TOUR_NEXT); startPageTour(key, true); }
+  else location.hash = href;
+}
+
+function guidePage(focus) {
   document.title = "คู่มือการใช้งาน · หุ้นใกล้ตัว";
   const h2 = t => el("h2", {}, t);
   page("คู่มือการใช้งาน",
@@ -323,15 +494,22 @@ function guidePage() {
     el("div", { class: "gd-replay" },
       el("button", { type: "button", onclick: () => { location.hash = "#/"; setTimeout(() => startTour(true), 50); } }, "ดูทัวร์ปุ่มหลักอีกครั้ง"),
       el("button", { type: "button", class: "secondary", onclick: () => introScreen(() => { location.hash = "#/guide"; guidePage(); }, true) }, "ดูหน้าแนะนำอีกครั้ง"),
-      el("button", { type: "button", class: "secondary", onclick: () => { saveGuide({ tips: [] }); toast("คำแนะนำในแต่ละหน้าจะแสดงอีกครั้งเมื่อคุณเปิดหน้านั้น"); } }, "แสดงคำแนะนำในแต่ละหน้าอีกครั้ง")),
+      el("button", { type: "button", class: "secondary", onclick: () => { saveGuide({ tours: [] }); toast("ทัวร์สอนใช้จะขึ้นอีกครั้งเมื่อคุณเปิดแต่ละหน้า"); } }, "เปิดทัวร์สอนใช้ทุกหน้าอีกครั้ง")),
     h2("เมนูหลักแต่ละปุ่มทำอะไร"),
     el("ul", { class: "gd-menu" }, GUIDE_MENU.map(([icon, name, what]) =>
       el("li", {}, el("span", { class: "ip-ic" }, guideIcon(icon)), el("span", {}, el("strong", {}, name), el("span", {}, what))))),
     el("p", { class: "note" }, "บนมือถือ เมนูอยู่ด้านล่างจอ บนคอมพิวเตอร์อยู่ด้านบน ปุ่มถาม AI ตรงกลางเมนูมือถือจะถามเรื่องบริษัทที่คุณเปิดอยู่"),
     h2("ทำอะไรได้บ้าง"),
+    el("p", { class: "note" }, "กด \"เริ่มทัวร์\" เพื่อให้เว็บพาไปหน้านั้นแล้วชี้ปุ่มจริงทีละขั้น หรือแตะ \"วิธีใช้ทีละขั้น\" เพื่ออ่านขั้นตอน"),
     GUIDE_FEATURES.map(([group, items]) => el("section", { class: "gd-group" }, el("h3", {}, group),
-      el("div", { class: "gd-grid" }, items.map(([name, what, href, label]) =>
-        el("article", { class: "gd-card" }, el("h4", {}, name), el("p", {}, what), el("a", { class: "ctx-go", href }, label, svgIcon("arrow"))))))),
+      el("div", { class: "gd-grid" }, items.map(([id, name, what, href, label, steps]) =>
+        el("article", { class: "gd-card", id: `gd-${id}` }, el("h4", {}, name), el("p", {}, what),
+          el("details", { class: "gd-how", open: id === focus }, el("summary", {}, "วิธีใช้ทีละขั้น"),
+            el("ol", {}, steps.map(t => el("li", {}, t)))),
+          el("div", { class: "gd-go" },
+            FEATURE_TOUR[id] ? el("button", { type: "button", class: "gd-tour", onclick: () => playTour(FEATURE_TOUR[id], href) },
+              el("span", { "aria-hidden": "true" }, "▶"), " เริ่มทัวร์") : null,
+            el("a", { class: "ctx-go", href }, label, svgIcon("arrow")))))))),
     el("p", { class: "note" }, "ฟีเจอร์ในแผนอนาคต (สมาชิก แจ้งเตือน เชื่อมพอร์ต ฯลฯ) ดูเป็นตัวอย่างกดได้ที่ ", el("a", { href: "#/vision" }, "ฟีเจอร์ทั้งหมด"),
       " และสรุปว่าอะไรใช้ได้จริงที่ ", el("a", { href: "#/status" }, "อะไรใช้ได้จริง")),
     h2("สัญลักษณ์และป้ายที่จะเจอ"),
@@ -339,4 +517,7 @@ function guidePage() {
     h2("คำถามที่พบบ่อย"),
     GUIDE_FAQ.map(([q, a]) => el("details", { class: "more gd-faq" }, el("summary", {}, q), el("p", {}, a))),
     el("div", { class: "actions" }, el("a", { class: "button", href: "#/" }, "เริ่มสำรวจแบรนด์")));
+  // #/guide/<feature>: open that feature's steps and bring it into view
+  const card = focus && document.getElementById(`gd-${focus}`);
+  if (card) requestAnimationFrame(() => { card.scrollIntoView({ block: "start", behavior: "instant" }); card.classList.add("gd-focus"); });
 }
