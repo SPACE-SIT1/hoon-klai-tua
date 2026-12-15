@@ -148,7 +148,7 @@ poc/                    โค้ดหลังบ้านทั้งหม�
   server.py             เปิดเว็บบนเครื่อง
   data/                 ฐานความรู้ การ์ด บทเรียน มุมมองนักวิเคราะห์ (JSON ทั้งหมด)
   web/                  หน้าเว็บ: index.html, app.js, ui/, ฟอนต์, โลโก้แบรนด์, vendor/ (Preact + htm)
-tests/                  unit tests 373 ข้อ (ไม่ต้องใช้คีย์หรืออินเทอร์เน็ต)
+tests/                  unit tests 390 ข้อ (ไม่ต้องใช้คีย์หรืออินเทอร์เน็ต)
 docs/
   HANDOFF.md            สถานะล่าสุดและงานค้าง (ไฟล์สถานะไฟล์เดียว)
   TESTING.md            วิธีทดสอบและวัดผล
@@ -229,7 +229,7 @@ python3 -m poc.card approve cpall --reviewer "ทีม PerfectFamily"
 
 | ตรวจอะไร | คำสั่ง | ผลล่าสุด |
 | --- | --- | --- |
-| Unit tests ทุกส่วน (ไม่ต้องมีคีย์) | `python3 -B -m unittest discover -s tests -t .` | 373/373 ผ่าน (14 ธ.ค. PR #64) และ [GitHub Actions](.github/workflows/tests.yml) รันทุก push/PR |
+| Unit tests ทุกส่วน (ไม่ต้องมีคีย์) | `python3 -B -m unittest discover -s tests -t .` | 390/390 ผ่าน (15 ธ.ค. PR #70) และ [GitHub Actions](.github/workflows/tests.yml) รันทุก push/PR |
 | ค้นเจอหน้าเอกสารที่ถูก (ไม่ต้องมีคีย์) | `python3 -B -m unittest tests.test_rag_quality -v` | CPALL 23/23, บริษัทอื่น 13/13 |
 | คำตอบ AI จริง | `python3 -m poc.evaluate --all` | PR #64 ผ่าน 54/54 บน Preview และผ่าน 6/6 ในการตรวจเฉพาะเคสที่แก้บน Production หลัง merge ([RAG_EVAL.md](docs/RAG_EVAL.md)) |
 
