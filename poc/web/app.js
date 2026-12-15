@@ -87,6 +87,7 @@ function backFor(hash) {
     [/^#\/practice\/.+/, "#/practice", "โจทย์ฝึกคิดทั้งหมด"],
     [/^#\/evolution/, "#/card/cpall/view", "7-Eleven (CPALL)"],
     [/^#\/(budget|start|services|line|mcp|status|vision|stats)/, "#/workspace", "พื้นที่ของฉัน"],
+    [/^#\/guide/, "#/", "หน้าแรก"],
     [/^#\/demo\//, "#/vision", "ฟีเจอร์ทั้งหมด"],
     [/^#\/onboarding/, "#/", "หน้าแรก"],
     [/^#\/ask/, lastCo ? `#/card/${lastCo}` : "#/", lastCo ? companyOf(lastCo).brand : "สำรวจแบรนด์"],
@@ -114,6 +115,8 @@ function errorText(result, fallback) {
 function home() {
   const view = document.getElementById("view");
   // first visit: a Welcome screen with one question at a time, skippable; nothing else competes with it
+  // before the two questions: three short screens on what this site is (SiT 15 Dec: first-time users did not know what was here)
+  if (typeof introNeeded !== "undefined" && introNeeded()) { introScreen(() => home()); return; }
   if (typeof welcomeNeeded !== "undefined" && welcomeNeeded()) { welcomeScreen(() => home()); return; }
   view.className = "wide";
   view.replaceChildren();
@@ -123,6 +126,8 @@ function home() {
     nextStep: () => (typeof recommendedStep !== "undefined" ? recommendedStep() : null),
     profileLine: () => (typeof profileSummary !== "undefined" ? profileSummary(readProfile()) : ""),
   }));
+  // then, once, point at the main buttons
+  if (typeof startTour !== "undefined") startTour();
 }
 
 // ---------- มีอะไรใหม่ตั้งแต่ครั้งก่อน: เทียบกับวันที่เข้ามาครั้งก่อนที่จำไว้ในเบราว์เซอร์นี้ ----------
@@ -1639,6 +1644,7 @@ function real(title, why, href, label) {
 function visionPage() {
   page("ฟีเจอร์ทั้งหมดของหุ้นใกล้ตัว", "ส่วนแรกใช้ได้จริงด้วยข้อมูลจริง ส่วนท้ายเป็นตัวอย่างที่กดได้ของแผน P2–P3 ใช้ข้อมูลสมมติ ไม่ใช่คำแนะนำการลงทุน",
     el("h2", {}, "Understand · เข้าใจหุ้นก่อนลงทุน"),
+    real("คู่มือ + แนะนำผู้ใช้ครั้งแรก", "หน้าแนะนำ 3 หน้าว่าเว็บนี้คืออะไร ทัวร์ชี้ปุ่มหลัก คำแนะนำครั้งแรกในแต่ละหน้า และคู่มือที่เปิดได้จากปุ่ม ? มุมขวาบน", "#/guide", "เปิดคู่มือ"),
     real("Smart Onboarding", "ตอบ 2 ข้อสั้น ๆ ข้ามได้ แล้วเว็บเรียงเนื้อหา เลือกคำอธิบาย และเสนอขั้นต่อไปให้พอดีกับคุณ คำตอบอยู่ในเบราว์เซอร์นี้เท่านั้น", "#/onboarding", "ลองตอบ 2 ข้อ"),
     real("สลับระดับคำอธิบาย", "เลือกอธิบายแบบมือใหม่หรือมีพื้นฐาน ที่การ์ดและบทเรียน ข้อเท็จจริงและที่มาเหมือนเดิม", "#/card/cpall", "ลองที่การ์ด CPALL"),
     real("Flashcard ทบทวนศัพท์", "ทบทวนคำที่เจอในการ์ดและโจทย์ฝึกคิด จำความคืบหน้าไว้ในเบราว์เซอร์นี้", "#/flashcards", "เปิด Flashcard"),
@@ -1670,6 +1676,7 @@ async function statusPage() {
       ["Research Card", "จาก One Report และบทวิเคราะห์ Trinity พร้อมเลขหน้า แสดงเฉพาะการ์ดที่ทีมตรวจแล้ว"],
       ["มุมมองนักวิเคราะห์ Trinity (คำแนะนำ / ราคาเป้าหมาย)", "บนการ์ด และ ถาม AI / LINE / MCP ตอบได้ พร้อมวันที่ หน้า และคำเตือนความเสี่ยง ไม่ตอบว่าผู้ใช้ควรซื้อหรือไม่"],
       ["ข่าวแจ้งตลาดฯ ล่าสุดของ CPALL", "ดึงจากเว็บ CP ALL อัตโนมัติทุก 6 ชั่วโมง หัวข้อ + ลิงก์ต้นฉบับ ถาม AI ได้"],
+      ["แนะนำผู้ใช้ครั้งแรก + คู่มือ", "หน้าแนะนำ 3 หน้า ทัวร์ปุ่มหลัก คำแนะนำในแต่ละหน้า และปุ่ม ? เปิดคู่มือ"],
       ["Welcome 2 ข้อ + เส้นทางแนะนำ", "ข้ามได้ เก็บในเบราว์เซอร์นี้ ไม่ส่งขึ้นเซิร์ฟเวอร์"],
       ["สลับระดับคำอธิบาย มือใหม่ / มีพื้นฐาน", "ที่การ์ดและบทเรียน ข้อเท็จจริงเหมือนเดิม"],
       ["ถาม AI ทั้ง 5 บริษัท", "เลือกบริษัทได้ ตอบจากเอกสารพร้อมที่มา ไม่แนะนำซื้อขาย"],
@@ -1768,9 +1775,13 @@ function route() {
     vision: visionPage,
     basics: () => basicsPage(parts[1]),
     onboarding: () => (typeof onboardingPage === "undefined" ? home() : onboardingPage()),
+    guide: () => (typeof guidePage === "undefined" ? home() : guidePage()),
     demo: () => (typeof DEMO_PAGES !== "undefined" && DEMO_PAGES[parts[1]] ? DEMO_PAGES[parts[1]]() : visionPage()),
   };
-  return (pages[parts[0]] || home)();
+  const shown = (pages[parts[0]] || home)();
+  // the first visit to a main page gets one short "what is here" box (ui/guide.js)
+  if (typeof guideAfterRoute !== "undefined") Promise.resolve(shown).then(() => { if ((location.hash || "#/") === hash) guideAfterRoute(hash); });
+  return shown;
 }
 
 session();
