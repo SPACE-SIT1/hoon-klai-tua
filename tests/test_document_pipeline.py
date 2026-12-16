@@ -92,3 +92,20 @@ class PipelineTest(unittest.TestCase):
         self.assertEqual(second['documents'][0]['url'], 'https://example.org/b.pdf')
         self.assertEqual(third['documents'][0]['url'], 'https://example.org/a.pdf')
         self.assertEqual(third['documents'][0]['status'], 'unchanged')
+
+    def test_allow_partial_exits_zero_when_at_least_one_source_succeeds(self):
+        import json as _json
+        import sys
+        from unittest.mock import patch
+        with tempfile.TemporaryDirectory() as tmp:
+            reg = Path(tmp) / 'sources.json'
+            reg.write_text(_json.dumps([
+                {'id': 'ok-src', 'company': 'cpall', 'permission': 'approved', 'kind': 'fixed_pdf', 'url': 'https://example.org/a.pdf'},
+                {'id': 'bad-src', 'company': 'bjc', 'permission': 'approved', 'url': 'https://example.org/ir'},
+            ]), encoding='utf-8')
+            def fake_run_source(db, source, limit=None):
+                return {'source': source['id'], 'status': 'ok' if source['id'] == 'ok-src' else 'error', 'documents': []}
+            with patch.object(document_pipeline, 'run_source', side_effect=fake_run_source), \
+                    patch.object(sys, 'argv', ['poc.document_pipeline', '--db', str(Path(tmp) / 'db.sqlite'),
+                                               '--registry', str(reg), '--allow-partial']):
+                document_pipeline.main()
