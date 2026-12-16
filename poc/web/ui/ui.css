@@ -604,6 +604,8 @@ a.back svg, .follow-btn svg, .ic.ext, .cont svg, .cats-more svg, .wcard svg { wi
 body[data-route="start"] .pill-ghost { visibility: hidden; }
 @media (max-width: 30rem) { .pill-ghost { padding: 0 .75rem; font-size: .85rem; } }
 .foot p { font-size: var(--fs-xs); line-height: 1.55; }
+.related-links { display: flex; flex-wrap: wrap; align-items: baseline; gap: .35rem 1rem; }
+.foot-links { margin-block: .65rem; font-size: var(--fs-xs); }
 .foot-links a { color: var(--muted); }
 
 /* toast หลังกดติดตาม */
@@ -861,6 +863,7 @@ body[data-welcome] { padding-bottom: 0; }
 .next3 .n-text { flex: 1; min-width: 0; }
 .next3 .k { margin: 0; color: var(--muted); font-size: var(--fs-xs, .8rem); }
 .next3 .t { margin: .1rem 0 0; font-weight: 600; line-height: 1.4; }
+.next3 .mine a { margin-inline-start: .65rem; }
 .next3 .mine { margin: .2rem 0 0; font-size: var(--fs-xs, .8rem); color: var(--muted); }
 .next3 .button { flex: none; white-space: nowrap; }
 @media (max-width: 40rem) { .next3 { flex-wrap: wrap; } .next3 .button { width: 100%; text-align: center; } }

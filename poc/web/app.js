@@ -82,7 +82,7 @@ function citeLink(c) {
     class: "cite", href: c.url || "#", title: c.title || "",
     target: external ? "_blank" : null, rel: external ? "noopener noreferrer" : null,
     onclick: () => track("citation_open", { id: c.id }),
-  }, `${c.title ? c.title + " · " : ""}${label}`);
+  }, [c.title, label].filter(Boolean).join(" "));
 }
 
 function nextButton(hash, label) {
@@ -180,7 +180,7 @@ function continueItems() {
   if (co) {
     const sec = readStore("hkt-last-sec", null, v => v && v.co === co && SECTION_NAMES[v.sec]);
     out.push({ href: `#/card/${co}${sec ? "/" + sec.sec : ""}`, kind: "card", k: "อ่านต่อ",
-      t: `หน้าบริษัท ${companyOf(co).brand} (${companyOf(co).ticker})${sec ? " · ส่วน" + SECTION_NAMES[sec.sec] : ""}`, co, go: "อ่านต่อ" });
+      t: `หน้าบริษัท ${companyOf(co).brand} (${companyOf(co).ticker})${sec ? " (" + SECTION_NAMES[sec.sec] + ")" : ""}`, co, go: "อ่านต่อ" });
   }
   const read = readStore("hkt-lessons", [], v => Array.isArray(v));
   const open = readStore("hkt-last-lesson", null, v => v && typeof v.id === "string" && typeof v.title === "string");
@@ -404,7 +404,7 @@ function noteBox(companyId, label) {
     clearTimeout(timer);
     saveNote(companyId, area.value);
     const now = readNotes()[companyId];
-    status.textContent = now ? `บันทึกแล้วในเครื่องนี้ · ${whenThai(now.savedAt)}` : "ลบข้อความแล้ว";
+    status.textContent = now ? `บันทึกในเบราว์เซอร์นี้แล้วเมื่อ ${whenThai(now.savedAt)}` : "ลบข้อความแล้ว";
   };
   area.addEventListener("input", () => { clearTimeout(timer); status.textContent = "กำลังบันทึก…"; timer = setTimeout(commit, 700); });
   area.addEventListener("blur", () => { if (timer) commit(); timer = null; });
@@ -428,7 +428,6 @@ function noteReview(companyId) {
 }
 
 // ภาษาง่ายเป็นร่างรอทีมตรวจ: แสดงคู่กับข้อความต้นฉบับจากรายงานเสมอ (UXC-05)
-const PLAIN_TAG = "ภาษาง่าย ร่างโดย AI · รอทีมตรวจรับรอง";
 function pageLinks(item, cites) {
   return sortedCites(item.citationIds, cites)
     .map(c => el("a", { class: "pg", href: c.url, target: "_blank", rel: "noopener", onclick: () => track("citation_open", { id: c.id }) },
@@ -595,9 +594,9 @@ async function cardPage(companyId, sectionId) {
       rest.length ? (stage === "new" ? more("ตัวเลขอื่น ๆ ของปีนี้", el("div", { class: "mets" }, rest.map(f => metricTile(f, c.financial_terms))))
         : el("div", { class: "mets" }, rest.map(f => metricTile(f, c.financial_terms)))) : null,
       moreOpen(stage === "follow", "อ่านผลจริงและประมาณการ",
-        el("h3", {}, "ผลประกอบการจริง"), el("p", { class: "src-label" }, "จากรายงานของบริษัท · เกิดขึ้นแล้ว"), pointList(c.actual_results, cites),
+        el("h3", {}, "ผลประกอบการจริง"), el("p", { class: "src-label" }, "จากรายงานของบริษัท"), pointList(c.actual_results, cites),
         el("h3", {}, "ประมาณการจากบทวิเคราะห์ Trinity"),
-        el("p", { class: "src-label" }, `บทวิเคราะห์วันที่ ${c.research_date ? new Date(c.research_date).toLocaleDateString("th-TH", { dateStyle: "medium" }) : "-"} · เป็นการคาดการณ์ อาจเปลี่ยนได้`),
+        el("p", { class: "src-label" }, `บทวิเคราะห์วันที่ ${c.research_date ? new Date(c.research_date).toLocaleDateString("th-TH", { dateStyle: "medium" }) : "-"} (ประมาณการ อาจเปลี่ยนได้)`),
         pointList(c.forecast_results, cites), el("h3", {}, "สมมติฐานที่ใช้"), pointList(c.assumptions, cites),
         el("p", { class: "note" }, el("a", { href: "#/learn/actual-vs-forecast" }, "ผลจริงกับประมาณการต่างกันอย่างไร"))))],
     ["risk", "โอกาสและความเสี่ยง", el("section", { class: "blk", id: "sec-risk", "data-terms": newTermScope() },
@@ -631,8 +630,9 @@ async function cardPage(companyId, sectionId) {
     el("h2", {}, "จดสมมติฐานของคุณ"),
     el("p", { class: "note" }, "อ่านแล้วคิดอย่างไรกับบริษัทนี้ จดสั้น ๆ ด้วยคำของคุณเอง และอะไรจะทำให้คุณเปลี่ยนใจ แล้วกลับมาทบทวนเมื่อมีข้อมูลใหม่ เก็บในเบราว์เซอร์นี้เท่านั้น ไม่ส่งไปที่ไหน"),
     noteBox(companyId),
-    el("p", { class: "note" }, el("a", { href: "#/workspace" }, "ดูสมมติฐานทุกหุ้นในพื้นที่ของฉัน"),
-      companyId === "cpall" ? [" · ", el("a", { href: "#/evolution" }, "ทบทวนกับบทวิเคราะห์ที่เปลี่ยนไป")] : null));
+    el("div", { class: "note related-links" },
+      el("a", { href: "#/workspace" }, "ดูบันทึกทุกหุ้น"),
+      companyId === "cpall" ? el("a", { href: "#/evolution" }, "ดูว่าบทวิเคราะห์เปลี่ยนอย่างไร") : null));
   const endBlock = el("section", { class: "endcta", "aria-label": "ขั้นต่อไป" },
     el("h2", {}, end.t), end.why ? el("p", {}, end.why) : null,
     el("a", { class: "button", href: end.href }, end.label));
@@ -645,20 +645,18 @@ async function cardPage(companyId, sectionId) {
       document.getElementById(`sec-${id}`).scrollIntoView({ behavior: "smooth", block: "start" });
     } }, label)));
 
-  document.title = `${brand.brand} · ${c.ticker} · หุ้นใกล้ตัว`;
+  document.title = `${brand.brand} (${c.ticker}) | หุ้นใกล้ตัว`;
   page(null, null, el("div", { class: "cp one", style: `--tint:${TINTS[companyId] || "#f3f3f8"}` },
     el("a", { class: "back", href: "#/" }, svgIcon("back"), "สำรวจแบรนด์"),
     el("div", { class: "idrow co-hero", style: `--tint:${TINTS[companyId] || "#f3f3f8"}` }, logoPlate(companyId, brand.brand, "id"),
       el("div", { class: "who" }, el("h1", {}, brand.brand),
-        el("p", { class: "belongs" }, "เป็นธุรกิจของ ", el("b", {}, brand.short || (co ? co.name : brand.ticker)), " · หุ้น ", el("b", {}, c.ticker),
-          siblings.length ? ` · บริษัทเดียวกันยังมี ${siblings.join(", ")}` : null)),
+        el("p", { class: "belongs" }, el("b", {}, brand.short || (co ? co.name : brand.ticker)), " (", el("b", {}, c.ticker), ")"),
+        siblings.length ? el("p", { class: "belongs" }, `แบรนด์อื่นในกลุ่ม ${siblings.join(", ")}`) : null),
       null),
     el("section", { class: "co-overview", "aria-label": "สรุปบริษัท" },
-      sum.biz ? el("div", { class: "co-summary" }, summaryLine(sum.biz),
-        plain.status === "approved" ? null : el("small", { class: "note" }, "สรุปภาษาง่าย · รอทีมตรวจ"))
-        : summaryLine(c.business_model?.items?.[0]?.text),
+      summaryLine(sum.biz || c.business_model?.items?.[0]?.text),
       headline ? el("div", { class: "co-highlight" },
-        el("span", {}, headline.label, /ปี \d{4}/.test(headline.label) ? null : ` · ${headline.period}`),
+        el("span", {}, headline.label, /ปี \d{4}/.test(headline.label) ? null : ` (${headline.period})`),
         el("strong", {}, `${headline.value} ${headline.unit}`),
         citeLink({ ...(headlineSource || headline), title: "One Report" })) : null,
       el("div", { class: "co-overview-actions" },
@@ -666,10 +664,10 @@ async function cardPage(companyId, sectionId) {
           if (sheetMedia.matches) { e.preventDefault(); openAskSheet(companyId); }
         } }, svgIcon("chat"), `ถามเรื่อง ${brand.brand}`),
         el("div", { class: "co-acts" }, followButton(companyId, c.ticker),
-        shareButton(`#/card/${companyId}`, `${brand.brand} · ${c.ticker} · หุ้นใกล้ตัว`,
+        shareButton(`#/card/${companyId}`, `${brand.brand} (${c.ticker}) | หุ้นใกล้ตัว`,
           `${brand.brand} (${c.ticker}) ทำธุรกิจอะไร หาเงินจากไหน อ่านสรุปจากรายงานจริงพร้อมเลขหน้าที่หุ้นใกล้ตัว`)))),
     typeof levelSwitch !== "undefined" ? el("details", { class: "readbar read-level" },
-      el("summary", {}, `ระดับคำอธิบาย · ${LEVEL_NAME[stage]}`), levelSwitch()) : null,
+      el("summary", {}, `ระดับคำอธิบาย (${LEVEL_NAME[stage]})`), levelSwitch()) : null,
     // "อ่านงบเองได้" starts with the analyst view; the parent-company overview still comes first (QA 14 Dec)
     stage === "follow" ? revenueMix(c.revenue_mix, c.ticker, brand.short, brand.brand) : null,
     anchors, ordered.map(s => s[2]), noteBlock, endBlock,
@@ -709,7 +707,7 @@ function analystViewBox(v, ticker = "CPALL") {
     el("span", { class: "tri", "aria-hidden": "true" }),
     el("div", { class: "top" },
       el("span", { class: "rt" }, v.rating === "NA" ? "ไม่ได้ให้คำแนะนำ" : `คำแนะนำ: ${v.rating}`),
-      el("span", { class: "dt" }, `บทวิเคราะห์ ${v.dateThai} · หน้า ${v.page}`)),
+      el("span", { class: "dt" }, `บทวิเคราะห์ ${v.dateThai} หน้า ${v.page}`)),
     track,
     v.upside ? el("p", { class: "up" }, "ห่างจากราคาปิด ", el("b", {}, v.upside), v.method ? ` ประเมินด้วยวิธี ${v.method}` : null)
       : el("p", { class: "up" }, `ราคาปิด ณ วันที่บทวิเคราะห์ ${v.closeAtReport} บาท`, v.rating === "NA" ? " บทนี้เป็นความเห็นสั้น ไม่ได้ให้ราคาเป้าหมาย" : null),
@@ -722,8 +720,8 @@ function analystViewBox(v, ticker = "CPALL") {
         el("p", { class: "src" }, `ยกมาจากบทวิเคราะห์ ${v.dateThai} หน้า ${v.page}`))
       : null,
     el("p", { class: "note" }, "เป็นความเห็นของนักวิเคราะห์ Trinity ณ วันที่ออกบท ไม่ใช่คำแนะนำของหุ้นใกล้ตัว ราคาหุ้นวันนี้อาจต่างไปแล้ว และนักวิเคราะห์อาจเปลี่ยนมุมมองได้ ไม่ใช่คำแนะนำส่วนบุคคล การลงทุนมีความเสี่ยง"),
-    el("p", { class: "links" }, extLink(v.url, `เปิดบทวิเคราะห์ฉบับเต็ม (PDF หน้า ${v.page})`),
-      " · ", askLink(ticker.toLowerCase(), `ราคาเป้าหมายของ ${ticker} เท่าไร`, "ถาม AI เรื่องนี้")));
+    el("div", { class: "links related-links" }, extLink(v.url, `เปิดบทวิเคราะห์ฉบับเต็ม (PDF หน้า ${v.page})`),
+      askLink(ticker.toLowerCase(), `ราคาเป้าหมายของ ${ticker} เท่าไร`, "ถาม AI เรื่องนี้")));
 }
 
 // ---------- ข่าวแจ้งตลาดฯ ล่าสุด: แหล่งข้อมูลที่อัปเดตเอง (/api/news) ----------
@@ -732,7 +730,7 @@ const NEWS_SOURCE_URL = "https://www.cpall.co.th/investor/news-publications/set-
 function newsBox() {
   const box = el("section", { class: "box news", id: "live-news", "aria-label": "ข่าวแจ้งตลาดหลักทรัพย์ล่าสุดของ CPALL" },
     el("h3", {}, "ข่าวแจ้งตลาดหลักทรัพย์ล่าสุดของ CPALL"),
-    el("p", { class: "src-label" }, "อัปเดตอัตโนมัติจากเว็บนักลงทุนสัมพันธ์ของ CP ALL · แสดงหัวข้อและลิงก์เอกสารต้นฉบับเท่านั้น"),
+    el("p", { class: "src-label" }, "หัวข้อข่าวและลิงก์ต้นฉบับจากเว็บไซต์นักลงทุนสัมพันธ์ของ CP ALL"),
     el("p", { class: "note" }, "กำลังโหลดข่าวล่าสุด…"));
   fillNews(box);
   return box;
@@ -754,10 +752,11 @@ async function fillNews(box) {
   box.replaceChildren(box.firstChild, box.children[1],
     el("ul", { class: "news-list" }, list.map(item => el("li", {},
       el("a", { href: item.url, target: "_blank", rel: "noopener" }, item.title),
-      month(item.posted) ? el("span", { class: "news-date" }, ` · ${month(item.posted)}`) : null))),
-    el("p", { class: "note" }, `ดึงล่าสุด ${fetched}${body.stale ? " (ใช้รายการเดิมเพราะดึงรอบใหม่ไม่สำเร็จ)" : ""} · `,
-      el("a", { href: NEWS_SOURCE_URL, target: "_blank", rel: "noopener" }, "ดูทั้งหมดที่ CP ALL"),
-      " · ถาม AI เรื่องข่าวเหล่านี้ได้ เช่น \"CPALL มีข่าวอะไรล่าสุด\""));
+      month(item.posted) ? el("span", { class: "news-date" }, month(item.posted)) : null))),
+    el("p", { class: "note" }, `ดึงล่าสุด ${fetched}${body.stale ? " (ใช้รายการเดิมเพราะดึงรอบใหม่ไม่สำเร็จ)" : ""}`),
+    el("div", { class: "note related-links" },
+      el("a", { href: NEWS_SOURCE_URL, target: "_blank", rel: "noopener" }, "ดูข่าวทั้งหมดที่ CP ALL"),
+      askLink("cpall", "CPALL มีข่าวอะไรล่าสุด", "ถาม AI เรื่องข่าวล่าสุด")));
 }
 
 // ---------- ฝึกคิด / Think & Compare ----------
@@ -766,7 +765,7 @@ const FIELDS = [
   ["evidence", "หลักฐานที่ใช้", "ตัวเลขหรือข้อความจากข้อมูลด้านบน"],
   ["risk", "ความเสี่ยงที่ต้องระวัง", "อะไรที่อาจทำให้ข้อสรุปนี้ไม่จริง"],
 ];
-const REVIEW_LABEL = "ทีมสรุปจากบทวิเคราะห์ Trinity · ยังไม่ผ่านการตรวจของนักวิเคราะห์";
+const REVIEW_LABEL = "ทีมสรุปจากบทวิเคราะห์ Trinity ยังไม่ผ่านการตรวจของนักวิเคราะห์";
 const RUBRIC_NOTE = "คุณเช็กเอง ระบบไม่ได้ให้คะแนน และไม่ได้วัดว่าคุณเห็นด้วยกับนักวิเคราะห์หรือไม่";
 
 function loadPractice(id) {
@@ -858,7 +857,7 @@ async function workspacePage() {
           const news = updates.find(u => u.companyId === id);
           return el("div", { class: "wcard" },
             el("a", { class: "wmain", href: `#/card/${encodeURIComponent(id)}` }, o ? logoPlate(o.id, o.brand, "av") : null,
-              el("span", {}, o ? o.brand : id.toUpperCase(), el("small", {}, o ? `${o.short} · ${o.ticker}` : ""))),
+              el("span", {}, o ? o.brand : id.toUpperCase(), el("small", {}, o ? `${o.short} (${o.ticker})` : ""))),
             news ? el("a", { class: "wnews", href: news.url }, el("span", { class: "badge" }, "อัปเดต"), " ", news.title) : el("p", { class: "note" }, "ยังไม่มีอัปเดตใหม่"),
             el("button", { type: "button", class: "link", onclick: () => {
               localStorage.setItem("hkt-watch", JSON.stringify(readWatch().filter(x => x !== id))); render();
@@ -872,7 +871,7 @@ async function workspacePage() {
           const o = companyOf(id);
           return el("div", { class: "hypo-card" },
             el("a", { class: "wmain", href: `#/card/${encodeURIComponent(id)}` }, logoPlate(o.id, o.brand, "av"),
-              el("span", {}, o.brand, el("small", {}, `${o.short} · ${o.ticker}`))),
+              el("span", {}, o.brand, el("small", {}, `${o.short} (${o.ticker})`))),
             noteBox(id, `สมมติฐานเรื่อง ${o.brand}`),
             id === "cpall" ? el("a", { class: "ctx-go", href: "#/evolution" }, "ทบทวนกับบทวิเคราะห์ที่เปลี่ยนไป", svgIcon("arrow")) : null);
         })) : null,
@@ -894,10 +893,11 @@ async function workspacePage() {
               localStorage.setItem("hkt-journal", JSON.stringify(all)); render();
             } }, "ลบบันทึกนี้")))))) : null,
       typeof readProfile !== "undefined" ? el("section", { class: "ws-profile" },
-        el("p", {}, readProfile().done ? profileSummary(readProfile()) : "ยังไม่ได้บอกระดับความรู้ ตอบ 2 ข้อสั้น ๆ เพื่อให้แนะนำเส้นทางได้ตรงขึ้น", " ",
-          el("a", { href: "#/onboarding" }, readProfile().done ? "แก้คำตอบ" : "ตอบ 2 ข้อ"),
-          localStorage.getItem("hkt-profile") ? [" · ", el("button", { type: "button", class: "link", onclick: () => {
-            localStorage.removeItem("hkt-profile"); render(); } }, "ลบคำตอบ")] : null)) : null,
+        el("p", {}, readProfile().done ? profileSummary(readProfile()) : "เลือกระดับความรู้และเป้าหมายเพื่อดูเนื้อหาที่เหมาะกับคุณ"),
+        el("div", { class: "related-links" },
+          el("a", { href: "#/onboarding" }, readProfile().done ? "แก้คำตอบ" : "เลือกระดับและเป้าหมาย"),
+          localStorage.getItem("hkt-profile") ? el("button", { type: "button", class: "link", onclick: () => {
+            localStorage.removeItem("hkt-profile"); render(); } }, "ลบคำตอบ") : null)) : null,
       el("h2", {}, "เครื่องมือและบริการ"),
       el("div", { class: "tool-row" },
         el("a", { href: "#/budget" }, el("span", { class: "mini-ic" }, "฿"), el("span", {}, "คำนวณงบซื้อหุ้นแรก", el("small", {}, "ใส่ราคาเอง เห็นค่าธรรมเนียม")), svgIcon("arrow")),
@@ -908,8 +908,9 @@ async function workspacePage() {
         el("button", { type: "button", class: "link", onclick: () => {
           ["hkt-watch", "hkt-journal", NOTES_KEY, "hkt-flash", "hkt-lessons", "hkt-profile", "hkt-last-sec", "hkt-last-lesson", "hkt-next-lesson", LAST_CO, ...(typeof DEMO_KEYS !== "undefined" ? DEMO_KEYS : [])].forEach(k => localStorage.removeItem(k)); render();
         } }, "ลบข้อมูลทั้งหมดในเครื่องนี้")),
-      el("p", { class: "note" }, "เกี่ยวกับต้นแบบนี้: ", el("a", { href: "#/status" }, "อะไรใช้ได้จริง"), " · ", el("a", { href: "#/vision" }, "ฟีเจอร์ทั้งหมด"),
-        " · ", el("a", { href: "#/mcp" }, "MCP"), " · ", el("a", { href: "#/stats" }, "สถิติการใช้งาน"))].filter(Boolean));
+      el("nav", { class: "note related-links", "aria-label": "เกี่ยวกับต้นแบบ" },
+        el("a", { href: "#/status" }, "อะไรใช้ได้จริง"), el("a", { href: "#/vision" }, "ฟีเจอร์ทั้งหมด"),
+        el("a", { href: "#/mcp" }, "MCP"), el("a", { href: "#/stats" }, "สถิติการใช้งาน"))].filter(Boolean));
   };
   page("พื้นที่ของฉัน", "หุ้นที่ติดตาม สิ่งที่ทำค้างไว้ และบันทึกการฝึกคิด", area);
   render();
@@ -956,7 +957,7 @@ async function practiceList() {
       el("span", { class: "ex-top" }, logoPlate("cpall", "7-Eleven", "av"), el("span", {}, "CPALL"),
         el("span", { class: "ex-state" }, done(ex.id) ? "ทำแล้ว ✓" : "ราว 3 นาที")),
       ex.level ? el("span", { class: "ex-level" + (ex.level === stage ? " fit" : "") },
-        ex.level === stage ? `เหมาะกับระดับคุณ · ${LEVEL_NAME[ex.level]}` : `ระดับ ${LEVEL_NAME[ex.level]}`) : null,
+        ex.level === stage ? `ระดับ ${LEVEL_NAME[ex.level]} (ระดับของคุณ)` : `ระดับ ${LEVEL_NAME[ex.level]}`) : null,
       el("strong", {}, ex.title), el("span", { class: "ex-q" }, ex.question),
       el("span", { class: "ex-go" }, done(ex.id) ? "ดูคำตอบของฉัน" : "เริ่มคิด", svgIcon("arrow"))))),
     el("div", { class: "ctx" }, svgIcon("chat"), el("span", {}, "ตอนนี้มีโจทย์เฉพาะ CPALL บริษัทอื่นลองถาม AI จากรายงานได้"),
@@ -1006,14 +1007,14 @@ function forecastCompare(box) {
       el("span", { class: "fc-v" }, text), el("div", { class: "fc-bar", style: `height:${(v / top * 8).toFixed(2)}rem` }),
       el("span", { class: "fc-l" }, label), el("small", {}, sub));
     box.replaceChildren(el("figure", { class: "fcmp", role: "img", "aria-label": `กำไรสุทธิ ปี 2568 ผลจริง ${m[1]} ล้านบาท เทียบประมาณการปี 2569 ${m[2]} ล้านบาท ${m[3]}` },
-      el("figcaption", {}, el("b", {}, "กำไรสุทธิ: ผลจริงเทียบประมาณการ"), el("span", {}, "หน่วย ล้านบาท · แท่งเริ่มจากศูนย์")),
+      el("figcaption", {}, el("b", {}, "เปรียบเทียบกำไรสุทธิจริงกับประมาณการ"), el("span", {}, "หน่วยล้านบาท แกนเริ่มที่ศูนย์")),
       el("div", { class: "fc-plot" },
         col(a, m[1], "act", "ปี 2568", "ผลจริง"),
         el("span", { class: "fc-delta" }, m[3]),
         col(b, m[2], "fore", "ปี 2569", "ประมาณการ")),
       el("p", { class: "fine" }, "แท่งทึบคือผลที่เกิดขึ้นแล้ว แท่งลายคือการคาดการณ์ของนักวิเคราะห์ Trinity อาจเปลี่ยนได้ ",
-        el("a", { class: "pg", href: f.url, target: "_blank", rel: "noopener" }, `บทวิเคราะห์ Trinity หน้า ${f.page}`),
-        " · ", el("a", { href: "#/practice/cpall-2026-forecast" }, "ลองคิดว่าทำไมถึงต่างกัน"))));
+        el("a", { class: "pg", href: f.url, target: "_blank", rel: "noopener" }, `บทวิเคราะห์ Trinity หน้า ${f.page}`)),
+      el("p", { class: "fine" }, el("a", { href: "#/practice/cpall-2026-forecast" }, "ลองตอบว่าผลจริงต่างจากประมาณการอย่างไร"))));
   });
 }
 
@@ -1108,7 +1109,7 @@ async function practicePage(id) {
       el("label", { for: "p-conclusion", class: "main-q" }, "1. คุณคิดว่าเพราะอะไร"), boxes.conclusion, nudge, deeper,
       warn, el("div", { class: "actions" }, el("button", { type: "submit" }, submitLabel)),
       el("p", { class: "note" }, "ติดตรงไหน? ", el("a", { href: `#/ask/${ex.companyId}` }, "ถาม AI จากรายงาน"),
-        " · คำตอบเก็บไว้ในเบราว์เซอร์นี้เท่านั้น ไม่ส่งขึ้นระบบ"));
+        " คำตอบเก็บไว้ในเบราว์เซอร์นี้เท่านั้น"));
   }
 
   // Tap-to-pick: reasons, then risks, then an optional short sentence. Choices come from the exercise file (no AI).
@@ -1201,7 +1202,7 @@ async function practicePage(id) {
 
   function showAnswer() {
     const modes = ex.starter ? el("div", { class: "practice-modes", role: "group", "aria-label": "เลือกวิธีตอบ" },
-      el("p", { class: "note" }, "เลือกวิธีตอบ · ใช้ประมาณ 3 นาที"),
+      el("p", { class: "note" }, "ใช้เวลาประมาณ 3 นาที"),
       el("div", { class: "actions" }, [["easy", "แตะเลือกคำตอบ"], ["write", "เขียนเอง"]].map(([mode, label]) =>
         el("button", { type: "button", class: "secondary", "aria-pressed": String(state.mode === mode), onclick: () => {
           if (state.mode === mode) return;
@@ -1306,7 +1307,7 @@ async function practicePage(id) {
     } else showCompare();
   }
 
-  page(`ฝึกคิด · ${ex.title}`, null, stepHolder, facts, area);
+  page(ex.title, null, stepHolder, facts, area);
   render();
 }
 
@@ -1332,7 +1333,7 @@ function chatBox(co) {
   const context = el("p", { class: "note follow-up" });
   function showContext() {
     const last = askHistory().slice(-1)[0];
-    context.replaceChildren(...(last ? [`ถามต่อได้ เช่น "แล้วปีก่อนล่ะ" (ต่อจาก: ${last.length > 60 ? last.slice(0, 60) + "…" : last}) · `,
+    context.replaceChildren(...(last ? [`คำถามก่อนหน้า “${last.length > 60 ? last.slice(0, 60) + "…" : last}” `,
       el("button", { type: "button", class: "link", onclick: () => { sessionStorage.removeItem(ASK_HISTORY); showContext(); box.focus(); } },
         "เริ่มเรื่องใหม่")] : []));
   }
@@ -1381,7 +1382,7 @@ function chatBox(co) {
     }
     const reply = el("div", { class: `msg ai answer ${body.status}` },
       body.status === "answered" && body.basis ? el("p", { class: "basis" + (body.basis === "general" ? " gen" : "") },
-        body.basis === "general" ? (body.note || "ความรู้ทั่วไป ยังไม่มีเอกสารอ้างอิงในระบบ") : "ความรู้พื้นฐาน · อ้างอิงบทเรียนของหุ้นใกล้ตัว") : null,
+        body.basis === "general" ? (body.note || "ความรู้ทั่วไป ยังไม่มีเอกสารอ้างอิงในระบบ") : "อ้างอิงจากบทเรียนของหุ้นใกล้ตัว") : null,
       // key point first in bold, a gap, then the details (SiT feedback 14 Dec: "make the real answer stand out")
       body.headline ? el("p", { class: "ans-key" }, el("strong", {}, body.headline)) : null,
       body.headline ? (body.detail ? el("p", { class: "ans-more" }, body.detail) : null) : el("p", {}, body.message),
@@ -1425,7 +1426,7 @@ function askPage(companyId) {
   const co = COMPANY_LIST.some(c => c.id === companyId) ? companyOf(companyId) : GENERAL;
   const chat = chatBox(co);
   const genIcon = el("span", { class: "mini-ic gen-ic", "aria-hidden": "true" }, svgIcon("bulb"));
-  document.title = co.general ? "ถาม AI · หุ้นใกล้ตัว" : `ถาม AI · ${co.ticker} · หุ้นใกล้ตัว`;
+  document.title = co.general ? "ถาม AI | หุ้นใกล้ตัว" : `ถาม AI เรื่อง ${co.ticker} | หุ้นใกล้ตัว`;
   page(null, null, backLink(),
     el("div", { class: "ask-head" }, co.general ? genIcon : logoPlate(co.id, co.brand, "xs"),
       el("div", {}, el("h1", {}, co.general ? "ถามเรื่องการลงทุน" : `ถามเรื่อง ${co.brand}`),
@@ -1518,7 +1519,7 @@ async function learnList() {
     progressBar(all.filter(l => done.includes(l.id)).length, all.length, "อ่านแล้ว"),
     el("ul", { class: "lesson-list" }, all.map(l => el("li", { class: done.includes(l.id) ? "is-done" : "" },
       el("a", { href: `#/learn/${l.id}` }, el("span", { class: "dot", "aria-hidden": "true" }, done.includes(l.id) ? "✓" : svgIcon("doc")),
-        el("span", { class: "lt" }, l.title, el("small", {}, l.terms.slice(0, 3).join(" · "))),
+        el("span", { class: "lt" }, l.title, el("small", {}, l.terms.slice(0, 3).join(", "))),
         l.id === all[0].id && !done.includes(l.id) ? el("span", { class: "start-here" }, "เริ่มตรงนี้") : null,
         done.includes(l.id) ? el("span", { class: "sr-only" }, "อ่านแล้ว") : null, svgIcon("arrow"))))));
 }
@@ -1624,13 +1625,12 @@ async function lessonPage(id) {
   page(lesson.title, null,
     typeof levelSwitch !== "undefined" ? [levelSwitch(), lessonGuide(lesson)] : null,
     el("div", { class: "panel lesson-body" }, lesson.body.map(p => el("p", {}, p))),
-    el("p", { class: "note" }, "คำสำคัญ: ", lesson.terms.join(" · ")),
+    el("p", { class: "note" }, "คำสำคัญ ", lesson.terms.join(", ")),
     real,
     el("div", { class: "actions" },
       el("button", { type: "button", onclick: finish }, next ? "เข้าใจแล้ว อ่านเรื่องถัดไป" : "เข้าใจแล้ว ลองทำแบบทดสอบ"),
       el("a", { class: "button secondary", href: `#/card/${coId}/${LESSON_SECTION[id] || "num"}` }, `กลับไปดู ${co.brand}`)),
-    el("p", { class: "lesson-share" }, "บทนี้ช่วยใครได้บ้าง ส่งต่อได้เลย ",
-      shareButton(`#/learn/${id}`, `${lesson.title} · หุ้นใกล้ตัว`, `บทเรียนสั้น: ${lesson.title} อ่านจบในไม่กี่นาที ที่หุ้นใกล้ตัว`)));
+    el("p", { class: "lesson-share" }, shareButton(`#/learn/${id}`, `${lesson.title} | หุ้นใกล้ตัว`, `บทเรียนสั้น: ${lesson.title} อ่านจบในไม่กี่นาที ที่หุ้นใกล้ตัว`)));
 }
 
 async function quizPage() {
@@ -1646,7 +1646,7 @@ async function quizPage() {
       el("legend", {}, `${n + 1}. ${q.question}`),
       // same level tag as the practice list, so the reader sees why this order (QA 14 Dec)
       q.level && LEVEL_NAME[q.level] ? el("span", { class: "ex-level" + (q.level === stage ? " fit" : "") },
-        q.level === stage ? `เหมาะกับระดับคุณ · ${LEVEL_NAME[q.level]}` : `ระดับ ${LEVEL_NAME[q.level]}`) : null,
+        q.level === stage ? `ระดับ ${LEVEL_NAME[q.level]} (ระดับของคุณ)` : `ระดับ ${LEVEL_NAME[q.level]}`) : null,
       q.options.map((option, i) => el("label", {},
         el("input", { type: "radio", name: q.id, value: String(i) }), " ", option)))),
     alert, el("div", { class: "actions" }, send));
@@ -1686,10 +1686,11 @@ async function quizPage() {
     const g = graded.body;
     const marked = quiz.map((q, index) => ({ q, index, grade: g.results.find(r => r.id === q.id) })).filter(x => x.grade);
     const renderGrades = rows => rows.map(({ q, index, grade }) => el("li", {},
-      el("b", {}, `ข้อ ${index + 1} · ${q.question} `),
-      el("span", { class: grade.correct ? "ok" : "no" },
-        grade.correct ? "ถูก" : `ข้อที่ถูกคือ “${q.options[grade.answer]}”`),
-      " · ", grade.explanation));
+      el("b", {}, `ข้อ ${index + 1} ${q.question}`),
+      el("div", {},
+        el("span", { class: grade.correct ? "ok" : "no" },
+          grade.correct ? "ตอบถูก" : `คำตอบที่ถูกคือ “${q.options[grade.answer]}”`),
+        " ", grade.explanation)));
     const marks = el("ul", { class: "items", tabindex: "-1" }, renderGrades(marked));
     const missed = marked.filter(row => !row.grade.correct);
     const review = missed.length ? el("button", { type: "button", class: "secondary", "aria-pressed": "false", onclick: () => {
@@ -1731,7 +1732,7 @@ function budgetCalc(budget, price, ratePct, fees) {
 
 async function budgetPage() {
   const fees = (await getJSON("/api/fees")).body;
-  if (!fees) { page("Budget Explorer", null, el("p", { class: "panel" }, "ยังโหลดอัตราค่าธรรมเนียมไม่ได้")); return; }
+  if (!fees) { page("คำนวณงบซื้อหุ้น", null, el("p", { class: "panel" }, "ยังโหลดอัตราค่าธรรมเนียมไม่ได้")); return; }
   const baht = n => n.toLocaleString("th-TH", { maximumFractionDigits: 2 });
   const budget = el("input", { id: "b-budget", type: "number", min: "1", step: "1", inputmode: "decimal", value: "5000" });
   const price = el("input", { id: "b-price", type: "number", min: "0.01", step: "0.01", inputmode: "decimal", placeholder: "เช่น 50" });
@@ -1755,14 +1756,14 @@ async function budgetPage() {
       r.minApplies ? el("p", { class: "note" }, `ยอดซื้อน้อย ค่าธรรมเนียมจึงเป็นขั้นต่ำ ${fees.minFeePerDay} บาท ทำให้ค่าใช้จ่ายคิดเป็นสัดส่วนสูง`) : null));
   };
   [budget, price, channel].forEach(x => x.addEventListener("input", update));
-  page("Budget Explorer", "ลองดูว่างบเท่านี้ซื้อหุ้นได้กี่หุ้นและเสียค่าธรรมเนียมเท่าไร ระบบไม่ได้บอกว่าควรซื้อหุ้นตัวไหนหรือเมื่อไร",
+  page("คำนวณงบซื้อหุ้น", "ลองดูว่างบเท่านี้ซื้อหุ้นได้กี่หุ้นและเสียค่าธรรมเนียมเท่าไร ระบบไม่ได้บอกว่าควรซื้อหุ้นตัวไหนหรือเมื่อไร",
     el("div", { class: "panel" },
       el("label", { for: "b-budget" }, "งบที่อยากลองตั้ง (บาท)"), budget,
-      el("label", { for: "b-price" }, "ราคาหุ้นต่อหุ้นที่อยากลองคิด (บาท) — กรอกเอง"), price,
+      el("label", { for: "b-price" }, "ราคาต่อหุ้น (บาท)"), price,
       el("label", { for: "b-channel" }, "ช่องทางซื้อขาย"), channel),
     out,
     el("p", { class: "note" }, `อัตราค่าธรรมเนียม Trinity ช่วง${fees.tier} ตรวจเมื่อ ${fees.checked} จาก `,
-      el("a", { href: fees.source, target: "_blank", rel: "noopener noreferrer" }, fees.sourceTitle), ". ", fees.notes.join(" · "),
+      el("a", { href: fees.source, target: "_blank", rel: "noopener noreferrer" }, fees.sourceTitle), ". ", fees.notes.join(", "),
       " ผลคำนวณเป็นการประมาณ ยอดจริงอาจต่างได้ ไม่ใช่คำแนะนำการลงทุน"),
     el("div", { class: "actions" }, el("a", { class: "button", href: "#/start" }, "ขั้นตอนเปิดบัญชี")));
   update();
@@ -1811,13 +1812,13 @@ function extLink(href, label, cls, onclick) {
 async function servicesPage() {
   const services = (await getJSON("/api/services")).body || [];
   track("offer_view", {});
-  page("เมื่อพร้อมไปต่อกับ Trinity", "ไม่ต้องรีบ เลือกขั้นต่อไปที่เหมาะกับคุณเอง ทุกลิงก์ไปยังเว็บทางการของ Trinity",
+  page("บริการ Trinity", "ลิงก์บริการด้านล่างเปิดเว็บไซต์ทางการของ Trinity",
     el("div", { class: "svc-grid" }, services.map(s => el("article", { class: "svc" + (s.eopening ? " main" : "") },
       el("h2", {}, s.title), el("p", {}, s.description),
       extLink(s.url, SERVICE_CTA[s.id] || `ไปหน้า ${s.title}`, s.eopening ? "button" : "button secondary",
         () => s.eopening ? track("eopening_click", {}) : track("service_request", { service: s.id }))))),
-    el("p", {}, "ยังไม่เคยเปิดบัญชี? ", el("a", { href: "#/start" }, "ดูขั้นตอนเปิดบัญชี"),
-      " · ", el("a", { href: "#/budget" }, "ลองคำนวณงบและค่าธรรมเนียม")),
+    el("div", { class: "related-links" }, el("a", { href: "#/start" }, "ดูขั้นตอนเปิดบัญชี"),
+      el("a", { href: "#/budget" }, "คำนวณงบและค่าธรรมเนียม")),
     el("p", { class: "note" }, "หุ้นใกล้ตัวไม่เก็บชื่อ เบอร์โทร หรือข้อมูลส่วนตัวของคุณ"));
 }
 
@@ -1861,15 +1862,15 @@ function real(title, why, href, label) {
 
 function visionPage() {
   page("ฟีเจอร์ทั้งหมดของหุ้นใกล้ตัว", "ส่วนแรกใช้ได้จริงด้วยข้อมูลจริง ส่วนท้ายเป็นตัวอย่างที่กดได้ของแผน P2–P3 ใช้ข้อมูลสมมติ ไม่ใช่คำแนะนำการลงทุน",
-    el("h2", {}, "Understand · เข้าใจหุ้นก่อนลงทุน"),
+    el("h2", {}, "เข้าใจหุ้นก่อนลงทุน (Understand)"),
     real("คู่มือ + แนะนำผู้ใช้ครั้งแรก", "หน้าแนะนำ 3 หน้าว่าเว็บนี้คืออะไร ทัวร์ชี้ปุ่มหลัก คำแนะนำครั้งแรกในแต่ละหน้า และคู่มือที่เปิดได้จากปุ่ม ? มุมขวาบน", "#/guide", "เปิดคู่มือ"),
     real("Smart Onboarding", "ตอบ 2 ข้อสั้น ๆ ข้ามได้ แล้วเว็บเรียงเนื้อหา เลือกคำอธิบาย และเสนอขั้นต่อไปให้พอดีกับคุณ คำตอบอยู่ในเบราว์เซอร์นี้เท่านั้น", "#/onboarding", "ลองตอบ 2 ข้อ"),
     real("สลับระดับคำอธิบาย", "เลือกอธิบายแบบมือใหม่หรือมีพื้นฐาน ที่การ์ดและบทเรียน ข้อเท็จจริงและที่มาเหมือนเดิม", "#/card/cpall", "ลองที่การ์ด CPALL"),
     real("Flashcard ทบทวนศัพท์", "ทบทวนคำที่เจอในการ์ดและโจทย์ฝึกคิด จำความคืบหน้าไว้ในเบราว์เซอร์นี้", "#/flashcards", "เปิด Flashcard"),
-    el("h2", {}, "Start Small · เริ่มตามความพร้อม"),
-    real("Budget Explorer", "กรอกงบและราคาหุ้นเอง ดูว่าซื้อได้กี่หุ้นและเสียค่าธรรมเนียมเท่าไร ตามอัตราที่ Trinity ประกาศ", "#/budget", "ลองคำนวณ"),
+    el("h2", {}, "เริ่มตามความพร้อม (Start Small)"),
+    real("คำนวณงบซื้อหุ้น", "กรอกงบและราคาหุ้นเอง ดูว่าซื้อได้กี่หุ้นและเสียค่าธรรมเนียมเท่าไร ตามอัตราที่ Trinity ประกาศ", "#/budget", "ลองคำนวณ"),
     real("แนะนำการเปิดบัญชี + Expert Connect", "ขั้นตอนทีละข้อก่อนพาไปหน้าเปิดบัญชีและช่องทางติดต่อทางการของ Trinity", "#/start", "ดูขั้นตอน"),
-    el("h2", {}, "Grow Together · เรียนรู้ต่อเนื่อง"),
+    el("h2", {}, "เรียนรู้ต่อเนื่อง (Grow Together)"),
     real("My Workspace + Investment Journal", "ติดตามหุ้นที่ศึกษาและเก็บคำตอบฝึกคิดไว้ทบทวนข้ามวัน ไม่ต้องสมัครสมาชิก ข้อมูลอยู่ในเบราว์เซอร์นี้", "#/workspace", "เปิดพื้นที่ของฉัน"),
     real("Research Evolution", "เทียบบทวิเคราะห์ Trinity ฉบับ พ.ค. กับ พ.ย. 2569 ว่าอะไรเปลี่ยน พร้อมเลขหน้าทั้งสองฉบับ", "#/evolution", "ดูว่าอะไรเปลี่ยน"),
     real("มีอะไรใหม่ตั้งแต่ครั้งก่อน", "หน้าแรกบอกว่ามีบทวิเคราะห์ โจทย์ หรือบทเรียนอะไรใหม่ตั้งแต่ครั้งก่อนที่คุณเข้ามา ไม่ต้องให้อีเมลหรือเบอร์โทร", "#/", "ดูที่หน้าแรก"),
@@ -1877,7 +1878,7 @@ function visionPage() {
     real("ข่าวแจ้งตลาดฯ ล่าสุด (อัปเดตเอง)", "ดึงหัวข้อข่าวแจ้งตลาดหลักทรัพย์จากเว็บ CP ALL อัตโนมัติทุก 6 ชั่วโมง แสดงบนการ์ดและให้ถาม AI ได้ พร้อมลิงก์เอกสารต้นฉบับ", "#/card/cpall", "ดูที่การ์ด CPALL"),
     real("เชื่อมกับ AI ตัวอื่นผ่าน MCP", "ให้ Claude หรือผู้ช่วย AI อื่นค้นเอกสาร ดึงการ์ด และถามเรื่อง 5 บริษัทได้ ใช้กฎเดียวกับเว็บ", "#/mcp", "ดูวิธีเชื่อม"),
     typeof DEMO_LIST !== "undefined" ? [
-      el("h2", {}, "ตัวอย่างแผน P2–P3 · ข้อมูลสมมติ"),
+      el("h2", {}, "ตัวอย่างแผน P2–P3 (ข้อมูลสมมติ)"),
       el("p", { class: "note" }, "ส่วนนี้ยังไม่ทำงานจริง ต้องรอ Trinity อนุมัติหรือให้ข้อมูล กดลองได้ทุกปุ่มเพื่อให้เห็นภาพ ไม่ส่งข้อมูลขึ้นเซิร์ฟเวอร์"),
       ...DEMO_LIST.map(([plan, title, why, href, label]) => demoCard(`${title} (${plan})`, why, href, label))] : null,
     el("p", {}, "ดูสรุปว่า ", el("a", { href: "#/status" }, "อะไรใช้ได้จริง และอะไรยังไม่มี")),
@@ -1902,7 +1903,7 @@ async function statusPage() {
       ["บทเรียน แบบทดสอบ Flashcard", "ความคืบหน้าเก็บในเบราว์เซอร์นี้"],
       ["พื้นที่ของฉัน (ติดตามหุ้น + บันทึกฝึกคิด)", "เก็บในเบราว์เซอร์นี้ ไม่ต้องสมัครสมาชิก"],
       ["Research Evolution", "เทียบบทวิเคราะห์ Trinity พ.ค. กับ พ.ย. 2569"],
-      ["Budget Explorer", "ผู้ใช้กรอกราคาเอง ค่าธรรมเนียมตามที่ Trinity ประกาศ"],
+      ["คำนวณงบซื้อหุ้น", "ผู้ใช้กรอกราคาเอง ค่าธรรมเนียมตามที่ Trinity ประกาศ"],
       ["ขั้นตอนเปิดบัญชี + ติดต่อเจ้าหน้าที่", "พาไปเว็บทางการของ Trinity ไม่ได้เปิดบัญชีแทน"],
       ["มีอะไรใหม่ตั้งแต่ครั้งก่อน", "แสดงที่หน้าแรก ไม่ส่งแจ้งเตือน"],
       ...(lineInfo.ready ? [["LINE OA", "ถามได้ใน LINE ใช้ Research Engine เดียวกับเว็บ"]] : []),
@@ -1933,7 +1934,7 @@ async function linePage() {
       el("p", { class: "oa" }, "หุ้นใกล้ตัว × Trinity"),
       el("p", { class: "bubble me" }, "7-Eleven เป็นของบริษัทอะไร"),
       el("p", { class: "bubble" }, "7-Eleven ในไทยดำเนินงานโดย ซีพี ออลล์ (CPALL) ดูการ์ดสรุปธุรกิจ ผลจริง ประมาณการ และความเสี่ยงได้ที่นี่ ↓"),
-      el("p", { class: "bubble" }, "Research Card CPALL · ที่มา: One Report 2568 หน้า 140 และบทวิเคราะห์ Trinity"),
+      el("p", { class: "bubble" }, "การ์ด CPALL อ้างอิง One Report 2568 หน้า 140 และบทวิเคราะห์ Trinity"),
       el("p", { class: "bubble me" }, "SSSG คืออะไร"),
       el("p", { class: "bubble" }, "การเติบโตของยอดขายในสาขาเดิม (บทเรียน: อ่านความเสี่ยงในรายงาน)")),
     nextButton("#/", "กลับไปลองบนเว็บ"));

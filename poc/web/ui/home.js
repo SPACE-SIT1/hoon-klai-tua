@@ -171,7 +171,7 @@ function Next({ step, line, directory }) {
     <div class="n-text">
       <p class="k">${step.k}</p>
       <p class="t">${step.t}</p>
-      ${line ? html`<p class="mine">${line} · <a href="#/onboarding">เปลี่ยนคำตอบ</a></p>` : null}
+      ${line ? html`<p class="mine">${line} <a href="#/onboarding">แก้ระดับและเป้าหมาย</a></p>` : null}
     </div>
     <a class="button pill" href=${step.href}>${step.label}</a>
   </aside>`;
