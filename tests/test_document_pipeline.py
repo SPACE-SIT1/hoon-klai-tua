@@ -1,0 +1,94 @@
+import tempfile
+import unittest
+from pathlib import Path
+from poc import document_pipeline, document_report
+
+
+class PipelineTest(unittest.TestCase):
+    def test_batch_keeps_processing_after_document_error(self):
+        source = {'id': 'test', 'company': 'cpall', 'permission': 'approved'}
+        links = [{'url': 'https://example.org/a.pdf'}, {'url': 'https://example.org/b.pdf'}]
+        def stage(db, doc):
+            if doc['url'].endswith('a.pdf'):
+                raise ValueError('bad file')
+            return {'status': 'new'}
+        report = document_pipeline.run_source(Path('ignored'), source, lambda *_: {'candidates': links}, stage, limit=2)
+        self.assertEqual([x['status'] for x in report['documents']], ['error', 'new'])
+        self.assertEqual(report['status'], 'error')
+
+    def test_pending_source_is_never_scanned(self):
+        source = {'id': 'test', 'company': 'cpall', 'permission': 'pending'}
+        result = document_pipeline.run_source(Path('ignored'), source, lambda *_: self.fail('unexpected scan'), None)
+        self.assertEqual(result['status'], 'skipped_permission')
+
+    def test_known_pdf_can_be_staged_without_listing_page(self):
+        source = {'id': 'known', 'company': 'osp', 'permission': 'approved', 'kind': 'fixed_pdf',
+                  'url': 'https://example.org/report.pdf'}
+        result = document_pipeline.run_source(Path('ignored'), source, lambda *_: self.fail('unexpected scan'),
+                                              lambda db, doc: {'status': 'new', 'url': doc['url']})
+        self.assertEqual(result['documents'][0]['status'], 'new')
+
+    def test_viewer_resolves_to_permitted_pdf(self):
+        source = {'id': 'test', 'company': 'cpall', 'permission': 'approved', 'allowed_hosts': ['example.org']}
+        links = [{'url': 'https://example.org/en/document/viewer/42/report'}]
+        fetched = []
+        def stage(db, document):
+            fetched.append(document)
+            return {'status': 'new'}
+        result = document_pipeline.run_source(Path('ignored'), source, lambda *_: {'candidates': links},
+                                              stage, resolve=lambda *_: 'https://example.org/actual.pdf')
+        self.assertEqual(result['documents'][0]['status'], 'new')
+        self.assertEqual(fetched[0]['url'], links[0]['url'])
+        self.assertEqual(fetched[0]['fetch_url'], 'https://example.org/actual.pdf')
+
+    def test_unresolvable_viewer_is_reported(self):
+        source = {'id': 'test', 'company': 'cpall', 'permission': 'approved', 'allowed_hosts': ['example.org']}
+        links = [{'url': 'https://example.org/en/document/viewer/42/report'}]
+        def unresolved(*_):
+            raise ValueError('no PDF')
+        result = document_pipeline.run_source(Path('ignored'), source, lambda *_: {'candidates': links},
+                                              lambda *_: self.fail('unexpected download'), resolve=unresolved)
+        self.assertEqual(result['documents'][0]['status'], 'needs_review')
+
+    def test_scheduled_cycles_continue_after_a_failed_source(self):
+        calls = []
+        def run():
+            calls.append('run')
+            return len(calls) == 2
+        waits = []
+        def wait(seconds):
+            waits.append(seconds)
+            return len(waits) == 2
+        document_pipeline.run_schedule(run, wait, 60)
+        self.assertEqual(calls, ['run', 'run'])
+        self.assertEqual(waits, [60, 60])
+
+    def test_report_returns_recorded_versions_without_pdf_contents(self):
+        from poc import document_monitor
+        with tempfile.TemporaryDirectory() as tmp:
+            db = Path(tmp) / 'staging.sqlite'
+            source = {'id': 'example', 'company': 'cpall', 'url': 'https://example.org/a.pdf'}
+            document_monitor.check_document(db, source, lambda _: b'%PDF-1.4 test', lambda _: ['sample text' * 4])
+            result = document_report.report(db)
+        self.assertEqual(result['versions'][0]['pages'], 1)
+        self.assertNotIn('pdf', result['versions'][0])
+
+    def test_limit_rotates_unchecked_and_oldest_candidates_across_runs(self):
+        import time
+        from poc import document_monitor
+        source = {'id': 'test', 'company': 'cpall', 'permission': 'approved'}
+        links = [{'url': 'https://example.org/a.pdf'}, {'url': 'https://example.org/b.pdf'}]
+        with tempfile.TemporaryDirectory() as tmp:
+            db = Path(tmp) / 'staging.sqlite'
+            stage = lambda d, doc: document_monitor.check_document(
+                d, doc, fetch=lambda _: b'%PDF-1.4 test', extract=lambda _: ['sample text' * 4],
+            )
+            first = document_pipeline.run_source(db, source, lambda *_: {'candidates': links}, stage, limit=1)
+            time.sleep(1.05)  # checked_at uses 1-second ISO resolution
+            second = document_pipeline.run_source(db, source, lambda *_: {'candidates': links}, stage, limit=1)
+            time.sleep(1.05)
+            third = document_pipeline.run_source(db, source, lambda *_: {'candidates': links}, stage, limit=1)
+        self.assertEqual(first['documents'][0]['url'], 'https://example.org/a.pdf')
+        self.assertEqual(second['documents'][0]['url'], 'https://example.org/b.pdf')
+        self.assertEqual(third['documents'][0]['url'], 'https://example.org/a.pdf')
+        self.assertEqual(third['documents'][0]['status'], 'unchanged')
