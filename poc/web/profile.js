@@ -11,7 +11,7 @@ const ONBOARD_QUESTIONS = [
   { key: "account", title: "ตอนนี้มีบัญชีซื้อขายหุ้นหรือยัง", multi: false, options: [
     ["none", "ยังไม่มี"], ["other", "มีกับโบรกเกอร์อื่น"], ["trinity", "มีกับ Trinity"], ["both", "มีทั้ง Trinity และที่อื่น"]] },
   { key: "level", title: "อยากให้อธิบายแบบไหน", multi: false, options: [
-    ["beginner", "มือใหม่ · ศัพท์ยังใหม่ อยากได้คำอธิบายง่าย ๆ"], ["basics", "มีพื้นฐาน · รู้จักกำไร งบการเงิน P/E แล้ว"]] },
+    ["beginner", "มือใหม่ อยากได้คำอธิบายคำศัพท์"], ["basics", "มีพื้นฐาน รู้จักกำไร งบการเงิน และ P/E แล้ว"]] },
   { key: "goals", title: "อยากได้อะไรจากหุ้นใกล้ตัว (เลือกได้หลายข้อ)", multi: true, options: [
     ["understand", "เข้าใจบริษัทจากแบรนด์ที่ใช้ทุกวัน"], ["research", "ฝึกอ่านบทวิเคราะห์"],
     ["start", "วางแผนเริ่มลงทุนด้วยเงินน้อย"], ["follow", "ติดตามหุ้นที่สนใจ"]] },
@@ -38,7 +38,7 @@ function setLevel(level) { const p = readProfile(); p.level = level; saveProfile
 function optionLabel(key, value) {
   const q = ONBOARD_QUESTIONS.find(x => x.key === key);
   const o = q && q.options.find(x => x[0] === value);
-  return o ? o[1].split(" · ")[0] : "";
+  return o ? (key === "level" ? LEVELS[value] : o[1]) : "";
 }
 
 // ---------- Welcome (ผู้ใช้ครั้งแรก, #/onboarding เมื่อกลับมาแก้): 2 คำถาม ทีละหน้าจอ ข้ามได้ ----------
@@ -88,7 +88,7 @@ function welcomeScreen(onDone, editing) {
         el("span", { class: "wl-tri" }),
         el("p", {}, "หุ้นอยู่ใกล้กว่าที่คิด"),
         el("div", { class: "wl-logos" }, ["cpall", "advanc", "bjc", "osp", "mint"].map(id => logoPlate(id, "", "wl"))),
-        el("small", {}, "7-Eleven · AIS · Big C · M-150 · Swensen's")),
+        el("small", {}, "7-Eleven, AIS, Big C, M-150 และ Swensen's")),
       el("p", { class: "wl-step" }, el("i", { class: first ? "on" : "on" }), el("i", { class: first ? "" : "on" }), `${step + 1} จาก 2`),
       el("h1", { tabindex: "-1" }, first ? "คุณรู้จักการลงทุนในหุ้นแค่ไหน" : "วันนี้อยากได้อะไรจากหุ้นใกล้ตัว"),
       el("p", { class: "wl-lead" }, first ? "เลือกข้อที่ใกล้ที่สุด เราจะเรียงเนื้อหาและเลือกคำอธิบายให้พอดีกับคุณ ข้อมูลทุกอย่างยังเปิดดูได้เหมือนเดิม" : "เลือกหนึ่งข้อ เราจะเสนอขั้นต่อไปที่ตรงกับเป้าหมายนี้"),
@@ -134,13 +134,13 @@ async function levelCheck(view, onPick, onBack) {
     const stage = (data.bands.find(b => score <= b.max) || data.bands[data.bands.length - 1]).stage;
     const persona = data.personas[stage];
     view.replaceChildren(
-      el("p", { class: "wl-step" }, `ตอบตรง ${score} จาก ${data.questions.length} ข้อ`),
+      el("p", { class: "wl-step" }, `ตอบถูก ${score} จาก ${data.questions.length} ข้อ`),
       el("h1", { tabindex: "-1" }, `ระดับที่เหมาะกับคุณ: ${persona.label}`),
       el("p", { class: "wl-lead" }, persona.who),
       el("p", { class: "wl-gets" }, el("b", {}, "สิ่งที่คุณจะเห็น: "), persona.gets),
       el("details", { class: "more" }, el("summary", {}, "ดูคำอธิบายแต่ละข้อ"),
         el("ol", { class: "wl-key" }, data.questions.map((q, i) => el("li", {},
-          el("b", {}, picks[i] === q.answer ? "ตรง · " : `คำตอบคือ "${q.options[q.answer]}" · `), q.explanation)))),
+          el("b", {}, picks[i] === q.answer ? "ตอบถูก" : `คำตอบที่ถูกคือ “${q.options[q.answer]}”`), " ", q.explanation)))),
       el("div", { class: "wl-options" },
         el("button", { type: "button", class: "wl-opt on", onclick: () => onPick(stage) },
           el("span", { class: "wl-t" }, el("strong", {}, `ใช้ระดับ "${persona.label}" แล้วไปต่อ`)), svgIcon("arrow"))),
@@ -160,7 +160,7 @@ function onboardingPage() {
 function recommendedStep() {
   const p = readProfile(), stage = profileStage(p), goal = (p.goals || [])[0];
   const cont = typeof continueStep !== "undefined" ? continueStep() : null;
-  if (cont) return { k: `ทำต่อจากครั้งก่อน · ${cont.k}`, t: cont.t, why: "", href: cont.href, label: cont.go || "ไปต่อ", co: cont.co };
+  if (cont) return { k: "ทำต่อจากครั้งก่อน", t: cont.t, why: "", href: cont.href, label: cont.go || "ไปต่อ", co: cont.co };
   const mine = (typeof readWatch !== "undefined" && readWatch()[0]) || (typeof lastCompany !== "undefined" && lastCompany()) || "cpall";
   const brand = typeof companyOf !== "undefined" ? companyOf(mine).brand : "CPALL";
   if (goal === "start") return { k: "ตรงกับเป้าหมายของคุณ", t: "ลองคำนวณว่างบของคุณซื้อหุ้นได้กี่หุ้น", why: "ใส่ราคาเอง เห็นค่าธรรมเนียมตามที่ Trinity ประกาศ", href: "#/budget", label: "คำนวณงบ", icon: "฿" };
@@ -176,7 +176,7 @@ function profileSummary(p) {
   const st = STAGES[profileStage(p)], goal = (p.goals || [])[0];
   const g = GOAL_CHOICES.find(x => x[0] === goal);
   // the level label already says how things are explained; a second "คำอธิบาย: มีพื้นฐาน" read like a different level (QA 14 Dec)
-  return [st.label, g && g[1]].filter(Boolean).join(" · ");
+  return g ? `ระดับ${st.label} เป้าหมายของคุณคือ${g[1]}` : `ระดับ${st.label}`;
 }
 
 // ---------- ปุ่มสลับระดับคำอธิบาย ----------

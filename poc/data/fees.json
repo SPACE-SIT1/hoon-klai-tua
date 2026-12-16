@@ -7,8 +7,8 @@
   "vat": 0.07,
   "boardLot": 100,
   "channels": [
-    {"id": "internet-cash", "label": "ซื้อขายเองผ่านอินเทอร์เน็ต · บัญชี Cash Account", "ratePct": 0.207},
-    {"id": "internet-balance", "label": "ซื้อขายเองผ่านอินเทอร์เน็ต · บัญชี Cash Balance / Credit Balance", "ratePct": 0.157},
+    {"id": "internet-cash", "label": "ซื้อขายออนไลน์ (บัญชี Cash Account)", "ratePct": 0.207},
+    {"id": "internet-balance", "label": "ซื้อขายออนไลน์ (บัญชี Cash Balance / Credit Balance)", "ratePct": 0.157},
     {"id": "officer", "label": "ซื้อขายผ่านเจ้าหน้าที่การตลาด", "ratePct": 0.257}
   ],
   "notes": [

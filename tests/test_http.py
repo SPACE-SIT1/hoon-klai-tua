@@ -44,7 +44,8 @@ class RouterTest(unittest.TestCase):
         text = js.decode("utf-8")
         self.assertEqual(code, 200)
         self.assertIn("practice:", text)
-        self.assertIn("ทีมสรุปจากบทวิเคราะห์ Trinity · ยังไม่ผ่านการตรวจของนักวิเคราะห์", text)
+        self.assertIn("ทีมสรุปจากบทวิเคราะห์ Trinity", text)
+        self.assertIn("ยังไม่ผ่านการตรวจของนักวิเคราะห์", text)
         self.assertIn("คุณเช็กเอง ระบบไม่ได้ให้คะแนน และไม่ได้วัดว่าคุณเห็นด้วยกับนักวิเคราะห์หรือไม่", text)
 
     def test_index_has_privacy_note(self):
@@ -63,7 +64,8 @@ class RouterTest(unittest.TestCase):
         code, js = call("GET", "/demo.js")
         text = js.decode("utf-8")
         self.assertEqual(code, 200)
-        self.assertIn("ตัวอย่าง · ข้อมูลสมมติ", text)
+        self.assertIn('el("strong", {}, "ตัวอย่าง (ข้อมูลสมมติ)")', text)
+        self.assertIn("ฟีเจอร์นี้ยังไม่เปิดใช้จริง", text)
         for route in ("account", "alerts", "expert", "analyst", "portfolio", "dashboard", "program", "stocks"):
             self.assertIn(f"#/demo/{route}", text)
         self.assertNotIn("ราคาเป้าหมาย:", text)

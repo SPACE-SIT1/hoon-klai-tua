@@ -1,5 +1,5 @@
 // ตัวอย่างกดได้ของแผน P2–P3 (SiT ตัดสิน 13 ธ.ค. 2569: กรรมการต้องเห็นภาพ ไม่ต้องมีข้อมูลจริง)
-// กติกา: ทุกหน้ามีป้าย "ตัวอย่าง · ข้อมูลสมมติ", ไม่ส่งอะไรขึ้นเซิร์ฟเวอร์, ไม่รับข้อมูลส่วนตัวจริง,
+// กติกา: ทุกหน้ามีป้าย "ตัวอย่าง (ข้อมูลสมมติ)", ไม่ส่งอะไรขึ้นเซิร์ฟเวอร์, ไม่รับข้อมูลส่วนตัวจริง,
 // ไม่มีตัวเลขการเงินปลอมของบริษัทจริง, ไม่มีราคาเป้าหมายหรือคำแนะนำซื้อขาย
 // โหลดก่อน app.js: ฟังก์ชันในนี้เรียก el(), page() ฯลฯ ของ app.js ตอนเปิดหน้าเท่านั้น
 
@@ -8,16 +8,16 @@ const DEMO_KEYS = ["hkt-demo-login", "hkt-demo-prefs", "hkt-demo-consent-log", "
 
 function demoBanner(plan) {
   return el("div", { class: "demo-banner", role: "note" },
-    el("strong", {}, "ตัวอย่าง · ข้อมูลสมมติ"),
-    ` · แผน ${plan} · ยังไม่ทำงานจริง กดได้เพื่อให้เห็นภาพ ไม่ส่งข้อมูลขึ้นเซิร์ฟเวอร์ (เก็บในเบราว์เซอร์นี้เท่านั้น)`);
+    el("strong", {}, "ตัวอย่าง (ข้อมูลสมมติ)"),
+    ` แผน ${plan} ฟีเจอร์นี้ยังไม่เปิดใช้จริง ข้อมูลเก็บในเบราว์เซอร์นี้เท่านั้น`);
 }
 
 function demoRead(key, fallback) { return readStore(key, fallback, v => v !== null && typeof v === typeof fallback); }
 function demoSave(key, value) { localStorage.setItem(key, JSON.stringify(value)); }
 function demoPage(plan, title, lead, ...content) {
   page(title, lead, demoBanner(plan), ...content,
-    el("p", { class: "note" }, "หน้านี้เป็นตัวอย่างเพื่อสื่อสารแผน ส่วนที่ใช้งานได้จริงดูที่ ", el("a", { href: "#/status" }, "อะไรใช้ได้จริง"),
-      " · ", el("a", { href: "#/vision" }, "กลับไปฟีเจอร์ทั้งหมด")));
+    el("div", { class: "note related-links" }, el("a", { href: "#/status" }, "ดูฟีเจอร์ที่ใช้ได้จริง"),
+      el("a", { href: "#/vision" }, "กลับไปฟีเจอร์ทั้งหมด")));
 }
 const fmtTime = t => new Date(t).toLocaleString("th-TH", { dateStyle: "medium", timeStyle: "short" });
 
@@ -29,7 +29,7 @@ function demoAccount() {
     const body = user.name
       ? el("div", { class: "panel" },
           el("p", {}, "เข้าสู่ระบบแล้ว: ", el("strong", {}, user.name), ` (${user.email})`),
-          el("p", { class: "note" }, `เมื่อเปิดใช้จริง พื้นที่ของฉันจะซิงก์ข้ามเครื่อง: ติดตาม ${watch.length} หุ้น · บันทึกฝึกคิด ${journal} รายการ (นับจากเบราว์เซอร์นี้)`),
+          el("p", { class: "note" }, `ในเบราว์เซอร์นี้คุณติดตาม ${watch.length} หุ้น และมีบันทึกฝึกคิด ${journal} รายการ แผนนี้จะให้เปิดข้อมูลเดิมจากเครื่องอื่นได้`),
           el("ul", { class: "items" },
             el("li", {}, "ซิงก์ล่าสุด (สมมติ): ", fmtTime(user.at)),
             el("li", {}, "อุปกรณ์ที่เชื่อม (สมมติ): เบราว์เซอร์นี้, iPhone ตัวอย่าง")),
@@ -83,12 +83,12 @@ function demoAlerts() {
       el("div", { class: "panel" }, el("h2", { style: "margin-top:0" }, "ตัวอย่างการแจ้งเตือนที่คุณจะได้รับ"),
         channels.length && topics.length
           ? el("div", { class: "mock-screen" },
-              el("p", {}, el("strong", {}, "หุ้นใกล้ตัว"), ` · ${channels.join(", ")} · ${prefs.freq === "daily" ? "รายวัน" : "รายสัปดาห์"}`),
+              el("p", {}, el("strong", {}, "หุ้นใกล้ตัว"), ` ส่งผ่าน ${channels.join(", ")} แบบ${prefs.freq === "daily" ? "รายวัน" : "รายสัปดาห์"}`),
               el("p", {}, "มีบทวิเคราะห์ CPALL ฉบับใหม่ (ตัวอย่าง) ลองดูว่ามุมมองเปลี่ยนจากฉบับก่อนอย่างไร → ", el("a", { href: "#/evolution" }, "Research Evolution")),
               el("p", { class: "note" }, "ข้อความแจ้งเตือนจะไม่มีราคาเป้าหมายหรือคำแนะนำซื้อขาย"))
           : el("p", { class: "note" }, "ยังไม่ได้เลือกช่องทางหรือหัวข้อ จะไม่มีการแจ้งเตือนใด ๆ")),
       el("div", { class: "panel" }, el("h2", { style: "margin-top:0" }, "บันทึกความยินยอม (ตัวอย่าง)"),
-        log.length ? el("ul", { class: "items" }, log.map(x => el("li", {}, `${fmtTime(x.at)} · ${x.text}`)))
+        log.length ? el("ul", { class: "items" }, log.map(x => el("li", {}, `${x.text} (${fmtTime(x.at)})`)))
           : el("p", { class: "note" }, "ยังไม่มีรายการ ลองเปิดหรือปิดช่องทางด้านบน")),
     ]);
   };
@@ -162,9 +162,9 @@ function demoAnalyst() {
         const comment = el("textarea", { rows: 2, "aria-label": `ความเห็นสำหรับ ${title}`, placeholder: "ความเห็นถึงทีม (ตัวอย่าง)" });
         const act = status => { state[id] = { status, comment: comment.value.slice(0, 300), at: Date.now() }; demoSave("hkt-demo-review", state); render(); };
         return el("div", { class: "panel" },
-          el("h2", { style: "margin-top:0" }, title), el("p", { class: "note" }, note, " · ", el("a", { href }, "ดูเนื้อหา")),
-          s.status === "approved" ? el("p", { class: "live-flag" }, `อนุมัติแล้ว · ${fmtTime(s.at)} · นักวิเคราะห์ตัวอย่าง`)
-            : s.status === "changes" ? el("p", { class: "mock-flag" }, `ส่งกลับให้แก้ · ${fmtTime(s.at)}`) : el("p", { class: "mock-flag" }, "รอตรวจ"),
+          el("h2", { style: "margin-top:0" }, title), el("p", { class: "note" }, note, " ", el("a", { href }, "ดูเนื้อหา")),
+          s.status === "approved" ? el("p", { class: "live-flag" }, `นักวิเคราะห์ตัวอย่างอนุมัติเมื่อ ${fmtTime(s.at)}`)
+            : s.status === "changes" ? el("p", { class: "mock-flag" }, `ส่งกลับให้แก้เมื่อ ${fmtTime(s.at)}`) : el("p", { class: "mock-flag" }, "รอตรวจ"),
           s.comment ? el("p", { class: "note" }, `ความเห็น: ${s.comment}`) : null,
           s.status === "approved"
             ? el("div", { class: "actions" }, el("button", { type: "button", class: "secondary", onclick: () => { delete state[id]; demoSave("hkt-demo-review", state); render(); } }, "ยกเลิกการอนุมัติ"))
@@ -198,7 +198,7 @@ function demoPortfolio() {
                 el("td", {}, journal.length ? `${journal.length} รายการ` : "ยังไม่มี"))))),
           el("div", { class: "panel" }, el("h2", { style: "margin-top:0" }, "ทำไมถึงสนใจ CPALL (จากบันทึกฝึกคิดของคุณ)"),
             journal.length
-              ? el("ul", { class: "items" }, journal.map(([id, e]) => el("li", {}, el("strong", {}, e.title), " · ",
+              ? el("ul", { class: "items" }, journal.map(([id, e]) => el("li", {}, el("strong", {}, e.title), " ",
                   (e.answer.conclusion || "").slice(0, 120), " ", el("a", { href: `#/practice/${encodeURIComponent(id)}` }, "ทบทวนโจทย์"))))
               : el("p", { class: "note" }, "ยังไม่มีบันทึก ", el("a", { href: "#/practice" }, "ลองฝึกคิดสักข้อ"), " แล้วกดบันทึก จะมาแสดงตรงนี้"),
             el("p", { class: "note" }, "ระบบจริงจะชวนทบทวนเหตุผลเดิมเมื่อมีบทวิเคราะห์ใหม่ ไม่ได้บอกให้ซื้อเพิ่มหรือขาย")),
@@ -298,7 +298,7 @@ const CUSTOMER_LEVELS = [
 function demoLevels() {
   const render = () => {
     const current = CUSTOMER_LEVELS.find(l => l.id === demoRead("hkt-demo-level", "free")) || CUSTOMER_LEVELS[0];
-    demoPage("P2–P3", "4 ระดับลูกค้า · หน้าแรกเปลี่ยนตามระดับ", "เลือกระดับเพื่อดูว่าหน้าแรกจะเรียงเนื้อหาและปุ่มชวนทำต่อแตกต่างกันอย่างไร ระดับจริงต้องใช้ข้อมูลบัญชีจาก Trinity จึงยังเป็นตัวอย่าง",
+    demoPage("P2–P3", "ตัวอย่างหน้าแรกสำหรับลูกค้า 4 ระดับ", "เลือกระดับเพื่อดูว่าหน้าแรกจะเรียงเนื้อหาและปุ่มชวนทำต่อแตกต่างกันอย่างไร ระดับจริงต้องใช้ข้อมูลบัญชีจาก Trinity จึงยังเป็นตัวอย่าง",
       el("div", { class: "level-tabs", role: "group", "aria-label": "เลือกระดับลูกค้าตัวอย่าง" },
         CUSTOMER_LEVELS.map((l, i) => el("button", { type: "button", class: l.id === current.id ? "" : "secondary",
           "aria-pressed": l.id === current.id ? "true" : "false",
@@ -328,7 +328,7 @@ const DEMO_PAGES = {
 // การ์ดในหน้าฟีเจอร์ทั้งหมด
 function demoCard(title, why, href, label) {
   return el("article", { class: "mock" },
-    el("p", { class: "mock-flag" }, "ตัวอย่าง · ข้อมูลสมมติ"),
+    el("p", { class: "mock-flag" }, "ตัวอย่าง (ข้อมูลสมมติ)"),
     el("h3", {}, title), el("p", { class: "note" }, why),
     el("div", { class: "actions" }, el("a", { class: "button secondary", href }, label)));
 }

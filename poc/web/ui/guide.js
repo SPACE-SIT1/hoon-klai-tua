@@ -75,10 +75,10 @@ function introScreen(onDone, replay) {
         el("span", { class: "wl-tri" }),
         el("p", {}, "หุ้นอยู่ใกล้กว่าที่คิด"),
         el("div", { class: "wl-logos" }, ["cpall", "advanc", "bjc", "osp", "mint"].map(id => logoPlate(id, "", "wl"))),
-        el("small", {}, "7-Eleven · AIS · Big C · M-150 · Swensen's")),
+        el("small", {}, "7-Eleven, AIS, Big C, M-150 และ Swensen's")),
       el("div", { class: "intro-top" },
-        el("p", { class: "wl-step" }, INTRO_SLIDES.map((_, n) => el("i", { class: n <= i ? "on" : "" })), `${s.k} · ${i + 1} จาก ${INTRO_SLIDES.length}`),
-        last ? null : el("button", { type: "button", class: "link intro-skip", onclick: () => leave("skip") }, replay ? "กลับไปคู่มือ" : "ข้าม")),
+        el("p", { class: "wl-step" }, INTRO_SLIDES.map((_, n) => el("i", { class: n <= i ? "on" : "" })), `${s.k} (${i + 1} จาก ${INTRO_SLIDES.length})`),
+        last ? null : el("button", { type: "button", class: "link intro-skip", onclick: () => leave("skip") }, replay ? "กลับไปคู่มือ" : "ข้ามการแนะนำ")),
       el("h1", { tabindex: "-1" }, s.t),
       el("p", { class: "wl-lead" }, s.lead),
       el("ul", { class: "intro-points" }, s.points.map(([icon, title, text]) =>
@@ -126,7 +126,7 @@ const TOURS = {
     { at: ["#sec-risk .or", "#sec-risk"], t: "โอกาสและความเสี่ยง", d: "ซ้ายคือสิ่งที่ช่วยให้บริษัทโต ขวาคือสิ่งที่อาจทำให้ผลออกมาไม่ดี อ่านทั้งสองฝั่งก่อนตัดสินใจทุกครั้ง" },
     { at: ["#sec-view .aview", "#sec-view"], t: "มุมมองนักวิเคราะห์ Trinity", d: "คำแนะนำ ราคาเป้าหมาย และวันที่ออกบท กด \"ทำไมนักวิเคราะห์มองแบบนี้\" เพื่อดูเหตุผลและความเสี่ยงที่ยกมาจากบทวิเคราะห์" },
     { at: ["#sec-note .hypo", "#sec-note"], t: "จดสมมติฐานของคุณ", d: "อ่านจบแล้วจดสั้น ๆ ว่าคุณคิดอย่างไรกับบริษัทนี้ และอะไรจะทำให้เปลี่ยนใจ บันทึกให้เองในเบราว์เซอร์นี้ ดูรวมทุกหุ้นได้ในพื้นที่ของฉัน" },
-    { at: [".ask-float", "#bn-ask"], t: "สงสัยตรงไหน ถาม AI", d: "ถามเรื่องบริษัทนี้ได้ทันที เช่น \"กำไรมาจากไหน\" AI ตอบจากรายงานพร้อมเลขหน้า" }] },
+    { at: [".co-primary", "#bn-ask"], t: "สงสัยตรงไหน ถาม AI", d: "ถามเรื่องบริษัทนี้ได้ทันที เช่น \"กำไรมาจากไหน\" AI ตอบจากรายงานพร้อมเลขหน้า" }] },
   ask: { name: "ถาม AI", steps: [
     { at: [".co-switch"], t: "เลือกเรื่องที่จะถาม", d: "\"ทั่วไป\" สำหรับความรู้การลงทุนพื้นฐาน หรือเลือกโลโก้บริษัทเพื่อถามเจาะบริษัทนั้น (ไม่บังคับเลือก)" },
     { at: [".chips"], t: "ไม่รู้จะถามอะไร แตะคำถามตัวอย่าง", d: "แตะแล้วระบบถามให้ทันที เป็นวิธีเริ่มที่ง่ายที่สุด" },
@@ -168,9 +168,9 @@ const TOURS = {
     { at: ["#b-channel"], t: "เลือกช่องทางซื้อขาย", d: "ค่าธรรมเนียมแต่ละช่องทางต่างกัน ตามอัตราที่ Trinity ประกาศ" },
     { at: null, t: "อ่านผลลัพธ์", d: "เห็นว่าซื้อได้กี่หุ้น มูลค่าหุ้น ค่าธรรมเนียม และรวมจ่าย ถ้าต่ำกว่า 100 หุ้นต้องซื้อในกระดานเศษหุ้น (Odd Lot) ผลเป็นการประมาณ ไม่ใช่คำแนะนำ" }] },
   start: { name: "ขั้นตอนเปิดบัญชี", steps: [
-    { at: ["ol.items"], t: "ไล่ทีละขั้น", d: "ถามตัวเองก่อน → เตรียมเอกสาร → กรอกข้อมูลและแบบประเมิน → ยืนยันตัวตน → รออนุมัติ → ฝากเงิน ติ๊กเก็บไว้ได้ในเครื่องนี้" },
-    { at: ["ol.items + .actions .button"], t: "ไปหน้าเปิดบัญชีของ Trinity", d: "พร้อมแล้วกดปุ่มนี้ เปิดเว็บทางการของ Trinity ในแท็บใหม่ หุ้นใกล้ตัวไม่ได้เปิดบัญชีแทนคุณ" },
-    { at: [".panel:has(h2)"], t: "อยากคุยกับเจ้าหน้าที่ก่อน", d: "ดูเบอร์และช่องทางติดต่อทางการของ Trinity ได้ที่นี่" }] },
+    { at: ["#start-application a"], t: "เปิดเว็บ Trinity", d: "ปุ่มนี้เปิดเว็บ Trinity ในแท็บใหม่ คุณจะกรอกใบสมัครที่นั่น" },
+    { at: ["#start-preparation"], t: "เตรียมตัวก่อนสมัคร", d: "ดูข้อมูลที่ควรเตรียมและขั้นตอนที่จะเจอบนเว็บ Trinity" },
+    { at: ["#start-contact"], t: "สอบถามก่อนสมัคร", d: "เปิดเบอร์โทรและช่องทางติดต่อบนเว็บ Trinity" }] },
   workspace: { name: "พื้นที่ของฉัน", steps: [
     { at: [".watch-grid", ".ws-empty"], t: "บริษัทที่ติดตาม", d: "บริษัทที่คุณกด \"ติดตาม\" จะมาอยู่ตรงนี้ พร้อมอัปเดตล่าสุด ยังไม่มีก็เริ่มจากปุ่มในกล่องนี้ได้" },
     { at: [".cont-list"], t: "ทำต่อจากครั้งก่อน", d: "หน้าบริษัท บทเรียน หรือโจทย์ที่เปิดค้างไว้ แตะเพื่อกลับไปทำต่อ" },
@@ -254,14 +254,14 @@ function runTour(key) {
   const steps = tour.steps.filter(s => !s.at || visibleTarget(s.at));
   if (!steps.length) return;
   let i = 0, target = null;
-  const layer = el("div", { class: "tour-layer" });
+  const trigger = document.activeElement;
   const hole = el("div", { class: "tour-hole", "aria-hidden": "true" });
   const title = el("h2", { id: "tour-title" });
   const text = el("p", {});
   const count = el("span", { class: "tour-count" });
   const back = el("button", { type: "button", class: "secondary", onclick: () => go(i - 1) }, "ย้อนกลับ");
   const next = el("button", { type: "button", onclick: () => (i === steps.length - 1 ? close("done") : go(i + 1)) });
-  const pop = el("div", { class: "tour-pop", role: "dialog", "aria-modal": "true", "aria-labelledby": "tour-title" },
+  const pop = el("dialog", { class: "tour-pop", "aria-labelledby": "tour-title" },
     count, title, text,
     el("div", { class: "tour-act" },
       el("button", { type: "button", class: "link", onclick: () => close("skip") }, "ข้ามทัวร์"),
@@ -297,7 +297,7 @@ function runTour(key) {
       }
     }
     title.textContent = s.t; text.textContent = s.d;
-    count.textContent = `${tour.name} · ${i + 1} จาก ${steps.length}`;
+    count.textContent = `${tour.name} (${i + 1} จาก ${steps.length})`;
     back.style.display = i === 0 ? "none" : "";
     next.textContent = i === steps.length - 1 ? "เข้าใจแล้ว" : "ถัดไป";
     requestAnimationFrame(place);
@@ -307,28 +307,26 @@ function runTour(key) {
     if (e.key === "Escape") { e.preventDefault(); close("skip"); }
     else if (e.key === "ArrowRight") { e.preventDefault(); next.click(); }
     else if (e.key === "ArrowLeft" && i > 0) { e.preventDefault(); go(i - 1); }
-    else if (e.key === "Tab") { // keep focus inside the tour box
-      const f = [...pop.querySelectorAll("button")].filter(b => b.style.display !== "none");
-      const at = f.indexOf(document.activeElement);
-      if (e.shiftKey && at <= 0) { e.preventDefault(); f[f.length - 1].focus(); }
-      else if (!e.shiftKey && at === f.length - 1) { e.preventDefault(); f[0].focus(); }
-    }
   };
   const close = how => {
     markTourSeen(key);
     track("guide_tour", { tour: key, how, step: i + 1 });
     window.removeEventListener("resize", place); window.removeEventListener("scroll", place, true);
     window.removeEventListener("keydown", keyDown, true); window.removeEventListener("hashchange", onHash);
-    layer.remove(); hole.remove(); pop.remove();
+    pop.close(); hole.remove(); pop.remove();
     document.body.classList.remove("touring");
     tourOpen = null;
     if (how === "skip" || (how === "done" && key === "home")) toast("ดูทัวร์ซ้ำได้จากปุ่ม ? มุมขวาบน");
     if (how === "done" && key !== "home") window.scrollTo({ top: 0, behavior: "instant" });
+    if (how !== "left") (trigger?.isConnected && trigger !== document.body
+      ? trigger : document.querySelector(".help-btn"))?.focus({ preventScroll: true });
   };
   const onHash = () => close("left");
   tourOpen = close;
   document.body.classList.add("touring");
-  document.body.append(layer, hole, pop);
+  document.body.append(hole, pop);
+  pop.addEventListener("cancel", e => { e.preventDefault(); close("skip"); });
+  pop.showModal();
   window.addEventListener("resize", place); window.addEventListener("scroll", place, true);
   window.addEventListener("keydown", keyDown, true); window.addEventListener("hashchange", onHash);
   go(0);
@@ -343,7 +341,7 @@ function syncHelpButton(hash) {
   if (key && key !== "home" && TOURS[key]) {
     btn.dataset.tour = key;
     if (label) label.textContent = "สอนใช้หน้านี้";
-    btn.setAttribute("aria-label", `ทัวร์สอนใช้หน้า${TOURS[key].name}`);
+    btn.setAttribute("aria-label", `ทัวร์สอนใช้ ${TOURS[key].name}`);
   } else {
     delete btn.dataset.tour;
     if (label) label.textContent = "คู่มือ";
@@ -358,7 +356,7 @@ document.addEventListener("click", e => {
   runTour(btn.dataset.tour);
 });
 
-// ---------- 3) หลังเปิดแต่ละหน้า: ทัวร์ครั้งแรก หรือทัวร์ที่สั่งจากหน้าคู่มือ ----------
+// ---------- 3) ทัวร์หน้าฟีเจอร์จากปุ่มช่วยเหลือหรือหน้าคู่มือ ----------
 const TOUR_NEXT = "hkt-tour-next";
 function guideAfterRoute(hash) {
   syncHelpButton(hash);
@@ -366,7 +364,8 @@ function guideAfterRoute(hash) {
   if (!key || key === "home") return;
   const asked = sessionStorage.getItem(TOUR_NEXT);
   if (asked) sessionStorage.removeItem(TOUR_NEXT);
-  startPageTour(key, asked === key);
+  // อย่าเปิดทัวร์แทรกหลังผู้ใช้เริ่มตอบคำถามหรืออ่านผลแล้ว
+  if (asked === key) startPageTour(key, true);
 }
 
 // ---------- 4) หน้าคู่มือ #/guide ----------
@@ -376,12 +375,12 @@ const GUIDE_MENU = [
   ["chat", "ถาม AI", "ถามเรื่องบริษัทหรือการลงทุนทั่วไป ตอบจากเอกสารพร้อมเลขหน้า"],
   ["bulb", "ฝึกคิด", "โจทย์จากตัวเลขจริง เทียบเหตุผลของคุณกับนักวิเคราะห์ Trinity"],
   ["user", "ของฉัน / พื้นที่ของฉัน", "บริษัทที่ติดตาม คำตอบที่บันทึก และเครื่องมือเริ่มลงทุน"],
-  ["baht", "เปิดบัญชีกับ Trinity (มุมขวาบนบนคอมพิวเตอร์)", "ขั้นตอนก่อนเปิดบัญชี แล้วพาไปหน้าเปิดบัญชีทางการของ Trinity"],
+  ["baht", "ดูขั้นตอนเปิดบัญชี (มุมขวาบนบนคอมพิวเตอร์)", "ขั้นตอนก่อนเปิดบัญชี แล้วพาไปหน้าเปิดบัญชีทางการของ Trinity"],
 ];
 
 // each feature: [id, name, what it does, link, link label, how-to steps]; #/guide/<id> opens its steps
 const GUIDE_FEATURES = [
-  ["Understand · เข้าใจหุ้นก่อนลงทุน", [
+  ["เข้าใจหุ้นก่อนลงทุน (Understand)", [
     ["search", "ค้นจากแบรนด์", "พิมพ์ชื่อร้าน สินค้า หรือชื่อหุ้น แล้วรู้ว่าเป็นของบริษัทไหน", "#/", "ไปหน้าแรก", [
       "ที่หน้าแรก พิมพ์ในช่องค้นหา เช่น \"เซเว่น\", \"AIS\" หรือ \"CPALL\"",
       "เลือกบริษัทจากรายการที่ขึ้นมา หรือกดปุ่ม \"ค้นหา\"",
@@ -422,11 +421,11 @@ const GUIDE_FEATURES = [
     ["practice", "ฝึกคิด (Think & Compare)", "ตอบโจทย์ด้วยเหตุผลของคุณ แล้วเทียบกับนักวิเคราะห์ มี AI ช่วยเช็กคำตอบ", "#/practice", "ลองฝึกคิด", [
       "กด \"ฝึกคิด\" ในเมนู แล้วเลือกโจทย์ เริ่มจากข้อที่มีป้าย \"เหมาะกับระดับคุณ\" ก็ได้",
       "อ่านสถานการณ์และตัวเลขจริงจากบทวิเคราะห์ Trinity",
-      "ตอบด้วยคำของคุณ: คิดว่าเพราะอะไร หลักฐานที่ใช้ และอะไรทำให้ข้อสรุปผิดได้ ถ้ายังไม่ถนัดเขียน กด \"ลองแบบแตะเลือกคำตอบ\"",
+      "เลือก \"แตะเลือกคำตอบ\" หรือ \"เขียนเอง\" แล้วบอกเหตุผล หลักฐาน และอะไรที่อาจทำให้ข้อสรุปเปลี่ยน",
       "กด \"เทียบกับนักวิเคราะห์\" เพื่อดูเหตุผลของ Trinity พร้อมเลขหน้า",
       "กด \"ให้ AI ช่วยเช็กคำตอบ\" ระบบบอกทีละประเด็นว่า ตรงแล้ว / ตรงบางส่วน / ยังไม่ได้พูดถึง",
       "กด \"บันทึกคำตอบไว้ทบทวน\" แล้วกลับมาดูหรือแก้ได้ในพื้นที่ของฉัน"]]]],
-  ["Start Small · เริ่มตามความพร้อม", [
+  ["เริ่มตามความพร้อม (Start Small)", [
     ["budget", "คำนวณงบซื้อหุ้น (Budget Explorer)", "ใส่งบและราคาเอง ดูว่าซื้อได้กี่หุ้น ค่าธรรมเนียมตามที่ Trinity ประกาศ", "#/budget", "ลองคำนวณ", [
       "ในพื้นที่ของฉัน กด \"คำนวณงบซื้อหุ้นแรก\"",
       "กรอก \"งบที่อยากลองตั้ง\" เป็นบาท",
@@ -434,15 +433,15 @@ const GUIDE_FEATURES = [
       "ดูผล: ซื้อได้กี่หุ้น มูลค่าหุ้น ค่าธรรมเนียม และรวมจ่าย ถ้าต่ำกว่า 100 หุ้น ระบบบอกว่าต้องซื้อในกระดานเศษหุ้น (Odd Lot)",
       "ลองเปลี่ยนงบดูว่าค่าธรรมเนียมขั้นต่ำกินสัดส่วนเงินเท่าไร ผลเป็นการประมาณ ไม่ใช่คำแนะนำ"]],
     ["start", "ขั้นตอนเปิดบัญชี", "เตรียมอะไรบ้าง แล้วพาไปหน้าเปิดบัญชีออนไลน์ของ Trinity", "#/start", "ดูขั้นตอน", [
-      "กด \"เปิดบัญชีกับ Trinity\" (มุมขวาบนบนคอมพิวเตอร์ หรือในพื้นที่ของฉัน)",
-      "อ่าน \"ถามตัวเองก่อน\" ว่าพร้อมลงทุนหรือยัง",
-      "ไล่ขั้นตอน: เตรียมเอกสาร → กรอกข้อมูลและทำแบบประเมินความเหมาะสม → ยืนยันตัวตน → รออนุมัติ → ฝากเงิน ติ๊กเก็บไว้ได้ในเครื่องนี้",
-      "พร้อมแล้วกด \"ไปหน้าเปิดบัญชีออนไลน์ของ Trinity\" อยากคุยก่อนกด \"ดูช่องทางติดต่อเจ้าหน้าที่\""]],
+      "กด \"ดูขั้นตอนเปิดบัญชี\" ที่มุมขวาบนบนคอมพิวเตอร์ หรือในพื้นที่ของฉัน",
+      "อ่านหัวข้อ \"สิ่งที่ควรเตรียม\" ก่อนสมัคร",
+      "กด \"ไปหน้าเปิดบัญชีของ Trinity\" เพื่อกรอกใบสมัครในแท็บใหม่",
+      "ถ้ามีคำถาม กด \"ดูช่องทางติดต่อ Trinity\""]],
     ["services", "บริการ Trinity", "บริการและช่องทางติดต่อทางการที่เกี่ยวกับสิ่งที่คุณเรียน", "#/services", "ดูบริการ", [
       "ในพื้นที่ของฉันหรือท้ายหน้าเว็บ กด \"บริการ Trinity\"",
       "เลือกบริการที่สนใจ เช่น บทวิเคราะห์ คอร์ส Trinity Academy หรือบัญชีหุ้น",
       "ทุกปุ่มเปิดเว็บทางการของ Trinity ในแท็บใหม่ หุ้นใกล้ตัวไม่เก็บข้อมูลส่วนตัวของคุณ"]]]],
-  ["Grow Together · เรียนรู้ต่อเนื่อง", [
+  ["เรียนรู้ต่อเนื่อง (Grow Together)", [
     ["workspace", "ติดตามบริษัท + บันทึกการเรียนรู้", "กดติดตามที่หน้าบริษัท คำตอบฝึกคิดถูกเก็บไว้ทบทวน", "#/workspace", "เปิดพื้นที่ของฉัน", [
       "กด \"ติดตาม\" ที่หน้าบริษัทหรือการ์ดบนหน้าแรก",
       "กด \"ของฉัน\" (มือถือ) หรือ \"พื้นที่ของฉัน\" (คอมพิวเตอร์)",
@@ -477,8 +476,8 @@ const GUIDE_FEATURES = [
 const GUIDE_SIGNS = [
   ["ⓘ", "แตะเพื่อดูความหมายของคำศัพท์ และลิงก์ไปบทเรียนเรื่องนั้น"],
   ["หน้า 140", "เลขหน้าของรายงานต้นฉบับ แตะเพื่อเปิดเอกสาร PDF ตรวจตัวเลขเอง"],
-  ["ภาษาง่าย ร่างโดย AI · รอทีมตรวจรับรอง", "ประโยคที่เขียนใหม่ให้อ่านง่าย แสดงคู่กับข้อความต้นฉบับเสมอ"],
-  ["ตัวอย่าง · ข้อมูลสมมติ", "หน้าที่ยังไม่ทำงานจริง ใช้แสดงแผนในอนาคต ไม่ใช่ข้อมูลจริง"],
+  ["คำอธิบายภาษาง่าย", "AI เรียบเรียงจากรายงานและทีมกำลังตรวจ เปิดลิงก์อ้างอิงเพื่ออ่านต้นฉบับได้"],
+  ["ตัวอย่าง (ข้อมูลสมมติ)", "หน้าที่ยังไม่ทำงานจริง ใช้แสดงแผนในอนาคต ไม่ใช่ข้อมูลจริง"],
   ["ระดับของคุณ", "เริ่มจากศูนย์ / พอรู้พื้นฐาน / อ่านงบเองได้ เปลี่ยนลำดับและความละเอียดของคำอธิบาย ข้อเท็จจริงเหมือนเดิม"],
   ["ติดตาม", "เก็บบริษัทไว้ในพื้นที่ของฉัน และเห็นข่าวหรือบทวิเคราะห์ใหม่ของบริษัทนั้นที่หน้าแรก"],
 ];
@@ -503,7 +502,7 @@ function playTour(key, href) {
 }
 
 function guidePage(focus) {
-  document.title = "คู่มือการใช้งาน · หุ้นใกล้ตัว";
+  document.title = "คู่มือการใช้งาน | หุ้นใกล้ตัว";
   const h2 = t => el("h2", {}, t);
   page("คู่มือการใช้งาน",
     "หุ้นใกล้ตัวช่วยให้คุณรู้จักหุ้นจากแบรนด์ที่ใช้ทุกวัน อ่านข้อมูลจริงจากรายงาน ถาม AI ฝึกคิดเทียบกับนักวิเคราะห์ Trinity และเริ่มลงทุนเมื่อพร้อม",
