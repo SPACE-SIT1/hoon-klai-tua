@@ -1339,7 +1339,7 @@ function chatBox(co) {
   }
   const output = el("div", { class: "chat", "aria-live": "polite" });
   const box = el("textarea", { id: "question", rows: "2", maxlength: "500", required: true,
-    placeholder: co.general ? `ถามเรื่องการลงทุนได้เลย เช่น ${examplesFor(co)[0]}` : `ถามเรื่อง ${co.brand} เช่น ${examplesFor(co)[0]}`, "aria-label": "คำถามของคุณ" });
+    placeholder: co.general ? "พิมพ์คำถามของคุณ" : `ถามเรื่อง ${co.brand}`, "aria-label": "คำถามของคุณ" });
   const send = el("button", { type: "submit" }, "ส่งคำถาม");
   const examples = [...new Set([...examplesFor(co), ...(co.general ? [] : ["ความเสี่ยงสำคัญของบริษัทคืออะไร", "EPS ดูเพื่ออะไร ตีความอย่างไร"])])].map(question =>
     el("button", { type: "button", class: "chip", onclick: () => ask(question) }, question));
@@ -1737,9 +1737,11 @@ async function budgetPage() {
   const budget = el("input", { id: "b-budget", type: "number", min: "1", step: "1", inputmode: "decimal", value: "5000" });
   const price = el("input", { id: "b-price", type: "number", min: "0.01", step: "0.01", inputmode: "decimal", placeholder: "เช่น 50", "aria-describedby": "b-price-help" });
   const channel = el("select", { id: "b-channel" }, fees.channels.map(c => el("option", { value: c.id }, `${c.label} (${c.ratePct}%)`)));
+  const selectedChannel = el("p", { class: "note selected-channel", "aria-live": "polite" });
   const out = el("div", { "aria-live": "polite" });
   const update = () => {
     const ch = fees.channels.find(c => c.id === channel.value) || fees.channels[0];
+    selectedChannel.textContent = `${ch.label} ค่าธรรมเนียม ${ch.ratePct}%`;
     const r = budgetCalc(Number(budget.value), Number(price.value), ch.ratePct, fees);
     if (!r) { out.replaceChildren(el("p", { class: "note" }, "กรอกงบและราคาหุ้นต่อหุ้นที่อยากลองคิด (ดูราคาล่าสุดได้จากแอปซื้อขายหรือเว็บตลาดหลักทรัพย์)")); return; }
     out.replaceChildren(el("div", { class: "panel" },
@@ -1761,7 +1763,7 @@ async function budgetPage() {
       el("label", { for: "b-budget" }, "งบที่อยากลองตั้ง (บาท)"), budget,
       el("label", { for: "b-price" }, "ราคาต่อหุ้น (บาท)"), price,
       el("p", { class: "note", id: "b-price-help" }, "ใส่ราคาที่ต้องการทดลอง เช่น 50 บาท ดูราคาล่าสุดจากแอปซื้อขายหรือเว็บไซต์ตลาดหลักทรัพย์"),
-      el("label", { for: "b-channel" }, "ช่องทางและประเภทบัญชี"), channel,
+      el("label", { for: "b-channel" }, "ช่องทางและประเภทบัญชี"), channel, selectedChannel,
       el("p", { class: "note" }, "แต่ละช่องทางมีค่าธรรมเนียมต่างกัน เลือกตามบัญชีที่ต้องการทดลอง")),
     out,
     el("p", { class: "note" }, `อัตราค่าธรรมเนียม Trinity ช่วง${fees.tier} ตรวจเมื่อ ${fees.checked} จาก `,

@@ -160,6 +160,7 @@ input[type=search]:focus, textarea:focus { outline: 3px solid #9cc8ff; border-co
   background: #fff; border: 1px solid var(--line); border-radius: 1.2rem; padding: .5rem; box-shadow: 0 6px 24px rgba(20,38,31,.14); }
 @media (min-width: 52rem) { .composer { bottom: 1rem; } }
 .composer textarea { border: 0; outline: none; resize: none; min-height: 2.6rem; max-height: 8rem; flex: 1; background: transparent; padding: .55rem .7rem; }
+.composer textarea { min-width: 0; }
 .composer textarea:focus { outline: none; }
 .composer:focus-within { outline: 3px solid #9cc8ff; }
 .composer button { flex: none; }
@@ -1049,7 +1050,7 @@ a.pg + a.pg { margin-left: .45em; }
 .tip summary { color: var(--navy); background: var(--mist); }
 @media (max-width: 52rem) {
   .chat-wrap .chips { flex-wrap: nowrap; overflow-x: auto; padding-bottom: .2rem; scrollbar-width: none; }
-  .chat-wrap .chips .chip { flex: none; }
+  .chat-wrap .chips .chip { flex: none; min-height: 44px; }
 }
 
 /* ---------- แชร์ + สมมติฐานของฉัน (gap 4, 15 Dec) ---------- */
