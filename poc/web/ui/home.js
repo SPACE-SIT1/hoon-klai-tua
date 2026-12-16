@@ -60,7 +60,7 @@ function changeClass(change) {
   return /^[+▲]/.test(c) ? "chg up" : /^[−\-▼]/.test(c) ? "chg dn" : "chg";
 }
 
-function Search({ directory, deps }) {
+function Search({ directory, status, deps }) {
   const [q, setQ] = useState("");
   const [open, setOpen] = useState(false);
   const [at, setAt] = useState(null);
@@ -72,7 +72,7 @@ function Search({ directory, deps }) {
     return () => document.removeEventListener("pointerdown", away);
   }, []);
   const items = suggest(directory, q);
-  const miss = Boolean(q.trim()) && items.length === 0;
+  const miss = status === "ready" && Boolean(q.trim()) && items.length === 0;
   const rows = q.trim() ? [...items, { kind: "ask", co: items[0] && items[0].co }] : [];
   const selected = at ?? (items.length ? 0 : -1);
 
@@ -113,6 +113,8 @@ function Search({ directory, deps }) {
       onInput=${e => { setQ(e.target.value); setAt(null); setOpen(true); }} onKeyDown=${key} onFocus=${() => setOpen(true)} />
     <button type="submit">ค้นหา</button>
     ${open && rows.length ? html`<div class="dd">
+      ${status === "loading" ? html`<p class="dd-miss" role="status">กำลังโหลดข้อมูลแบรนด์…</p>` : null}
+      ${status === "error" ? html`<p class="dd-miss" role="status">โหลดข้อมูลแบรนด์ไม่ได้ ลองรีเฟรชหน้านี้</p>` : null}
       ${miss ? html`<p class="dd-miss" role="status">ไม่พบแบรนด์นี้ใน 5 บริษัทที่มี ลองแก้คำค้นหรือเลือกถาม AI</p>` : null}
       <div id="search-list" role="listbox" aria-label="ผลการค้นหา">
       ${rows.map((row, i) => html`<button type="button" id=${`sr-${i}`} role="option" aria-selected=${i === selected ? "true" : "false"}
@@ -179,9 +181,13 @@ function Next({ step, line, directory }) {
 
 function Home({ deps }) {
   const [directory, setDirectory] = useState([]);
+  const [status, setStatus] = useState("loading");
   const [extras, setExtras] = useState({});
   useEffect(() => {
-    deps.getJSON("/api/brands").then(r => setDirectory(r.ok && Array.isArray(r.body) ? r.body : []));
+    deps.getJSON("/api/brands").then(r => {
+      if (r.ok && Array.isArray(r.body)) { setDirectory(r.body); setStatus("ready"); }
+      else setStatus("error");
+    }).catch(() => setStatus("error"));
     setExtras({ news: deps.whatsNew(), step: deps.nextStep(), line: deps.profileLine() });
   }, []);
 
@@ -189,13 +195,13 @@ function Home({ deps }) {
     <section class="hero3">
       <h1>หุ้นอยู่ใกล้กว่าที่คิด</h1>
       <p class="lead">พิมพ์ชื่อแบรนด์ที่คุณใช้ทุกวัน แล้วดูว่าบริษัทเบื้องหลังทำเงินอย่างไร</p>
-      <${Search} directory=${directory} deps=${deps} />
+      <${Search} directory=${directory} status=${status} deps=${deps} />
       <p class="trust3">ข้อมูลจาก One Report ปี 2568 และบทวิเคราะห์ Trinity ทุกตัวเลขมีเลขหน้าให้เปิดตรวจ</p>
     </section>
 
     <section class="brand-grid3" aria-label="แบรนด์">
       ${directory.length ? directory.map(co => html`<${BrandCard} key=${co.companyId} co=${co} />`)
-        : html`<p class="note">กำลังโหลดแบรนด์…</p>`}
+        : html`<p class="note">${status === "loading" ? "กำลังโหลดแบรนด์…" : "โหลดข้อมูลแบรนด์ไม่ได้ ลองรีเฟรชหน้านี้"}</p>`}
     </section>
     <p class="fig-note">ตัวเลขบนการ์ดคือกำไรสุทธิปี 2568 จาก One Report ของแต่ละบริษัท ชื่อกำไรต่างกันเล็กน้อยตามที่บริษัทรายงาน เช่น BJC ใช้กำไรส่วนที่เป็นของผู้ถือหุ้นบริษัท และ MINT ใช้กำไรสุทธิจากการดำเนินงาน</p>
 
