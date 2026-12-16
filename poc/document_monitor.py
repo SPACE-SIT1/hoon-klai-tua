@@ -40,7 +40,15 @@ def check_document(db_path, source, fetch=fetch_pdf, extract=extract_pdf):
     url = source['url']
     if urlparse(url).scheme != 'https' or not urlparse(url).hostname:
         raise ValueError('source must be an HTTPS URL')
-    data = fetch(url)
+    fetch_url = source.get('fetch_url', url)
+    if urlparse(fetch_url).scheme != 'https' or not urlparse(fetch_url).hostname:
+        raise ValueError('download must be an HTTPS URL')
+    data = fetch(fetch_url)
+    if not data.startswith(b'%PDF-') and source.get('viewer_hosts') and len(data) <= 3_000_000:
+        from .document_discovery import viewer_pdfs
+        links = viewer_pdfs(data.decode('utf-8', errors='replace'), fetch_url, source['viewer_hosts'])
+        if len(links) == 1:
+            data = fetch(links[0])
     if not data.startswith(b'%PDF-') or len(data) > MAX_BYTES:
         raise ValueError('invalid PDF or file exceeds 50 MB')
     digest = hashlib.sha256(data).hexdigest()

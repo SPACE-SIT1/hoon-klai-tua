@@ -21,11 +21,33 @@ class PipelineTest(unittest.TestCase):
         result = document_pipeline.run_source(Path('ignored'), source, lambda *_: self.fail('unexpected scan'), None)
         self.assertEqual(result['status'], 'skipped_permission')
 
-    def test_viewer_is_reported_for_review_without_download(self):
-        source = {'id': 'test', 'company': 'cpall', 'permission': 'approved'}
+    def test_known_pdf_can_be_staged_without_listing_page(self):
+        source = {'id': 'known', 'company': 'osp', 'permission': 'approved', 'kind': 'fixed_pdf',
+                  'url': 'https://example.org/report.pdf'}
+        result = document_pipeline.run_source(Path('ignored'), source, lambda *_: self.fail('unexpected scan'),
+                                              lambda db, doc: {'status': 'new', 'url': doc['url']})
+        self.assertEqual(result['documents'][0]['status'], 'new')
+
+    def test_viewer_resolves_to_permitted_pdf(self):
+        source = {'id': 'test', 'company': 'cpall', 'permission': 'approved', 'allowed_hosts': ['example.org']}
         links = [{'url': 'https://example.org/en/document/viewer/42/report'}]
+        fetched = []
+        def stage(db, document):
+            fetched.append(document)
+            return {'status': 'new'}
         result = document_pipeline.run_source(Path('ignored'), source, lambda *_: {'candidates': links},
-                                              lambda *_: self.fail('unexpected download'))
+                                              stage, resolve=lambda *_: 'https://example.org/actual.pdf')
+        self.assertEqual(result['documents'][0]['status'], 'new')
+        self.assertEqual(fetched[0]['url'], links[0]['url'])
+        self.assertEqual(fetched[0]['fetch_url'], 'https://example.org/actual.pdf')
+
+    def test_unresolvable_viewer_is_reported(self):
+        source = {'id': 'test', 'company': 'cpall', 'permission': 'approved', 'allowed_hosts': ['example.org']}
+        links = [{'url': 'https://example.org/en/document/viewer/42/report'}]
+        def unresolved(*_):
+            raise ValueError('no PDF')
+        result = document_pipeline.run_source(Path('ignored'), source, lambda *_: {'candidates': links},
+                                              lambda *_: self.fail('unexpected download'), resolve=unresolved)
         self.assertEqual(result['documents'][0]['status'], 'needs_review')
 
     def test_scheduled_cycles_continue_after_a_failed_source(self):

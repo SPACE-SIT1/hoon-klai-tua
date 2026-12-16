@@ -47,6 +47,16 @@ class DocumentMonitorTest(unittest.TestCase):
         with self.assertRaises(ValueError):
             self.run_document()
 
+    def test_pdf_viewer_response_resolves_permitted_pdf(self):
+        self.source['viewer_hosts'] = ['example.org']
+        self.source['fetch_url'] = 'https://example.org/view.pdf'
+        def fetch(url):
+            if url.endswith('/view.pdf'):
+                return b'<pdf-viewer src="https://example.org/real.pdf"></pdf-viewer>'
+            return b'%PDF-1.4 real'
+        result = document_monitor.check_document(self.path, self.source, fetch, lambda _: ['valid text ' * 4])
+        self.assertEqual(result['status'], 'new')
+
     def test_source_id_cannot_be_reassigned_to_another_company_or_url(self):
         self.run_document()
         self.source['company'] = 'bjc'

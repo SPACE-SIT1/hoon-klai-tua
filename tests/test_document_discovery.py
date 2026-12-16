@@ -30,6 +30,12 @@ class DocumentDiscoveryTest(unittest.TestCase):
         self.assertEqual(document_discovery.pdf_links(html, self.source),
                          [{'url': 'https://example.org/en/document/viewer/42/annual-report', 'title': 'Annual Report'}])
 
+    def test_viewer_extracts_only_allowed_pdf_link(self):
+        html = '<script>let url = `https://example.org/report.pdf#page=${page}`;</script>'
+        self.assertEqual(document_discovery.viewer_pdfs(html, self.source['url'], ['example.org']),
+                         ['https://example.org/report.pdf'])
+        self.assertEqual(document_discovery.viewer_pdfs(html, self.source['url'], ['other.test']), [])
+
     def test_tracker_redirect_is_validated_before_discovery(self):
         html = ('<a href="https://tracker.test/t?redirect=https%3A%2F%2Fexample.org%2Freport.pdf">Report</a>'
                 '<a href="https://tracker.test/t?redirect=https%3A%2F%2Fevil.test%2Ffile.pdf">Bad</a>')

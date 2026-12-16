@@ -1,13 +1,56 @@
 """Discover PDF links on explicitly approved source pages for later review."""
 import argparse
 import json
+import re
 import sqlite3
 from datetime import datetime, timezone
 from html.parser import HTMLParser
 from urllib.parse import parse_qs, urldefrag, urljoin, urlparse
-from urllib.request import Request, urlopen
+from urllib.request import HTTPRedirectHandler, Request, build_opener, urlopen
 
 from . import news
+
+
+class AllowedRedirects(HTTPRedirectHandler):
+    def __init__(self, hosts):
+        self.hosts = hosts
+
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        parsed = urlparse(newurl)
+        if parsed.scheme != 'https' or parsed.hostname not in self.hosts:
+            raise ValueError('redirect to an unapproved host')
+        return super().redirect_request(req, fp, code, msg, headers, newurl)
+
+
+def viewer_pdfs(html, base, allowed_hosts):
+    candidates = re.findall(r'''(?:https?://[^\s"'`<>]+?\.pdf)''', html, re.I)
+    parser = LinkParser()
+    parser.feed(html)
+    candidates.extend(href for href, _ in parser.links)
+    found = []
+    for href in candidates:
+        url = urldefrag(urljoin(base, href)).url
+        parsed = urlparse(url)
+        if (parsed.scheme == 'https' and parsed.hostname in allowed_hosts
+                and parsed.path.lower().endswith('.pdf') and url not in found):
+            found.append(url)
+    return found
+
+
+def resolve_viewer(url, source):
+    hosts = source.get('viewer_hosts', source['allowed_hosts'])
+    parsed = urlparse(url)
+    if parsed.scheme != 'https' or parsed.hostname not in hosts:
+        raise ValueError('viewer is not on an allowed host')
+    request = Request(url, headers={'User-Agent': 'Mozilla/5.0 (compatible; HoonKlaiTua/1.0; educational prototype)'})
+    with build_opener(AllowedRedirects(hosts)).open(request, timeout=30) as response:
+        raw = response.read(3_000_001)
+    if len(raw) > 3_000_000:
+        raise ValueError('viewer page too large')
+    links = viewer_pdfs(raw.decode('utf-8', errors='replace'), url, hosts)
+    if len(links) != 1:
+        raise ValueError('viewer does not identify exactly one allowed PDF')
+    return links[0]
 
 
 class LinkParser(HTMLParser):
