@@ -38,4 +38,5 @@ jobs:
             --db /tmp/hoon-i2-staging.sqlite \
             --registry poc/data/document_sources.json \
             --limit "$LIMIT" \
-            --blob
+            --blob \
+            --allow-partial

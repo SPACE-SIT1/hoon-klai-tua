@@ -91,6 +91,8 @@ def main():
     parser.add_argument('--interval-seconds', type=int, help='Repeat on a persistent worker at this interval')
     parser.add_argument('--blob', action='store_true', help='Sync staging state to/from private Vercel Blob (BLOB_READ_WRITE_TOKEN)')
     parser.add_argument('--blob-prefix', default=document_blob.DEFAULT_PREFIX, help='Blob key prefix (default: i2-staging)')
+    parser.add_argument('--allow-partial', action='store_true',
+                        help='Exit 0 if at least one approved source succeeded (still records per-source errors)')
     args = parser.parse_args()
     if args.limit is not None and args.limit < 1:
         parser.error('--limit must be positive')
@@ -106,7 +108,9 @@ def main():
         if args.blob:
             payload['blobUploaded'] = document_blob.push_state(args.db, report=payload, prefix=args.blob_prefix)
         print(json.dumps(payload, ensure_ascii=False), flush=True)
-        return not any(report['status'] == 'error' for report in reports)
+        has_error = any(report['status'] == 'error' for report in reports)
+        has_ok = any(report['status'] == 'ok' for report in reports)
+        return (not has_error) or (args.allow_partial and has_ok)
     if args.interval_seconds:
         run_schedule(run, threading.Event().wait, args.interval_seconds)
     elif not run():
