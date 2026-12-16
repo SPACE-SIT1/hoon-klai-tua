@@ -1,5 +1,15 @@
 "use strict";
 
+function pageLabel({ page, printedPage }) {
+  if (!page) return "ดูที่มา";
+  if (!printedPage) return `PDF หน้า ${page}`;
+  return printedPage === page ? `หน้า ${page}` : `หน้าพิมพ์ ${printedPage} (PDF หน้า ${page})`;
+}
+
+function missingQuiz(questions, answers) {
+  return questions.flatMap((q, index) => Object.hasOwn(answers, q.id) ? [] : [index + 1]);
+}
+
 const STEPS = [
   ["#/", "ค้นหุ้น"], ["#/card/cpall", "การ์ด"], ["#/ask", "ถาม AI"],
   ["#/practice", "ฝึกคิด"], ["#/learn", "บทเรียน"], ["#/services", "บริการ"],
@@ -66,7 +76,7 @@ function postJSON(url, data) {
 }
 
 function citeLink(c) {
-  const label = c.page ? `หน้า ${c.printedPage || c.page}` : "ดูที่มา";
+  const label = pageLabel(c);
   const external = /^https?:/.test(c.url || "");
   return el("a", {
     class: "cite", href: c.url || "#", title: c.title || "",
@@ -161,7 +171,11 @@ function continueItems() {
   const out = [];
   const ex = ["cpall-1q26-profit", "cpall-2026-forecast", "cpall-sssg-trend"]
     .find(id => { const st = loadPractice(id); return st.stage !== "done" && (st.stage === "compare" || Object.values(st.first || {}).some(Boolean) || (st.picks && st.picks.reasons && st.picks.reasons.length)); });
-  if (ex) out.push({ href: `#/practice/${ex}`, kind: "practice", k: "ฝึกคิดค้างไว้", t: loadPractice(ex).title || "โจทย์ที่เริ่มไว้", co: "cpall", go: "ทำต่อ" });
+  if (ex) {
+    const st = loadPractice(ex);
+    out.push({ href: `#/practice/${ex}`, kind: "practice", k: "ฝึกคิด", t: st.title || "โจทย์ที่เริ่มไว้", co: "cpall",
+      go: st.stage === "compare" ? "กลับไปเทียบคำตอบ" : "กลับไปตอบต่อ" });
+  }
   const co = lastCompany();
   if (co) {
     const sec = readStore("hkt-last-sec", null, v => v && v.co === co && SECTION_NAMES[v.sec]);
@@ -171,7 +185,7 @@ function continueItems() {
   const read = readStore("hkt-lessons", [], v => Array.isArray(v));
   const open = readStore("hkt-last-lesson", null, v => v && typeof v.id === "string" && typeof v.title === "string");
   const next = readStore("hkt-next-lesson", null, v => v && typeof v.id === "string" && typeof v.title === "string");
-  if (open && !read.includes(open.id)) out.push({ href: `#/learn/${open.id}`, kind: "lesson", k: "บทเรียนค้างไว้", t: open.title, co: null, go: "อ่านต่อ" });
+  if (open && !read.includes(open.id)) out.push({ href: `#/learn/${open.id}`, kind: "lesson", k: "บทเรียน", t: open.title, co: null, go: "อ่านบทนี้ต่อ" });
   else if (next && !read.includes(next.id)) out.push({ href: `#/learn/${next.id}`, kind: "lesson", k: "บทเรียนถัดไป", t: next.title, co: null, go: "เริ่มบทนี้" });
   return out;
 }
@@ -250,7 +264,7 @@ function per100(figures) {
   const seg = (cls, flex, text) => el("span", { class: cls, style: `flex:${flex}` }, text);
   return el("div", { class: "split" },
     el("h3", {}, "ได้รายได้ 100 บาท เหลือเป็นกำไรเท่าไร"),
-    el("p", {}, `คิดจาก${rev.label} ${rev.value} ล้านบาท และ${net.label} ${net.value} ล้านบาท` + (gpm ? ` ส่วนต้นทุนสินค้าคิดจาก${gpm.label} ${gpm.value}%` : "") + ` (One Report หน้า ${net.page})`),
+    el("p", {}, `คิดจาก${rev.label} ${rev.value} ล้านบาท และ${net.label} ${net.value} ล้านบาท` + (gpm ? ` ส่วนต้นทุนสินค้าคิดจาก${gpm.label} ${gpm.value}%` : ""), " ", citeLink(net)),
     el("div", { class: "bar", role: "img", "aria-label": `จากรายได้ 100 บาท เหลือกำไรสุทธิประมาณ ${profit} บาท` },
       cost !== null ? [seg("a", cost, `ต้นทุนสินค้า ${cost}`), seg("b", other, `ค่าใช้จ่ายอื่น ${other}`)] : seg("a", 100 - profit, `ต้นทุนและค่าใช้จ่าย ${Math.round((100 - profit) * 10) / 10}`),
       seg("c", Math.max(profit, 3), String(profit))),
@@ -281,7 +295,7 @@ function pointList(field, cites, max) {
   return el("ul", { class: "points" }, list.map(item => el("li", {}, item.text, " ",
     sortedCites(item.citationIds, cites)
       .map(c => el("a", { class: "pg", href: c.url, target: "_blank", rel: "noopener", onclick: () => track("citation_open", { id: c.id }) },
-        `หน้า ${c.printedPage || c.page}`)))));
+        pageLabel(c))))));
 }
 
 // ---------- คำศัพท์ -> บทเรียนเฉพาะเรื่อง (UXC-07) ----------
@@ -390,7 +404,7 @@ function noteBox(companyId, label) {
     clearTimeout(timer);
     saveNote(companyId, area.value);
     const now = readNotes()[companyId];
-    status.textContent = now ? `บันทึกแล้ว ${whenThai(now.savedAt)}` : "ลบข้อความแล้ว";
+    status.textContent = now ? `บันทึกแล้วในเครื่องนี้ · ${whenThai(now.savedAt)}` : "ลบข้อความแล้ว";
   };
   area.addEventListener("input", () => { clearTimeout(timer); status.textContent = "กำลังบันทึก…"; timer = setTimeout(commit, 700); });
   area.addEventListener("blur", () => { if (timer) commit(); timer = null; });
@@ -418,7 +432,7 @@ const PLAIN_TAG = "ภาษาง่าย ร่างโดย AI · รอ�
 function pageLinks(item, cites) {
   return sortedCites(item.citationIds, cites)
     .map(c => el("a", { class: "pg", href: c.url, target: "_blank", rel: "noopener", onclick: () => track("citation_open", { id: c.id }) },
-      `หน้า ${c.printedPage || c.page}`));
+      pageLabel(c)));
 }
 function plainList(field, plainLines, cites, from, to) {
   const list = ((field && field.items) || []).map((item, i) => [item, (plainLines && plainLines[i]) || item.text]).slice(from, to);
@@ -491,7 +505,7 @@ function termTip(label, terms) {
 // numbers from poc/data/revenue_mix.json (One Report 1.2.1); the brand the reader came from is marked in its group
 function revenueMix(mix, ticker, parentName, brandName) {
   if (!mix || !Array.isArray(mix.parts) || !mix.parts.length) return null;
-  const page = mix.printedPage || mix.page;
+  const percent = p => `${p.pctText.replace("%", "")}%`;
   const mine = mix.parts.findIndex(p => (p.examples || []).some(b => brandName && (brandName.startsWith(b) || b.startsWith(brandName))));
   const baht = n => `${n.toLocaleString("th-TH")} ล้านบาท`;
   // "อื่น ๆ" / "รายได้อื่น" rows are not a business: count only the real groups, so the title agrees with the text below (QA 14 Dec)
@@ -499,17 +513,17 @@ function revenueMix(mix, ticker, parentName, brandName) {
   return el("section", { class: "mix", "aria-label": `ภาพรวมธุรกิจของ ${ticker}` },
     el("h3", {}, `${ticker} มีธุรกิจหลัก ${groups} กลุ่ม`),
     el("p", { class: "mix-lead" }, `${parentName || ticker} ไม่ได้มีแค่${brandName ? ` ${brandName}` : "แบรนด์เดียว"} รายได้ปี ${mix.year} ที่รายงานแยกตามกลุ่มธุรกิจรวม ${baht(mix.totalMillion)}`),
-    el("div", { class: "seg mix-bar", role: "img", "aria-label": mix.parts.map(p => `${p.label} ${p.pct}%`).join(", ") },
-      mix.parts.map((p, i) => el("span", { class: `s${i + 1}`, style: `flex:${p.pct}` }, p.pct >= 9 ? el("b", {}, `${Math.round(p.pct)}%`) : null))),
+    el("div", { class: "seg mix-bar", role: "img", "aria-label": mix.parts.map(p => `${p.label} ${percent(p)}`).join(", ") },
+      mix.parts.map((p, i) => el("span", { class: `s${i + 1}`, style: `flex:${p.pct}` }, p.pct >= 20 ? el("b", {}, percent(p)) : null))),
     el("ul", { class: "mix-list" }, mix.parts.map((p, i) => el("li", { class: i === mine ? "mine" : null },
       el("i", { class: `s${i + 1}` }),
       el("span", { class: "mix-name" }, el("b", {}, p.label),
         (p.examples || []).length ? el("small", {}, `เช่น ${p.examples.join(", ")}`) : null,
         i === mine ? el("em", {}, `${brandName} อยู่ในกลุ่มนี้`) : null),
-      el("span", { class: "mix-num" }, el("b", {}, `${p.pctText.replace("%", "")}%`), el("small", {}, baht(p.amountMillion)))))),
+      el("span", { class: "mix-num" }, el("b", {}, percent(p)), el("small", {}, baht(p.amountMillion)))))),
     el("p", { class: "cap" },
       el("span", {}, `ชื่อกลุ่มเขียนให้อ่านง่าย ตัวเลขยกจาก One Report หัวข้อโครงสร้างรายได้ ยอดรวมนี้อาจต่างจากรายได้รวมในส่วนผลประกอบการ เพราะนับต่างกันเล็กน้อย${mix.pctNote ? ` ${mix.pctNote}` : ""}`),
-      " ", el("a", { class: "src", href: mix.url, target: "_blank", rel: "noopener" }, svgIcon("doc"), `หน้า ${page}`)));
+      " ", citeLink(mix)));
 }
 
 function metricTile(f, terms) {
@@ -517,7 +531,7 @@ function metricTile(f, terms) {
     el("div", { class: "v" }, f.value, el("small", {}, " " + f.unit)),
     el("div", { class: "l" }, f.label, termTip(f.label, terms)),
     el("div", { class: "s" }, f.change ? el("span", { class: chgClass(f.change) }, f.change) : null, " ",
-      el("a", { class: "src", href: f.url, target: "_blank", rel: "noopener" }, svgIcon("doc"), `หน้า ${f.page}`)));
+      citeLink(f)));
 }
 
 const NEAR = { cpall: ["bjc", "ค้าปลีกเหมือนกัน"], bjc: ["cpall", "ค้าปลีกเหมือนกัน"], osp: ["cpall", "สินค้าขายผ่านร้านค้าปลีก"],
@@ -539,10 +553,15 @@ async function cardPage(companyId, sectionId) {
   rememberCompany(companyId);
   const co = directory.find(d => d.companyId === companyId);
   const siblings = co ? Object.keys(co.brands).filter(b => b !== brand.brand).slice(0, 4) : [];
-  const figures = Array.isArray(c.key_figures) ? c.key_figures : [];
+  const figures = (c.key_figures || []).map(f => ({
+    ...Object.values(cites).find(source => source.url === f.url && source.page === f.page),
+    ...f,
+  }));
   const reviewed = c.reviewed_at ? new Date(c.reviewed_at).toLocaleDateString("th-TH", { dateStyle: "medium" }) : "";
   const hasPractice = companyId === "cpall";
   const [lead, ...rest] = figures;
+  const headline = co?.figure;
+  const headlineSource = headline && figures.find(f => f.url === headline.url && f.page === headline.page);
   // the profile only changes order and what starts open: every part is still on the page
   const stage = typeof profileStage !== "undefined" ? profileStage() : "new";
   const goal = typeof readProfile !== "undefined" ? (readProfile().goals || [])[0] : null;
@@ -569,7 +588,7 @@ async function cardPage(companyId, sectionId) {
         el("div", { class: "num" }, lead.value, el("small", {}, lead.unit)),
         friendlyMillion(lead.value, lead.unit) ? el("div", { class: "read" }, friendlyMillion(lead.value, lead.unit)) : null,
         el("div", { class: "meta" }, lead.change ? el("span", { class: chgClass(lead.change) }, `${lead.change} จากปีก่อน`) : null,
-          el("a", { class: "src", href: lead.url, target: "_blank", rel: "noopener" }, svgIcon("doc"), `One Report หน้า ${lead.page}`))) : null,
+          citeLink(lead))) : null,
       per100(figures),
       hasPractice ? (() => { const box = el("div", { class: "fc-slot" }); forecastCompare(box); return box; })() : null,
       el("p", { class: "ctx-note" }, "ตัวเลขไหนยังไม่เข้าใจ ", askLink(companyId, `ผลประกอบการของ ${brand.brand} ปีล่าสุดเป็นอย่างไร`, "ถาม AI ได้เลย")),
@@ -633,14 +652,24 @@ async function cardPage(companyId, sectionId) {
       el("div", { class: "who" }, el("h1", {}, brand.brand),
         el("p", { class: "belongs" }, "เป็นธุรกิจของ ", el("b", {}, brand.short || (co ? co.name : brand.ticker)), " · หุ้น ", el("b", {}, c.ticker),
           siblings.length ? ` · บริษัทเดียวกันยังมี ${siblings.join(", ")}` : null)),
-      el("div", { class: "co-acts" }, followButton(companyId, c.ticker),
+      null),
+    el("section", { class: "co-overview", "aria-label": "สรุปบริษัท" },
+      sum.biz ? el("div", { class: "co-summary" }, summaryLine(sum.biz),
+        plain.status === "approved" ? null : el("small", { class: "note" }, "สรุปภาษาง่าย · รอทีมตรวจ"))
+        : summaryLine(c.business_model?.items?.[0]?.text),
+      headline ? el("div", { class: "co-highlight" },
+        el("span", {}, headline.label, /ปี \d{4}/.test(headline.label) ? null : ` · ${headline.period}`),
+        el("strong", {}, `${headline.value} ${headline.unit}`),
+        citeLink({ ...(headlineSource || headline), title: "One Report" })) : null,
+      el("div", { class: "co-overview-actions" },
+        el("a", { class: "button co-primary", href: `#/ask/${companyId}`, onclick: e => {
+          if (sheetMedia.matches) { e.preventDefault(); openAskSheet(companyId); }
+        } }, svgIcon("chat"), `ถามเรื่อง ${brand.brand}`),
+        el("div", { class: "co-acts" }, followButton(companyId, c.ticker),
         shareButton(`#/card/${companyId}`, `${brand.brand} · ${c.ticker} · หุ้นใกล้ตัว`,
-          `${brand.brand} (${c.ticker}) ทำธุรกิจอะไร หาเงินจากไหน อ่านสรุปจากรายงานจริงพร้อมเลขหน้าที่หุ้นใกล้ตัว`))),
-    // users asked whether lessons must come first: they do not (user test, 14 Dec)
-    el("p", { class: "read-first" }, svgIcon("doc"), el("span", {}, el("b", {}, "อ่านได้เลย ไม่ต้องเรียนก่อน"),
-      " คำไหนไม่คุ้น แตะ ⓘ ข้างคำนั้น")),
-    el("div", { class: "readbar" },
-      typeof levelSwitch !== "undefined" ? levelSwitch() : null),
+          `${brand.brand} (${c.ticker}) ทำธุรกิจอะไร หาเงินจากไหน อ่านสรุปจากรายงานจริงพร้อมเลขหน้าที่หุ้นใกล้ตัว`)))),
+    typeof levelSwitch !== "undefined" ? el("details", { class: "readbar read-level" },
+      el("summary", {}, `ระดับคำอธิบาย · ${LEVEL_NAME[stage]}`), levelSwitch()) : null,
     // "อ่านงบเองได้" starts with the analyst view; the parent-company overview still comes first (QA 14 Dec)
     stage === "follow" ? revenueMix(c.revenue_mix, c.ticker, brand.short, brand.brand) : null,
     anchors, ordered.map(s => s[2]), noteBlock, endBlock,
@@ -821,10 +850,9 @@ async function workspacePage() {
           el("a", { href: "#/" }, el("span", { class: "mini-ic" }, svgIcon("bookmark")), el("span", {}, "ติดตามแบรนด์ที่คุณใช้", el("small", {}, "กดติดตามที่หน้าบริษัท")), svgIcon("arrow")),
           el("a", { href: "#/practice/cpall-1q26-profit" }, el("span", { class: "mini-ic" }, svgIcon("bulb")), el("span", {}, "ลองฝึกคิด 3 นาที", el("small", {}, "คำตอบบันทึกไว้ทบทวนได้")), svgIcon("arrow")),
           el("a", { href: "#/learn" }, el("span", { class: "mini-ic" }, svgIcon("doc")), el("span", {}, "อ่านบทเรียนสั้น", el("small", {}, "ไม่ถึง 2 นาทีต่อบท")), svgIcon("arrow")))) : null,
-      conts.length ? el("section", {}, el("h2", {}, "ทำต่อจากครั้งก่อน"),
-        el("p", { class: "note" }, "แยกตามสิ่งที่คุณเปิดค้างไว้: หน้าบริษัท บทเรียน และโจทย์ฝึกคิด"),
+      conts.length ? el("section", { class: "ws-resume" }, el("h2", {}, "ทำต่อจากครั้งก่อน"),
         el("div", { class: "cont-list" }, conts.map(continueCard))) : null,
-      watch.length ? el("section", {}, el("h2", {}, "หุ้นที่ติดตาม"),
+      watch.length ? el("section", { class: "ws-watch" }, el("h2", {}, "หุ้นที่ติดตาม"),
         el("div", { class: "watch-grid" }, watch.map(id => {
           const o = COMPANY_LIST.find(x => x.id === id);
           const news = updates.find(u => u.companyId === id);
@@ -873,7 +901,7 @@ async function workspacePage() {
       el("h2", {}, "เครื่องมือและบริการ"),
       el("div", { class: "tool-row" },
         el("a", { href: "#/budget" }, el("span", { class: "mini-ic" }, "฿"), el("span", {}, "คำนวณงบซื้อหุ้นแรก", el("small", {}, "ใส่ราคาเอง เห็นค่าธรรมเนียม")), svgIcon("arrow")),
-        el("a", { href: "#/start" }, el("span", { class: "mini-ic tri" }, el("i")), el("span", {}, "เปิดบัญชีกับ Trinity", el("small", {}, "ขั้นตอนและช่องทางติดต่อ")), svgIcon("arrow")),
+        el("a", { href: "#/start" }, el("span", { class: "mini-ic tri" }, el("i")), el("span", {}, "ดูขั้นตอนเปิดบัญชี", el("small", {}, "ขั้นตอนและช่องทางติดต่อ")), svgIcon("arrow")),
         el("a", { href: "#/services" }, el("span", { class: "mini-ic" }, "T"), el("span", {}, "บริการ Trinity", el("small", {}, "บริการที่เกี่ยวกับสิ่งที่เรียน")), svgIcon("arrow")),
         el("a", { href: "#/line" }, el("span", { class: "mini-ic" }, svgIcon("chat")), el("span", {}, "ถามผ่าน LINE", el("small", {}, "ใช้ระบบตอบเดียวกับเว็บ")), svgIcon("arrow"))),
       el("p", { class: "note ws-foot" }, "ข้อมูลในหน้านี้เก็บไว้ในเบราว์เซอร์นี้เท่านั้น ไม่ส่งขึ้นเซิร์ฟเวอร์ ถ้าล้างข้อมูลเบราว์เซอร์หรือเปลี่ยนเครื่องจะหายไป ",
@@ -1086,15 +1114,20 @@ async function practicePage(id) {
   // Tap-to-pick: reasons, then risks, then an optional short sentence. Choices come from the exercise file (no AI).
   function easyForm() {
     const st = ex.starter, picks = { reasons: new Set((state.picks || {}).reasons || []), risks: new Set((state.picks || {}).risks || []) };
+    const savePicks = () => {
+      state.picks = { reasons: [...picks.reasons].sort(), risks: [...picks.risks].sort(), sentence: sentence.value };
+      savePractice(id, state);
+    };
     const opts = (list, key) => el("div", { class: "pick-list" }, list.map((o, i) => {
       const box = el("input", { type: "checkbox", checked: picks[key].has(i), onchange: () => {
         if (box.checked) picks[key].add(i); else picks[key].delete(i);
         onceTrack(id, "exercise_start");
         riskPart.hidden = !picks.reasons.size; sentPart.hidden = !picks.reasons.size;
+        savePicks();
       } });
       return el("label", { class: "pick" }, box, el("span", {}, o.text));
     }));
-    const sentence = el("input", { type: "text", id: "p-sentence", maxlength: "200", placeholder: "พิมพ์สั้น ๆ ด้วยคำของคุณเอง (ไม่บังคับ)" });
+    const sentence = el("input", { type: "text", id: "p-sentence", maxlength: "200", oninput: savePicks, placeholder: "พิมพ์สั้น ๆ ด้วยคำของคุณเอง (ไม่บังคับ)" });
     sentence.value = (state.picks && state.picks.sentence) || "";
     const riskPart = el("fieldset", { class: "pick-step", hidden: !picks.reasons.size }, el("legend", {}, "2. " + st.riskPrompt), opts(st.risks, "risks"));
     const sentPart = el("div", { class: "pick-step", hidden: !picks.reasons.size },
@@ -1116,9 +1149,7 @@ async function practicePage(id) {
       el("p", { class: "easy-k" }, "ไม่ต้องพิมพ์ยาว แตะเลือกตามที่คุณคิด ไม่มีถูกผิด แล้วเทียบกับนักวิเคราะห์"),
       el("fieldset", { class: "pick-step" }, el("legend", {}, "1. " + st.reasonPrompt), opts(st.reasons, "reasons")),
       riskPart, sentPart, warn,
-      el("div", { class: "actions" }, el("button", { type: "submit" }, "เทียบกับนักวิเคราะห์")),
-      el("p", { class: "note" }, "อยากเขียนอธิบายเอง? ", el("button", { type: "button", class: "link", onclick: () => {
-        state.mode = "write"; savePractice(id, state); render(); } }, "เปลี่ยนเป็นแบบเขียนเอง")));
+      el("div", { class: "actions" }, el("button", { type: "submit" }, "เทียบกับนักวิเคราะห์")));
   }
 
   // What the learner tapped, each checked against the analyst point it stands for (from the exercise file, no AI)
@@ -1132,7 +1163,11 @@ async function practicePage(id) {
       ...state.picks.risks.map(r => ex.starter.risks[r].point)].includes(i));
     return el("div", { class: "panel picks" }, el("h2", {}, "สิ่งที่คุณเลือก เทียบกับบทวิเคราะห์"),
       el("ul", { class: "pick-res" }, [...state.picks.reasons.map(i => row(ex.starter.reasons[i])), ...state.picks.risks.map(i => row(ex.starter.risks[i]))]),
-      missed.length ? el("p", { class: "note" }, `ยังมี ${missed.length} เหตุผลของนักวิเคราะห์ที่คุณยังไม่ได้เลือก ดูได้ในกล่องด้านล่าง`) : el("p", { class: "note" }, "คุณเลือกครบทุกประเด็นที่นักวิเคราะห์ระบุ"));
+      missed.length ? el("div", {}, el("h3", {}, "ประเด็นที่คุณยังไม่ได้เลือก"),
+        el("ul", { class: "items" }, missed.map(i => {
+          const point = pointOf(i);
+          return el("li", {}, point.point, " ", citeLink({ url: point.url, page: point.page, title: "บทวิเคราะห์ Trinity" }));
+        }))) : el("p", { class: "note" }, "คุณเลือกครบทุกประเด็นที่นักวิเคราะห์ระบุ"));
   }
 
   // "ช่วยเช็กคำตอบ": AI compares the meaning of the learner's words with each Trinity point (POST /api/practice/check)
@@ -1165,8 +1200,15 @@ async function practicePage(id) {
   }
 
   function showAnswer() {
-    if (state.mode === "easy" && ex.starter) { area.replaceChildren(easyForm()); return; }
-    area.replaceChildren(form(state.first, draft => {
+    const modes = ex.starter ? el("div", { class: "practice-modes", role: "group", "aria-label": "เลือกวิธีตอบ" },
+      el("p", { class: "note" }, "เลือกวิธีตอบ · ใช้ประมาณ 3 นาที"),
+      el("div", { class: "actions" }, [["easy", "แตะเลือกคำตอบ"], ["write", "เขียนเอง"]].map(([mode, label]) =>
+        el("button", { type: "button", class: "secondary", "aria-pressed": String(state.mode === mode), onclick: () => {
+          if (state.mode === mode) return;
+          state.mode = mode; savePractice(id, state); render();
+          area.querySelector('button[aria-pressed="true"]')?.focus({ preventScroll: true });
+        } }, label)))) : null;
+    const answerForm = state.mode === "easy" && ex.starter ? easyForm() : form(state.first, draft => {
       state.first = draft;
       savePractice(id, state);
     }, v => {
@@ -1176,9 +1218,8 @@ async function practicePage(id) {
       savePractice(id, state);
       track("exercise_compare", { id, mode: "deep" });
       render();
-    }, "เทียบกับนักวิเคราะห์"));
-    if (ex.starter) area.prepend(el("p", { class: "note easy-switch" }, "ยังไม่ถนัดเขียน? ", el("button", { type: "button", class: "link", onclick: () => {
-      state.mode = "easy"; savePractice(id, state); render(); } }, "ลองแบบแตะเลือกคำตอบ")));
+    }, "เทียบกับนักวิเคราะห์");
+    area.replaceChildren(...[modes, answerForm].filter(Boolean));
   }
 
   function showCompare() {
@@ -1217,8 +1258,11 @@ async function practicePage(id) {
             citeLink({ url: a.url, page: a.page, title: "บทวิเคราะห์ Trinity" }),
             a.missed && typeof a.lesson === "string" && /^[a-z0-9-]+$/.test(a.lesson)
               ? [" ", el("a", { href: `#/learn/${a.lesson}` }, "บทเรียนสั้นเรื่องนี้")] : null))))),
-      picksPanel(),
-      aiCheckBox(mine),
+      state.mode === "easy" && state.picks && !state.revised ? picksPanel() : el("section", { class: "practice-reflect" },
+        el("h2", {}, "มีอะไรที่ฉันยังไม่ได้คิด"),
+        ex.analyst.some(a => a.missed) ? el("ul", { class: "items" }, ex.analyst.filter(a => a.missed).map(a =>
+          el("li", {}, a.point, " ", citeLink({ url: a.url, page: a.page, title: "บทวิเคราะห์ Trinity" })))) : null,
+        aiCheckBox(mine)),
       rubric, edit,
       done
         ? el("div", { class: "panel" }, el("h2", {}, "ไปต่อ"),
@@ -1408,17 +1452,41 @@ function askPage(companyId) {
 const sheetMedia = window.matchMedia("(max-width: 60rem)");
 function openAskSheet(companyId, question) {
   const co = companyOf(companyId);
+  const trigger = document.activeElement;
   const chat = chatBox(co);
+  const full = el("button", { type: "button", class: "sheet-full", "aria-pressed": "false", onclick: () => {
+    const expanded = sheet.classList.toggle("expanded");
+    full.textContent = expanded ? "ย่อแชต" : "อ่านเต็มจอ";
+    full.setAttribute("aria-pressed", String(expanded));
+  } }, "อ่านเต็มจอ");
   const sheet = el("dialog", { class: "sheet", "aria-label": `ถาม AI เรื่อง ${co.brand}` },
     el("div", { class: "sheet-head" }, el("span", { class: "grab", "aria-hidden": "true" }),
       logoPlate(co.id, co.brand, "av"), el("strong", {}, `ถามเรื่อง ${co.brand}`),
-      el("a", { class: "sheet-full", href: `#/ask/${co.id}` }, "เต็มจอ"),
+      full,
       el("button", { type: "button", class: "sheet-x", "aria-label": "ปิด", onclick: () => sheet.close() }, "✕")),
     el("div", { class: "sheet-body" }, chat.node));
-  sheet.addEventListener("close", () => sheet.remove());
+  const visual = window.visualViewport;
+  const sizeSheet = () => {
+    if (visual?.scale === 1) {
+      sheet.style.setProperty("--chat-height", `${visual.height}px`);
+      sheet.style.setProperty("--chat-bottom", `${Math.max(0, window.innerHeight - visual.height - visual.offsetTop)}px`);
+    } else {
+      sheet.style.removeProperty("--chat-height");
+      sheet.style.removeProperty("--chat-bottom");
+    }
+  };
+  sheet.addEventListener("close", () => {
+    visual?.removeEventListener("resize", sizeSheet);
+    visual?.removeEventListener("scroll", sizeSheet);
+    sheet.remove();
+    if (trigger?.isConnected) trigger.focus({ preventScroll: true });
+  });
   sheet.addEventListener("click", e => { if (e.target === sheet) sheet.close(); });
   document.body.append(sheet);
   sheet.showModal();
+  visual?.addEventListener("resize", sizeSheet);
+  visual?.addEventListener("scroll", sizeSheet);
+  sizeSheet();
   if (question) chat.ask(question); else chat.box.focus();
   return sheet;
 }
@@ -1569,40 +1637,78 @@ async function quizPage() {
   const stage = typeof profileStage !== "undefined" ? profileStage() : "new";
   const quiz = byLevel((await getJSON("/api/quiz")).body || [], stage);
   const result = el("div", { "aria-live": "polite" });
-  const form = el("form", { onsubmit: submit },
+  const alert = el("div", { class: "quiz-alert", role: "status" });
+  const send = el("button", { type: "submit" }, "ส่งคำตอบ");
+  const form = el("form", { onsubmit: submit, onchange: () => {
+    if (alert.childNodes.length) showMissing(missingQuiz(quiz, selections()));
+  } },
     quiz.map((q, n) => el("fieldset", {},
       el("legend", {}, `${n + 1}. ${q.question}`),
       // same level tag as the practice list, so the reader sees why this order (QA 14 Dec)
       q.level && LEVEL_NAME[q.level] ? el("span", { class: "ex-level" + (q.level === stage ? " fit" : "") },
         q.level === stage ? `เหมาะกับระดับคุณ · ${LEVEL_NAME[q.level]}` : `ระดับ ${LEVEL_NAME[q.level]}`) : null,
       q.options.map((option, i) => el("label", {},
-        el("input", { type: "radio", name: q.id, value: String(i), required: true }), " ", option)))),
-    el("div", { class: "actions" }, el("button", { type: "submit" }, "ส่งคำตอบ")));
-  async function submit(e) {
-    e.preventDefault();
+        el("input", { type: "radio", name: q.id, value: String(i) }), " ", option)))),
+    alert, el("div", { class: "actions" }, send));
+  function selections() {
     const answers = {};
     for (const q of quiz) {
       const picked = form.querySelector(`input[name="${q.id}"]:checked`);
       if (picked) answers[q.id] = Number(picked.value);
     }
-    const graded = await postJSON("/api/assessment", { answers, sessionId: session() });
-    if (!graded.ok) {
+    return answers;
+  }
+  function showMissing(missing) {
+    alert.replaceChildren(...(missing.length ? [
+      el("p", {}, `ยังเหลือข้อ ${new Intl.ListFormat("th").format(missing.map(String))}`),
+      el("button", { type: "button", class: "secondary", onclick: () => {
+        form.querySelectorAll("fieldset")[missing[0] - 1].querySelector("input").focus();
+      } }, `ไปข้อ ${missing[0]}`),
+    ] : []));
+  }
+  async function submit(e) {
+    e.preventDefault();
+    if (send.disabled) return;
+    const answers = selections();
+    const missing = missingQuiz(quiz, answers);
+    showMissing(missing);
+    if (missing.length) return;
+    send.disabled = true;
+    result.textContent = "กำลังตรวจคำตอบ…";
+    let graded;
+    try { graded = await postJSON("/api/assessment", { answers, sessionId: session() }); }
+    catch (_) { graded = null; }
+    send.disabled = false;
+    if (!graded?.ok) {
       result.replaceChildren(el("p", { class: "panel" }, "ส่งคำตอบไม่สำเร็จ กรุณาลองใหม่"));
       return;
     }
     const g = graded.body;
+    const marked = quiz.map((q, index) => ({ q, index, grade: g.results.find(r => r.id === q.id) })).filter(x => x.grade);
+    const renderGrades = rows => rows.map(({ q, index, grade }) => el("li", {},
+      el("b", {}, `ข้อ ${index + 1} · ${q.question} `),
+      el("span", { class: grade.correct ? "ok" : "no" },
+        grade.correct ? "ถูก" : `ข้อที่ถูกคือ “${q.options[grade.answer]}”`),
+      " · ", grade.explanation));
+    const marks = el("ul", { class: "items", tabindex: "-1" }, renderGrades(marked));
+    const missed = marked.filter(row => !row.grade.correct);
+    const review = missed.length ? el("button", { type: "button", class: "secondary", "aria-pressed": "false", onclick: () => {
+      const showingMissed = review.getAttribute("aria-pressed") === "true";
+      review.setAttribute("aria-pressed", String(!showingMissed));
+      review.textContent = showingMissed ? "ทบทวนข้อที่ตอบผิด" : "ดูคำอธิบายทุกข้อ";
+      marks.replaceChildren(...renderGrades(showingMissed ? marked : missed));
+      marks.focus();
+    } }, "ทบทวนข้อที่ตอบผิด") : null;
     result.replaceChildren(el("div", { class: "panel" },
-      el("p", { class: "score" }, `ได้ ${g.score} จาก ${g.total} ข้อ`),
-      // results come in file order; the questions were shown in level order
-      el("ul", { class: "items" }, quiz.map(q => g.results.find(r => r.id === q.id)).filter(Boolean).map(r => el("li", {},
-        el("b", {}, `ข้อ ${quiz.findIndex(q => q.id === r.id) + 1} `),
-        el("span", { class: r.correct ? "ok" : "no" }, r.correct ? "ถูก" : `ข้อที่ถูกคือ “${quiz.find(q => q.id === r.id).options[r.answer]}”`),
-        " — ", r.explanation)))),
+      el("h2", { class: "score", tabindex: "-1" }, `ได้ ${g.score} จาก ${g.total} ข้อ`),
+      review ? el("div", { class: "actions" }, review) : null, marks,
       el("div", { class: "actions" },
-        el("button", { type: "button", class: "secondary", onclick: () => { form.reset(); result.replaceChildren(); window.scrollTo(0, 0); } }, "ทำใหม่"),
+        el("button", { type: "button", class: "secondary", onclick: () => {
+          form.reset(); alert.replaceChildren(); result.replaceChildren(); form.querySelector("input")?.focus();
+        } }, "ทำใหม่"),
         el("a", { class: "button secondary", href: "#/flashcards" }, "ทบทวนด้วย Flashcard"),
-        el("a", { class: "button", href: "#/learn" }, "กลับไปบทเรียน")));
-    result.scrollIntoView({ behavior: "smooth" });
+        el("a", { class: "button", href: "#/learn" }, "กลับไปบทเรียน"))));
+    result.querySelector("h2").focus();
   }
   page(null, null, reviewTabs("quiz"), el("h1", {}, "แบบทดสอบความเข้าใจ"),
     el("p", { class: "lead" }, "6 ข้อ เลือกคำตอบทุกข้อแล้วกด \"ส่งคำตอบ\" ด้านล่าง ระบบตรวจทันทีพร้อมคำอธิบาย"), form, result);
@@ -1684,7 +1790,7 @@ async function startPage() {
   const link = (svc, label, cls, onclick) => svc ? extLink(svc.url, label, cls, onclick) : null;
   page("เริ่มเปิดบัญชีกับ Trinity", "ขั้นตอนทั่วไปก่อนเปิดบัญชีซื้อขายหุ้น ติ๊กเก็บไว้ได้ในเครื่องนี้ รายละเอียดจริงให้ยึดตามหน้าเว็บทางการของ Trinity",
     list,
-    el("div", { class: "actions" }, link(open, "ไปหน้าเปิดบัญชีออนไลน์ของ Trinity", "button", () => track("eopening_click", { from: "start" }))),
+    el("div", { class: "actions" }, link(open, "เปิดเว็บ Trinity เพื่อเปิดบัญชี", "button", () => track("eopening_click", { from: "start" }))),
     el("div", { class: "panel" }, el("h2", { style: "margin-top:0" }, "อยากคุยกับเจ้าหน้าที่ก่อน (Expert Connect)"),
       el("p", {}, contact ? contact.description : "ติดต่อ Trinity ผ่านช่องทางทางการ"),
       el("div", { class: "actions" }, link(contact, "ดูช่องทางติดต่อเจ้าหน้าที่", "button secondary",
@@ -1695,7 +1801,7 @@ async function startPage() {
 // External links say where they go, and show that they open Trinity's own site (UXS-06)
 const SERVICE_CTA = {
   research: "อ่านบทวิเคราะห์ที่เว็บ Trinity", academy: "ดูคอร์สที่ Trinity Academy", equity: "ดูรายละเอียดบัญชีหุ้น",
-  wealth: "ดูรายละเอียดกองทุนส่วนบุคคล", contact: "ดูช่องทางติดต่อเจ้าหน้าที่", "open-account": "ไปหน้าเปิดบัญชีออนไลน์",
+  wealth: "ดูรายละเอียดกองทุนส่วนบุคคล", contact: "ดูช่องทางติดต่อเจ้าหน้าที่", "open-account": "เปิดเว็บ Trinity เพื่อเปิดบัญชี",
 };
 function extLink(href, label, cls, onclick) {
   return el("a", { class: cls, href, target: "_blank", rel: "noopener noreferrer", onclick },
@@ -1710,7 +1816,7 @@ async function servicesPage() {
       el("h2", {}, s.title), el("p", {}, s.description),
       extLink(s.url, SERVICE_CTA[s.id] || `ไปหน้า ${s.title}`, s.eopening ? "button" : "button secondary",
         () => s.eopening ? track("eopening_click", {}) : track("service_request", { service: s.id }))))),
-    el("p", {}, "ยังไม่เคยเปิดบัญชี? ", el("a", { href: "#/start" }, "ดูขั้นตอนทีละข้อก่อน"),
+    el("p", {}, "ยังไม่เคยเปิดบัญชี? ", el("a", { href: "#/start" }, "ดูขั้นตอนเปิดบัญชี"),
       " · ", el("a", { href: "#/budget" }, "ลองคำนวณงบและค่าธรรมเนียม")),
     el("p", { class: "note" }, "หุ้นใกล้ตัวไม่เก็บชื่อ เบอร์โทร หรือข้อมูลส่วนตัวของคุณ"));
 }

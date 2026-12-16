@@ -63,8 +63,7 @@ function changeClass(change) {
 function Search({ directory, deps }) {
   const [q, setQ] = useState("");
   const [open, setOpen] = useState(false);
-  const [at, setAt] = useState(0);
-  const [miss, setMiss] = useState(false);
+  const [at, setAt] = useState(null);
   const box = useRef(null);
   const form = useRef(null);
   useEffect(() => {
@@ -73,7 +72,9 @@ function Search({ directory, deps }) {
     return () => document.removeEventListener("pointerdown", away);
   }, []);
   const items = suggest(directory, q);
+  const miss = Boolean(q.trim()) && items.length === 0;
   const rows = q.trim() ? [...items, { kind: "ask", co: items[0] && items[0].co }] : [];
+  const selected = at ?? (items.length ? 0 : -1);
 
   function go(row) {
     if (!row) return;
@@ -88,39 +89,41 @@ function Search({ directory, deps }) {
   function submit(e) {
     e.preventDefault();
     if (!q.trim()) { box.current && box.current.focus(); return; }
-    if (items.length) go(open ? rows[at] : items[0]);
-    else { setMiss(true); setOpen(true); }
+    if (open && selected >= 0) go(rows[selected]);
+    else if (items.length) go(items[0]);
+    else setOpen(true);
   }
   function key(e) {
     if (!rows.length) return;
-    if (e.key === "ArrowDown") { e.preventDefault(); setOpen(true); setAt((at + 1) % rows.length); }
-    else if (e.key === "ArrowUp") { e.preventDefault(); setAt((at - 1 + rows.length) % rows.length); }
+    if (e.key === "ArrowDown") { e.preventDefault(); setOpen(true); setAt((selected + 1) % rows.length); }
+    else if (e.key === "ArrowUp") { e.preventDefault(); setOpen(true); setAt(selected < 0 ? rows.length - 1 : (selected - 1 + rows.length) % rows.length); }
     else if (e.key === "Escape") setOpen(false);
   }
   const label = row => row.kind === "brand"
     ? html`<span class="t"><b>${row.brand}</b><small>${row.op ? `ดำเนินงานโดย ${row.op.ticker} ในกลุ่ม ${row.co.ticker}` : `เป็นธุรกิจของ ${CO_UI[row.co.companyId]?.short || row.co.name}`}</small></span>`
     : row.kind === "company" ? html`<span class="t"><b>${row.co.name}</b><small>หุ้น ${row.co.ticker}</small></span>`
-    : html`<span class="t"><b>${q.trim()}</b><small>ถามจากรายงานด้วย AI · ตอบพร้อมเลขหน้า</small></span>`;
+    : html`<span class="t"><b>ถาม AI เรื่อง “${q.trim()}”</b><small>ถ้ามีข้อมูลในรายงาน ระบบจะแสดงที่มาให้ตรวจ</small></span>`;
 
   return html`<form ref=${form} class="search1" role="search" onSubmit=${submit} onFocusout=${e => { if (!e.currentTarget.contains(e.relatedTarget)) setOpen(false); }}>
     <${Icon} d=${ICON_SEARCH} cls="lead-ic" />
     <input ref=${box} type="search" value=${q} maxlength="100" autocomplete="off"
       placeholder=${matchMedia("(max-width: 52rem)").matches ? "เช่น เซเว่น, AIS, CPALL" : "ค้นหาแบรนด์ สินค้า บริษัท หรือชื่อหุ้น"} aria-label="ค้นหาแบรนด์ สินค้า บริษัท หรือชื่อหุ้น"
       role="combobox" aria-expanded=${open && rows.length ? "true" : "false"} aria-controls="search-list"
-      aria-activedescendant=${open && rows.length ? `sr-${at}` : null}
-      onInput=${e => { setQ(e.target.value); setAt(0); setMiss(false); setOpen(true); }} onKeyDown=${key} onFocus=${() => setOpen(true)} />
+      aria-activedescendant=${open && rows.length && selected >= 0 ? `sr-${selected}` : null}
+      onInput=${e => { setQ(e.target.value); setAt(null); setOpen(true); }} onKeyDown=${key} onFocus=${() => setOpen(true)} />
     <button type="submit">ค้นหา</button>
-    ${open && rows.length ? html`<div class="dd" id="search-list" role="listbox" aria-label="ผลการค้นหา">
-      ${miss ? html`<p class="dd-miss">ยังไม่มีบริษัทนี้ ตอนนี้มี 5 บริษัท ลองถามจากรายงานแทนได้</p>` : null}
-      ${rows.map((row, i) => html`<button type="button" id=${`sr-${i}`} role="option" aria-selected=${i === at ? "true" : "false"}
-          class=${"it" + (i === at ? " on" : "")} onMouseEnter=${() => setAt(i)} onClick=${() => go(row)}>
+    ${open && rows.length ? html`<div class="dd">
+      ${miss ? html`<p class="dd-miss" role="status">ไม่พบแบรนด์นี้ใน 5 บริษัทที่มี ลองแก้คำค้นหรือเลือกถาม AI</p>` : null}
+      <div id="search-list" role="listbox" aria-label="ผลการค้นหา">
+      ${rows.map((row, i) => html`<button type="button" id=${`sr-${i}`} role="option" aria-selected=${i === selected ? "true" : "false"}
+          class=${"it" + (i === selected ? " on" : "")} onMouseEnter=${() => setAt(i)} onClick=${() => go(row)}>
         ${row.kind === "ask" ? html`<span class="ic-c"><${Icon} d=${ICON_CHAT} /></span>`
           : row.kind === "brand" && row.brand === mainBrand(row.co) ? html`<${Logo} co=${row.co} size="xs" />`
           : html`<span class="ic-c"><${Icon} d=${CATS.find(c => c.id === (CO_UI[row.co.companyId] || {}).cat)?.icon || CATS[0].icon} /></span>`}
         ${label(row)}
         ${row.kind !== "ask" ? html`<span class="tk">${row.co.ticker}</span>` : null}
       </button>`)}
-    </div>` : null}
+    </div></div>` : null}
   </form>`;
 }
 
@@ -139,16 +142,18 @@ function BrandCard({ co }) {
     setOn(next.includes(co.companyId));
   }
   const f = co.figure;
-  return html`<a class="bc" href=${`#/card/${co.companyId}`}>
-    <div class="pic" style=${`background:${ui.tint || "#f3f3f8"}`}>
+  return html`<article class="bc">
       <button type="button" class=${"follow" + (on ? " on" : "")} aria-pressed=${on ? "true" : "false"}
         aria-label=${on ? `ติดตาม ${co.ticker} อยู่ กดเพื่อเลิกติดตาม` : `ติดตาม ${co.ticker}`} onClick=${toggle}><${Icon} d=${ICON_BOOKMARK} /><span>${on ? "ติดตามอยู่" : "ติดตาม"}</span></button>
+    <a class="bc-link" href=${`#/card/${co.companyId}`}>
+    <div class="pic" style=${`background:${ui.tint || "#f3f3f8"}`}>
       <${Logo} co=${co} />
     </div>
     <h3>${mainBrand(co)}</h3>
-    <div class="co">${ui.short || co.name} · ${co.ticker}</div>
-    ${f ? html`<div class="fig"><span class="fl">${f.label}${/ปี \d{4}/.test(f.label) ? "" : ` ${f.period}`}</span><span class="fv"><b>${f.value}</b> ${f.unit} ${f.change ? html`<span class=${changeClass(f.change)}>${f.change}</span>` : null}</span></div>` : null}
-  </a>`;
+    <div class="co"><b>${co.ticker}</b><span>${ui.short || co.name}</span></div>
+    ${f ? html`<div class="fig"><span class="fl">${f.label.replace(/\s*ปี \d{4}\s*$/, "")}<small>${f.period}</small></span><span class="fv"><b>${f.value}</b> ${f.unit} ${f.change ? html`<span class=${changeClass(f.change)} aria-label=${`เปลี่ยนแปลงจากปีก่อน ${f.change}`}>${f.change}</span>` : null}</span></div>` : null}
+    </a>
+  </article>`;
 }
 
 function Slot({ node }) {
