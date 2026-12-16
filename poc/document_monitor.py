@@ -66,12 +66,13 @@ def check_document(db_path, source, fetch=fetch_pdf, extract=extract_pdf):
             url TEXT NOT NULL, sha256 TEXT NOT NULL, checked_at TEXT NOT NULL,
             pdf BLOB NOT NULL, pages_json TEXT NOT NULL, quality_json TEXT NOT NULL)''')
         db.execute('BEGIN IMMEDIATE')
-        latest = db.execute('SELECT sha256, company, url FROM document_versions WHERE source_id = ? ORDER BY id DESC LIMIT 1',
+        latest = db.execute('SELECT id, sha256, company, url FROM document_versions WHERE source_id = ? ORDER BY id DESC LIMIT 1',
                             (source['id'],)).fetchone()
-        if latest and (latest[1] != source['company'] or latest[2] != url):
+        if latest and (latest[2] != source['company'] or latest[3] != url):
             raise ValueError('source ID already belongs to a different company or URL')
-        if latest and latest[0] == digest:
-            return {'status': 'unchanged', 'source': source['id'], 'sha256': digest, 'quality': quality}
+        if latest and latest[1] == digest:
+            db.execute('UPDATE document_versions SET checked_at = ? WHERE id = ?', (checked, latest[0]))
+            return {'status': 'unchanged', 'source': source['id'], 'sha256': digest, 'checkedAt': checked, 'quality': quality}
         db.execute('''INSERT INTO document_versions
             (source_id, company, url, sha256, checked_at, pdf, pages_json, quality_json)
             VALUES (?, ?, ?, ?, ?, ?, ?, ?)''',

@@ -2,10 +2,36 @@
 import argparse
 import hashlib
 import json
+import sqlite3
 import threading
 from datetime import datetime, timezone
+from pathlib import Path
 from urllib.parse import urlparse
-from . import document_discovery, document_monitor
+from . import document_blob, document_discovery, document_monitor
+
+
+def _candidate_id(source_id, url):
+    return source_id + '-' + hashlib.sha256(url.encode('utf-8')).hexdigest()[:24]
+
+
+def _order_candidates(db_path, source_id, candidates):
+    """Order unchecked candidates first, then least-recently-checked, so --limit rotates across runs."""
+    if not db_path or not Path(str(db_path)).exists() or len(candidates) <= 1:
+        return candidates
+    try:
+        with sqlite3.connect(str(db_path), timeout=30) as db:
+            rows = db.execute(
+                'SELECT source_id, MAX(checked_at) FROM document_versions WHERE source_id LIKE ? GROUP BY source_id',
+                (f'{source_id}-%',),
+            ).fetchall()
+    except sqlite3.Error:
+        return candidates
+    last_checked = dict(rows)
+    return sorted(
+        candidates,
+        key=lambda item: (0, '') if _candidate_id(source_id, item['url']) not in last_checked
+        else (1, last_checked[_candidate_id(source_id, item['url'])]),
+    )
 
 
 def run_source(db, source, discover=document_discovery.scan, stage=document_monitor.check_document,
@@ -19,8 +45,9 @@ def run_source(db, source, discover=document_discovery.scan, stage=document_moni
     except (OSError, ValueError) as error:
         report.update(status='error', error=type(error).__name__)
         return report
-    candidates = result['candidates'] if limit is None else result['candidates'][:limit]
-    report['remaining'] = len(result['candidates']) - len(candidates)
+    ordered = _order_candidates(db, source['id'], result['candidates'])
+    candidates = ordered if limit is None else ordered[:limit]
+    report['remaining'] = len(ordered) - len(candidates)
     for candidate in candidates:
         url = candidate['url']
         fetch_url = url
@@ -34,7 +61,7 @@ def run_source(db, source, discover=document_discovery.scan, stage=document_moni
                 report['status'] = 'error'
                 report['documents'].append({'url': url, 'status': 'needs_review', 'reason': type(error).__name__})
                 continue
-        document_id = source['id'] + '-' + hashlib.sha256(url.encode('utf-8')).hexdigest()[:24]
+        document_id = _candidate_id(source['id'], url)
         doc = {'id': document_id, 'company': source['company'], 'url': url, 'fetch_url': fetch_url,
                'viewer_hosts': source.get('viewer_hosts', source.get('allowed_hosts', []))}
         try:
@@ -62,17 +89,23 @@ def main():
     parser.add_argument('--registry', required=True)
     parser.add_argument('--limit', type=int, help='Maximum PDFs per source for a trial run')
     parser.add_argument('--interval-seconds', type=int, help='Repeat on a persistent worker at this interval')
+    parser.add_argument('--blob', action='store_true', help='Sync staging state to/from private Vercel Blob (BLOB_READ_WRITE_TOKEN)')
+    parser.add_argument('--blob-prefix', default=document_blob.DEFAULT_PREFIX, help='Blob key prefix (default: i2-staging)')
     args = parser.parse_args()
     if args.limit is not None and args.limit < 1:
         parser.error('--limit must be positive')
     if args.interval_seconds is not None and args.interval_seconds < 60:
         parser.error('--interval-seconds must be at least 60')
     def run():
+        if args.blob:
+            document_blob.pull_state(args.db, prefix=args.blob_prefix)
         with open(args.registry, encoding='utf-8') as file:
             sources = json.load(file)
         reports = [run_source(args.db, source, limit=args.limit) for source in sources]
-        print(json.dumps({'checkedAt': datetime.now(timezone.utc).isoformat(timespec='seconds'),
-                          'sources': reports}, ensure_ascii=False), flush=True)
+        payload = {'checkedAt': datetime.now(timezone.utc).isoformat(timespec='seconds'), 'sources': reports}
+        if args.blob:
+            payload['blobUploaded'] = document_blob.push_state(args.db, report=payload, prefix=args.blob_prefix)
+        print(json.dumps(payload, ensure_ascii=False), flush=True)
         return not any(report['status'] == 'error' for report in reports)
     if args.interval_seconds:
         run_schedule(run, threading.Event().wait, args.interval_seconds)

@@ -72,3 +72,23 @@ class PipelineTest(unittest.TestCase):
             result = document_report.report(db)
         self.assertEqual(result['versions'][0]['pages'], 1)
         self.assertNotIn('pdf', result['versions'][0])
+
+    def test_limit_rotates_unchecked_and_oldest_candidates_across_runs(self):
+        import time
+        from poc import document_monitor
+        source = {'id': 'test', 'company': 'cpall', 'permission': 'approved'}
+        links = [{'url': 'https://example.org/a.pdf'}, {'url': 'https://example.org/b.pdf'}]
+        with tempfile.TemporaryDirectory() as tmp:
+            db = Path(tmp) / 'staging.sqlite'
+            stage = lambda d, doc: document_monitor.check_document(
+                d, doc, fetch=lambda _: b'%PDF-1.4 test', extract=lambda _: ['sample text' * 4],
+            )
+            first = document_pipeline.run_source(db, source, lambda *_: {'candidates': links}, stage, limit=1)
+            time.sleep(1.05)  # checked_at uses 1-second ISO resolution
+            second = document_pipeline.run_source(db, source, lambda *_: {'candidates': links}, stage, limit=1)
+            time.sleep(1.05)
+            third = document_pipeline.run_source(db, source, lambda *_: {'candidates': links}, stage, limit=1)
+        self.assertEqual(first['documents'][0]['url'], 'https://example.org/a.pdf')
+        self.assertEqual(second['documents'][0]['url'], 'https://example.org/b.pdf')
+        self.assertEqual(third['documents'][0]['url'], 'https://example.org/a.pdf')
+        self.assertEqual(third['documents'][0]['status'], 'unchanged')
