@@ -601,7 +601,8 @@ a.back svg, .follow-btn svg, .ic.ext, .cont svg, .cats-more svg, .wcard svg { wi
 /* หัวเว็บ: เปิดบัญชีเป็นปุ่มรอง ไม่แย่งปุ่มหลักของแต่ละหน้า (UXC-03) */
 .pill-ghost { display: inline-flex; align-items: center; min-height: 40px; padding: 0 1rem; border-radius: 99px; border: 1.5px solid var(--navy); color: var(--navy); font-weight: 600; font-size: .92rem; text-decoration: none; white-space: nowrap; }
 .pill-ghost:hover { background: var(--navy); color: #fff; }
-body[data-route="start"] .pill-ghost { visibility: hidden; }
+body[data-route="start"] .pill-ghost { display: none; }
+.start-info > h2 { margin-top: 0; }
 @media (max-width: 30rem) { .pill-ghost { padding: 0 .75rem; font-size: .85rem; } }
 .foot p { font-size: var(--fs-xs); line-height: 1.55; }
 .related-links { display: flex; flex-wrap: wrap; align-items: baseline; gap: .35rem 1rem; }

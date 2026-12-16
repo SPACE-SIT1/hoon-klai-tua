@@ -1770,33 +1770,24 @@ async function budgetPage() {
 }
 
 // ---------- แนะนำการเปิดบัญชี + Expert Connect (พาไปช่องทางทางการ ไม่เปิดบัญชีแทน) ----------
-const START_STEPS = [
-  ["ready", "ถามตัวเองก่อน", "เงินที่จะใช้เป็นเงินที่ไม่ต้องใช้ในเร็ว ๆ นี้ และเข้าใจว่าราคาหุ้นขึ้นลงได้ ขาดทุนได้"],
-  ["docs", "เตรียมเอกสาร", "บัตรประชาชน และบัญชีธนาคารสำหรับรับ-จ่ายเงินค่าซื้อขาย"],
-  ["form", "กรอกข้อมูลและทำแบบประเมินความเหมาะสม", "แบบประเมินช่วยบอกระดับความเสี่ยงที่รับได้ ตอบตามจริง"],
-  ["kyc", "ยืนยันตัวตน", "ทำตามขั้นตอนบนระบบเปิดบัญชีของ Trinity"],
-  ["wait", "รอบริษัทตรวจสอบและอนุมัติ", "ระยะเวลาเป็นไปตามขั้นตอนของบริษัท"],
-  ["start", "ฝากเงินและเริ่มใช้งาน", "เริ่มจากจำนวนที่สบายใจ และใช้สิ่งที่ฝึกคิดมาประกอบการตัดสินใจของคุณเอง"],
-];
-
 async function startPage() {
   const services = (await getJSON("/api/services")).body || [];
   const open = services.find(x => x.eopening), contact = services.find(x => x.id === "contact");
-  const done = new Set(readStore("hkt-start", [], v => Array.isArray(v)));
-  const list = el("ol", { class: "panel items" }, START_STEPS.map(([id, title, note]) => el("li", {},
-    el("label", {}, el("input", { type: "checkbox", checked: done.has(id), onchange: e => {
-      e.target.checked ? done.add(id) : done.delete(id);
-      localStorage.setItem("hkt-start", JSON.stringify([...done]));
-    } }), " ", el("strong", {}, title)), el("p", { class: "note", style: "margin:.2rem 0 .6rem" }, note))));
-  const link = (svc, label, cls, onclick) => svc ? extLink(svc.url, label, cls, onclick) : null;
-  page("เริ่มเปิดบัญชีกับ Trinity", "ขั้นตอนทั่วไปก่อนเปิดบัญชีซื้อขายหุ้น ติ๊กเก็บไว้ได้ในเครื่องนี้ รายละเอียดจริงให้ยึดตามหน้าเว็บทางการของ Trinity",
-    list,
-    el("div", { class: "actions" }, link(open, "เปิดเว็บ Trinity เพื่อเปิดบัญชี", "button", () => track("eopening_click", { from: "start" }))),
-    el("div", { class: "panel" }, el("h2", { style: "margin-top:0" }, "อยากคุยกับเจ้าหน้าที่ก่อน (Expert Connect)"),
-      el("p", {}, contact ? contact.description : "ติดต่อ Trinity ผ่านช่องทางทางการ"),
-      el("div", { class: "actions" }, link(contact, "ดูช่องทางติดต่อเจ้าหน้าที่", "button secondary",
-        () => track("service_request", { service: "contact", from: "start" })))),
-    el("p", { class: "note" }, "หุ้นใกล้ตัวไม่ได้เปิดบัญชีแทนคุณ และไม่เก็บชื่อ เบอร์โทร หรือข้อมูลส่วนตัว ทุกปุ่มพาไปเว็บทางการของ Trinity"));
+  page("คู่มือเปิดบัญชีซื้อขายหุ้น", "กรอกใบสมัครและยืนยันตัวตนบนเว็บไซต์ของ Trinity",
+    el("div", { class: "actions", id: "start-application" }, open
+      ? extLink(open.url, "ไปหน้าเปิดบัญชีของ Trinity", "button", () => track("eopening_click", { from: "start" }))
+      : el("p", { class: "note" }, "โหลดลิงก์เปิดบัญชีไม่ได้ ลองรีเฟรชหน้านี้")),
+    el("section", { class: "panel start-info", id: "start-preparation", "aria-labelledby": "start-preparation-title" },
+      el("h2", { id: "start-preparation-title" }, "สิ่งที่ควรเตรียม"),
+      el("ul", { class: "items" }, el("li", {}, "บัตรประชาชนและข้อมูลบัญชีธนาคาร"),
+        el("li", {}, "อีเมลหรือเบอร์โทรศัพท์ที่ติดต่อได้")),
+      el("h3", {}, "เมื่อเข้าเว็บ Trinity"),
+      el("p", {}, "เลือกบริการ กรอกใบสมัคร ทำแบบประเมินความเหมาะสมในการลงทุน และยืนยันตัวตนตามที่ระบบแจ้ง"),
+      el("p", { class: "note" }, "Trinity จะแจ้งเอกสารที่ต้องใช้ตามประเภทบัญชีและวิธียืนยันตัวตนที่คุณเลือก")),
+    contact ? el("section", { class: "panel start-info", id: "start-contact", "aria-labelledby": "start-contact-title" },
+      el("h2", { id: "start-contact-title" }, "สอบถามก่อนสมัคร"),
+      extLink(contact.url, "ดูช่องทางติดต่อ Trinity", "button secondary",
+        () => track("service_request", { service: "contact", from: "start" }))) : null);
 }
 
 // External links say where they go, and show that they open Trinity's own site (UXS-06)
