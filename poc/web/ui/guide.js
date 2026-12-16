@@ -356,7 +356,7 @@ document.addEventListener("click", e => {
   runTour(btn.dataset.tour);
 });
 
-// ---------- 3) หลังเปิดแต่ละหน้า: ทัวร์ครั้งแรก หรือทัวร์ที่สั่งจากหน้าคู่มือ ----------
+// ---------- 3) ทัวร์หน้าฟีเจอร์จากปุ่มช่วยเหลือหรือหน้าคู่มือ ----------
 const TOUR_NEXT = "hkt-tour-next";
 function guideAfterRoute(hash) {
   syncHelpButton(hash);
@@ -364,8 +364,8 @@ function guideAfterRoute(hash) {
   if (!key || key === "home") return;
   const asked = sessionStorage.getItem(TOUR_NEXT);
   if (asked) sessionStorage.removeItem(TOUR_NEXT);
-  // On the research card, the reader can ask immediately or replay the tour from the help button.
-  if (key !== "card" || asked === key) startPageTour(key, asked === key);
+  // อย่าเปิดทัวร์แทรกหลังผู้ใช้เริ่มตอบคำถามหรืออ่านผลแล้ว
+  if (asked === key) startPageTour(key, true);
 }
 
 // ---------- 4) หน้าคู่มือ #/guide ----------

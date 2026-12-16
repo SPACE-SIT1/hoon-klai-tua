@@ -1660,7 +1660,7 @@ async function quizPage() {
   }
   function showMissing(missing) {
     alert.replaceChildren(...(missing.length ? [
-      el("p", {}, `ยังเหลือข้อ ${new Intl.ListFormat("th").format(missing.map(String))}`),
+      el("p", {}, `ยังเหลือข้อ ${missing.join(", ")}`),
       el("button", { type: "button", class: "secondary", onclick: () => {
         form.querySelectorAll("fieldset")[missing[0] - 1].querySelector("input").focus();
       } }, `ไปข้อ ${missing[0]}`),
@@ -1997,7 +1997,7 @@ function route() {
     demo: () => (typeof DEMO_PAGES !== "undefined" && DEMO_PAGES[parts[1]] ? DEMO_PAGES[parts[1]]() : visionPage()),
   };
   const shown = (pages[parts[0]] || home)();
-  // the first visit to a main page gets one short "what is here" box (ui/guide.js)
+  // Update the guide link and open a tour only when it was requested.
   if (typeof guideAfterRoute !== "undefined") Promise.resolve(shown).then(() => { if ((location.hash || "#/") === hash) guideAfterRoute(hash); });
   return shown;
 }
