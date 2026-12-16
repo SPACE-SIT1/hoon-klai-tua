@@ -1,0 +1,7 @@
+[
+  {"id": "cpall-set", "company": "cpall", "url": "https://www.cpall.co.th/investor/news-publications/set-annoucements/", "allowed_hosts": ["www.cpall.co.th"], "permission": "pending", "parser": "cpall_news", "kind": "news", "owner": null, "frequency": null},
+  {"id": "advanc-resources", "company": "advanc", "url": "https://investor.ais.co.th/en/resource-center", "allowed_hosts": ["investor.ais.co.th"], "permission": "pending", "kind": "reports", "owner": null, "frequency": null},
+  {"id": "bjc-ir", "company": "bjc", "url": "https://bjc.listedcompany.com/", "allowed_hosts": ["bjc.listedcompany.com"], "permission": "pending", "kind": "reports", "owner": null, "frequency": null},
+  {"id": "osp-resources", "company": "osp", "url": "https://www.osotspa.com/en/investor-relations/resource-center", "allowed_hosts": ["www.osotspa.com"], "permission": "pending", "kind": "reports", "owner": null, "frequency": null},
+  {"id": "mint-ir", "company": "mint", "url": "https://www.minor.com/en/investor-relations/ir-home", "allowed_hosts": ["www.minor.com"], "permission": "pending", "kind": "reports", "owner": null, "frequency": null}
+]

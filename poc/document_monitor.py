@@ -19,7 +19,7 @@ MAX_BYTES = 50 * 1024 * 1024
 
 
 def fetch_pdf(url):
-    request = Request(url, headers={'User-Agent': 'HoonKlaiTua/1.0 (document review)'})
+    request = Request(url, headers={'User-Agent': 'Mozilla/5.0 (compatible; HoonKlaiTua/1.0; educational prototype)'})
     with urlopen(request, timeout=60) as response:
         if urlparse(response.geturl()).scheme != 'https':
             raise ValueError('redirect must use HTTPS')
@@ -71,6 +71,16 @@ def check_document(db_path, source, fetch=fetch_pdf, extract=extract_pdf):
              json.dumps(pages, ensure_ascii=False), json.dumps(quality, ensure_ascii=False)))
     return {'status': 'changed' if latest else 'new', 'source': source['id'],
             'sha256': digest, 'checkedAt': checked, 'quality': quality}
+
+
+def export_version(db_path, source_id, digest, destination):
+    with sqlite3.connect(str(db_path)) as db:
+        row = db.execute('SELECT pdf FROM document_versions WHERE source_id = ? AND sha256 = ? ORDER BY id DESC LIMIT 1',
+                         (source_id, digest)).fetchone()
+    if not row or hashlib.sha256(row[0]).hexdigest() != digest:
+        raise ValueError('version missing or checksum does not match')
+    with Path(destination).open('xb') as file:
+        file.write(row[0])
 
 
 def main():

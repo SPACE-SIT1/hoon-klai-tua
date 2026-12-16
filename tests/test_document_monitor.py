@@ -57,3 +57,13 @@ class DocumentMonitorTest(unittest.TestCase):
         with ThreadPoolExecutor(max_workers=4) as pool:
             results = list(pool.map(lambda _: self.run_document(), range(4)))
         self.assertEqual(sorted(r['status'] for r in results), ['new', 'unchanged', 'unchanged', 'unchanged'])
+
+    def test_export_version_verifies_hash_and_refuses_overwrite(self):
+        result = self.run_document()
+        dest = Path(self.tmp.name) / 'review.pdf'
+        document_monitor.export_version(self.path, 'example', result['sha256'], dest)
+        self.assertEqual(dest.read_bytes(), b'%PDF-1.4 first')
+        with self.assertRaises(FileExistsError):
+            document_monitor.export_version(self.path, 'example', result['sha256'], dest)
+        with self.assertRaises(ValueError):
+            document_monitor.export_version(self.path, 'example', 'missing', Path(self.tmp.name) / 'missing.pdf')
