@@ -160,6 +160,7 @@ input[type=search]:focus, textarea:focus { outline: 3px solid #9cc8ff; border-co
   background: #fff; border: 1px solid var(--line); border-radius: 1.2rem; padding: .5rem; box-shadow: 0 6px 24px rgba(20,38,31,.14); }
 @media (min-width: 52rem) { .composer { bottom: 1rem; } }
 .composer textarea { border: 0; outline: none; resize: none; min-height: 2.6rem; max-height: 8rem; flex: 1; background: transparent; padding: .55rem .7rem; }
+.composer textarea { min-width: 0; }
 .composer textarea:focus { outline: none; }
 .composer:focus-within { outline: 3px solid #9cc8ff; }
 .composer button { flex: none; }
@@ -739,6 +740,9 @@ details.more > .points { margin-top: var(--sp-2); }
 .situ .k { display: flex; align-items: center; gap: .6rem; margin: 0; color: #c9c7e8; font-size: var(--fs-sm); }
 .situ .situ-q { font-size: 1.2rem; line-height: 1.5; margin: .7rem 0 1rem; font-weight: 500; }
 .situ .facts { list-style: none; margin: 0; padding: 0; display: grid; gap: .5rem; grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr)); }
+@media (min-width: 52rem) {
+  .situ .facts:has(> li:nth-child(4):last-child) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
 .situ .facts li { background: rgba(255,255,255,.08); border-radius: 12px; padding: .6rem .8rem; font-size: var(--fs-sm); display: flex; flex-direction: column; }
 .situ .facts b { font-size: 1.05rem; color: #fff; }
 .situ .facts span { color: #c9c7e8; }
@@ -1049,7 +1053,7 @@ a.pg + a.pg { margin-left: .45em; }
 .tip summary { color: var(--navy); background: var(--mist); }
 @media (max-width: 52rem) {
   .chat-wrap .chips { flex-wrap: nowrap; overflow-x: auto; padding-bottom: .2rem; scrollbar-width: none; }
-  .chat-wrap .chips .chip { flex: none; }
+  .chat-wrap .chips .chip { flex: none; min-height: 44px; }
 }
 
 /* ---------- แชร์ + สมมติฐานของฉัน (gap 4, 15 Dec) ---------- */
@@ -1121,6 +1125,7 @@ dialog.sheet.expanded { height: var(--chat-height, 100dvh); border-radius: 0; }
 .sheet-body .composer { bottom: 0; z-index: 1; }
 .msg .cites { display: flex; flex-wrap: wrap; gap: .35rem; }
 .msg .cite { max-width: 100%; overflow-wrap: anywhere; }
+@media (min-width: 52rem) { .selected-channel { display: none; } }
 
 .practice-modes { margin-bottom: .85rem; }
 .practice-modes button[aria-pressed="true"] { color: white; background: var(--navy); }
