@@ -398,7 +398,7 @@ function noteBox(companyId, label) {
   const area = el("textarea", { id: `note-${companyId}`, rows: "4", maxlength: String(NOTE_MAX),
     placeholder: `เช่น ฉันคิดว่า ${co.brand} จะขายดีขึ้นเพราะ… สิ่งที่จะทำให้ฉันเปลี่ยนใจคือ…` });
   area.value = saved ? saved.text : "";
-  const status = el("p", { class: "hypo-status", "aria-live": "polite" }, saved ? `บันทึกล่าสุด ${whenThai(saved.savedAt)}` : "ยังไม่ได้จด พิมพ์แล้วบันทึกให้เอง");
+  const status = el("p", { class: "hypo-status", "aria-live": "polite" }, saved ? `บันทึกล่าสุด ${whenThai(saved.savedAt)}` : "พิมพ์ในช่องนี้ ระบบจะบันทึกให้อัตโนมัติ");
   let timer;
   const commit = () => {
     clearTimeout(timer);
@@ -863,10 +863,10 @@ async function workspacePage() {
               localStorage.setItem("hkt-watch", JSON.stringify(readWatch().filter(x => x !== id))); render();
             } }, "เลิกติดตาม"));
         }))) : null,
-      el("section", { class: "ws-notes" }, el("h2", {}, "สมมติฐานของฉัน"),
+      el("section", { class: "ws-notes" }, el("h2", {}, "บันทึกความคิดเกี่ยวกับหุ้น"),
         el("p", { class: "note" }, noteIds.length
           ? "คุณคิดอย่างไรกับแต่ละหุ้น และอะไรจะทำให้เปลี่ยนใจ แก้ได้ตลอด บันทึกให้เอง"
-          : "จดสั้น ๆ ว่าคุณคิดอย่างไรกับหุ้นที่สนใจ แล้วกลับมาทบทวนเมื่อมีข้อมูลใหม่ หุ้นที่ติดตามจะมีช่องจดให้ที่นี่"),
+          : "เลือกบริษัทด้านล่างเพื่อจดว่าคุณคิดอย่างไร และอะไรจะทำให้เปลี่ยนใจ ระบบจะบันทึกให้ในเบราว์เซอร์นี้"),
         noteIds.length ? el("div", { class: "hypo-grid" }, noteIds.map(id => {
           const o = companyOf(id);
           return el("div", { class: "hypo-card" },
@@ -875,7 +875,7 @@ async function workspacePage() {
             noteBox(id, `สมมติฐานเรื่อง ${o.brand}`),
             id === "cpall" ? el("a", { class: "ctx-go", href: "#/evolution" }, "ทบทวนกับบทวิเคราะห์ที่เปลี่ยนไป", svgIcon("arrow")) : null);
         })) : null,
-        noteOthers.length ? el("label", { class: "hypo-add" }, "จดเรื่องหุ้นอื่น ",
+        noteOthers.length ? el("label", { class: "hypo-add" }, noteIds.length ? "เพิ่มบันทึกบริษัทอื่น " : "เลือกบริษัทเพื่อเริ่มจด ",
           el("select", { onchange: e => { if (e.target.value) { noteExtra.add(e.target.value); render();
             requestAnimationFrame(() => document.getElementById(`note-${e.target.value}`)?.focus()); } } },
             el("option", { value: "" }, "เลือกบริษัท"), noteOthers.map(o => el("option", { value: o.id }, `${o.brand} (${o.ticker})`)))) : null,
@@ -951,7 +951,7 @@ async function practiceList() {
   const list = byLevel((await getJSON("/api/exercises")).body || [], stage);
   markSeen("deep");
   const done = id => (loadPractice(id).stage === "done");
-  page("ฝึกคิดจากตัวเลขจริง", "ตอบด้วยความคิดของคุณ แล้วเทียบกับเหตุผลของนักวิเคราะห์ Trinity ไม่มีถูกผิด",
+  page("ฝึกคิดจากตัวเลขจริง", "เลือกโจทย์ที่สนใจ ลองตอบด้วยตัวเอง แล้วดูเหตุผลของนักวิเคราะห์ Trinity",
     progressBar(list.filter(ex => done(ex.id)).length, list.length, "ทำแล้ว"),
     el("div", { class: "ex-grid" }, list.map(ex => el("a", { class: "ex" + (done(ex.id) ? " is-done" : ""), href: `#/practice/${ex.id}` },
       el("span", { class: "ex-top" }, logoPlate("cpall", "7-Eleven", "av"), el("span", {}, "CPALL"),
@@ -1136,7 +1136,7 @@ async function practicePage(id) {
     const warn = el("p", { class: "status", role: "status" });
     return el("form", { class: "think easy", onsubmit: e => {
       e.preventDefault();
-      if (!picks.reasons.size) { warn.textContent = "เลือกอย่างน้อย 1 ข้อก่อน ไม่มีถูกผิด เลือกตามที่คุณคิด"; return; }
+      if (!picks.reasons.size) { warn.textContent = "เลือกอย่างน้อย 1 ข้อตามที่คุณคิด แล้วดูคำอธิบายของนักวิเคราะห์"; return; }
       const said = sentence.value.trim();
       state.picks = { reasons: [...picks.reasons].sort(), risks: [...picks.risks].sort(), sentence: said };
       state.first = {
@@ -1147,7 +1147,7 @@ async function practicePage(id) {
       track("exercise_compare", { id, mode: "deep" });
       render();
     } },
-      el("p", { class: "easy-k" }, "ไม่ต้องพิมพ์ยาว แตะเลือกตามที่คุณคิด ไม่มีถูกผิด แล้วเทียบกับนักวิเคราะห์"),
+      el("p", { class: "easy-k" }, "เลือกเหตุผลที่คิดว่าเป็นไปได้ แล้วดูคำอธิบายของนักวิเคราะห์"),
       el("fieldset", { class: "pick-step" }, el("legend", {}, "1. " + st.reasonPrompt), opts(st.reasons, "reasons")),
       riskPart, sentPart, warn,
       el("div", { class: "actions" }, el("button", { type: "submit" }, "เทียบกับนักวิเคราะห์")));
@@ -1735,7 +1735,7 @@ async function budgetPage() {
   if (!fees) { page("คำนวณงบซื้อหุ้น", null, el("p", { class: "panel" }, "ยังโหลดอัตราค่าธรรมเนียมไม่ได้")); return; }
   const baht = n => n.toLocaleString("th-TH", { maximumFractionDigits: 2 });
   const budget = el("input", { id: "b-budget", type: "number", min: "1", step: "1", inputmode: "decimal", value: "5000" });
-  const price = el("input", { id: "b-price", type: "number", min: "0.01", step: "0.01", inputmode: "decimal", placeholder: "เช่น 50" });
+  const price = el("input", { id: "b-price", type: "number", min: "0.01", step: "0.01", inputmode: "decimal", placeholder: "เช่น 50", "aria-describedby": "b-price-help" });
   const channel = el("select", { id: "b-channel" }, fees.channels.map(c => el("option", { value: c.id }, `${c.label} (${c.ratePct}%)`)));
   const out = el("div", { "aria-live": "polite" });
   const update = () => {
@@ -1760,7 +1760,9 @@ async function budgetPage() {
     el("div", { class: "panel" },
       el("label", { for: "b-budget" }, "งบที่อยากลองตั้ง (บาท)"), budget,
       el("label", { for: "b-price" }, "ราคาต่อหุ้น (บาท)"), price,
-      el("label", { for: "b-channel" }, "ช่องทางซื้อขาย"), channel),
+      el("p", { class: "note", id: "b-price-help" }, "ใส่ราคาที่ต้องการทดลอง เช่น 50 บาท ดูราคาล่าสุดจากแอปซื้อขายหรือเว็บไซต์ตลาดหลักทรัพย์"),
+      el("label", { for: "b-channel" }, "ช่องทางและประเภทบัญชี"), channel,
+      el("p", { class: "note" }, "แต่ละช่องทางมีค่าธรรมเนียมต่างกัน เลือกตามบัญชีที่ต้องการทดลอง")),
     out,
     el("p", { class: "note" }, `อัตราค่าธรรมเนียม Trinity ช่วง${fees.tier} ตรวจเมื่อ ${fees.checked} จาก `,
       el("a", { href: fees.source, target: "_blank", rel: "noopener noreferrer" }, fees.sourceTitle), ". ", fees.notes.join(", "),
