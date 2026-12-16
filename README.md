@@ -11,6 +11,7 @@
 | 💬 LINE OA | ID **@779lmxuw** · [เพิ่มเพื่อน](https://line.me/R/ti/p/@779lmxuw) ([วิธีใช้](#line-oa)) |
 | 🤖 MCP สำหรับ AI ตัวอื่น | `https://hoon-klai-tua.vercel.app/api/mcp` ([วิธีเชื่อม](#mcp-ให้-ai-ตัวอื่นใช้-research-engine-เดียวกัน)) |
 | ✅ ผลทดสอบ | Unit tests 390/390 · คำตอบ AI ชุด 54 ข้อบนเว็บจริงผ่าน 53/54 ([ผลวัด](#การทดสอบและผลวัด)) |
+| 🗺️ แผนงานหลังส่ง | [Backend Ideal และ P2–P3](docs/ROADMAP.md) |
 
 ## สารบัญ
 
