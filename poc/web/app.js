@@ -845,6 +845,7 @@ async function evolutionPage() {
 }
 
 async function workspacePage() {
+  const pilotAvailable = typeof p2Config === "function" && !!(await p2Config());
   const area = el("div", {});
   const ups = (await getJSON("/api/updates")).body;
   const updates = Array.isArray(ups) ? ups : [];
@@ -878,6 +879,16 @@ async function workspacePage() {
               localStorage.setItem("hkt-watch", JSON.stringify(readWatch().filter(x => x !== id))); render();
             } }, "เลิกติดตาม"));
         }))) : null,
+      pilotAvailable ? el("section", { class: "panel" },
+        el("h2", {}, "ทดลองจัดการพื้นที่ของฉัน"),
+        el("p", { class: "note" }, "ข้อมูลทดสอบใน Staging ยังไม่เชื่อมบัญชีหรือพอร์ตจริงของ Trinity"),
+        el("div", { class: "tool-row" },
+          el("a", { href: "#/demo/account" }, el("span", {}, "สมาชิกและซิงก์ข้อมูล", el("small", {}, "ทดลองบันทึกและดึงข้อมูลข้ามเครื่อง"))),
+          el("a", { href: "#/demo/alerts" }, el("span", {}, "ตั้งค่าการแจ้งเตือน", el("small", {}, "ทดลองเลือกช่องทางและความยินยอม"))),
+          el("a", { href: "#/demo/portfolio" }, el("span", {}, "พอร์ตและบันทึก", el("small", {}, "ทดลองบันทึกพอร์ตจำลอง"))),
+          el("a", { href: "#/demo/program" }, el("span", {}, "Start Small และชวนเพื่อน", el("small", {}, "ทดลองดูความพร้อมและโค้ดชวนเพื่อน"))),
+          el("a", { href: "#/demo/levels" }, el("span", {}, "เนื้อหาตามระดับ", el("small", {}, "ทดลองสลับระดับลูกค้า"))),
+          el("a", { href: "#/demo/stocks" }, el("span", {}, "โหวตหุ้นที่อยากให้เพิ่ม", el("small", {}, "บันทึกโหวตในฐานข้อมูลทดสอบ"))))) : null,
       el("section", { class: "ws-notes" }, el("h2", {}, "บันทึกความคิดเกี่ยวกับหุ้น"),
         el("p", { class: "note" }, noteIds.length
           ? "คุณคิดอย่างไรกับแต่ละหุ้น และอะไรจะทำให้เปลี่ยนใจ แก้ได้ตลอด บันทึกให้เอง"
@@ -1820,6 +1831,7 @@ function extLink(href, label, cls, onclick) {
 }
 
 async function servicesPage() {
+  const pilotAvailable = typeof p2Config === "function" && !!(await p2Config());
   const services = (await getJSON("/api/services")).body || [];
   track("offer_view", {});
   page("บริการ Trinity", "ลิงก์บริการด้านล่างเปิดเว็บไซต์ทางการของ Trinity",
@@ -1827,6 +1839,12 @@ async function servicesPage() {
       el("h2", {}, s.title), el("p", {}, s.description),
       extLink(s.url, SERVICE_CTA[s.id] || `ไปหน้า ${s.title}`, s.eopening ? "button" : "button secondary",
         () => s.eopening ? track("eopening_click", {}) : track("service_request", { service: s.id }))))),
+    pilotAvailable ? el("section", { class: "panel" },
+      el("h2", {}, "ทดลองบริการใน Staging"),
+      el("p", { class: "note" }, "ยังไม่ได้นัดเจ้าหน้าที่หรือส่งข้อมูลเปิดบัญชีจริง"),
+      el("div", { class: "actions" },
+        el("a", { class: "button secondary", href: "#/demo/expert" }, "ทดลองนัดคุยกับผู้เชี่ยวชาญ"),
+        el("a", { class: "button secondary", href: "#/demo/eopening" }, "ทดลองขั้นตอนเปิดบัญชี"))) : null,
     el("div", { class: "related-links" }, el("a", { href: "#/start" }, "ดูขั้นตอนเปิดบัญชี"),
       el("a", { href: "#/budget" }, "คำนวณงบและค่าธรรมเนียม")),
     el("p", { class: "note" }, "หุ้นใกล้ตัวไม่เก็บชื่อ เบอร์โทร หรือข้อมูลส่วนตัวของคุณ"));
@@ -1930,8 +1948,6 @@ async function statusPage() {
       ["P2 Controlled Pilot (เฉพาะ Staging Preview)", "สมาชิก & ซิงก์ข้ามเครื่อง, แจ้งเตือน & PDPA consent log, Expert Connect + Staff Inbox (#/demo/staff), โหวตหุ้น (#/demo/stocks), E-Opening (#/demo/eopening) และ LINE LIFF (#/demo/liff)"],
       ["P3 ขยายผล (เฉพาะ Staging Preview)", "พอร์ตจำลอง + Journal (#/demo/portfolio), Dashboard รวมยอดจริง (#/demo/dashboard), Start Small + ชวนเพื่อน (#/demo/program) และ 4 ระดับลูกค้า (#/demo/levels)"]]),
     ...(lineInfo.ready ? [] : [group("พร้อมแล้ว รอเชื่อมบัญชี", "forecast", [["LINE OA", "ระบบตอบแชตพร้อม รอบัญชี LINE ของทีม"]])]),
-    group("ตัวอย่างกดได้ ใช้ข้อมูลสมมติ (ยังไม่ทำงานจริง)", "forecast",
-      (typeof DEMO_LIST !== "undefined" ? DEMO_LIST : []).map(([plan, title, , href]) => [el("a", { href }, title), `แผน ${plan}`])),
     group("ยังไม่มีในต้นแบบนี้", "risk", [
       ["Login / สมาชิกจริง และเก็บข้อมูลข้ามเครื่อง", "มีแค่ตัวอย่าง"], ["เชื่อมบัญชีหรือพอร์ตจริง", "มีแค่ตัวอย่างพอร์ตสมมติ"], ["ราคาหุ้นสด"],
       ["แจ้งเตือนทางอีเมลหรือ LINE จริง", "มีแค่ตัวอย่างหน้าตั้งค่า ต้องขอความยินยอมตาม PDPA ก่อน"],
