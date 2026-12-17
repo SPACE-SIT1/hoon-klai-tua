@@ -2001,8 +2001,11 @@ function renderSteps(hash) {
 }
 
 let routeVersion = 0;
+let routeAbort = null;
 function route() {
   routeVersion++;
+  if (routeAbort) routeAbort.abort();
+  routeAbort = typeof AbortController !== "undefined" ? new AbortController() : null;
   const hash = location.hash || "#/";
   delete document.body.dataset.welcome;
   renderSteps(hash);
