@@ -74,6 +74,11 @@
 
 ## P2 Controlled Pilot
 
+**สถานะ ณ 17 ธ.ค. 2569 (Staging Prototype Implemented & Validated)**
+- **สมาชิกและพื้นที่ส่วนตัว, แจ้งเตือน & PDPA Preference Center, และ Expert Connect**: สร้างสคีมาแยกใน `docs/supabase_p2_staging.sql` (`p2_workspaces`, `p2_alert_prefs`, `p2_consent_logs`, `p2_expert_bookings` พร้อม RLS และ RPC `p2_delete_my_data`) บนโปรเจ็กต์ `hoon-i3-staging`, เพิ่ม `/api/p2/*` ใน `poc/p2_store.py` + `app.py` (เปิดเฉพาะ Vercel Preview; Production คืน `503 unavailable`) และเพิ่ม `poc/web/p2.js` สำหรับหน้า `#/demo/account`, `#/demo/alerts`, `#/demo/expert` (fallback กลับไปใช้ `demo.js` บน `localStorage` อัตโนมัติเมื่ออยู่บน Production)
+- **ผลทดสอบ 17 ธ.ค. 2569**: unit tests ผ่านครบ `465` ข้อ (`tests/test_p2_store.py` 6 ข้อ) และทดสอบ Live E2E กับ `hoon-i3-staging` (`P2_LIVE_E2E_OK`) ครบทั้งซิงก์ workspace, บันทึก PDPA consent log, จอง/ยกเลิก Expert Connect และลบข้อมูลผู้ใช้
+- **ยังค้างก่อนเปิดใช้งานจริงกับ Trinity**: การเชื่อม E-Opening API, บัญชี/ช่องทางรับคำขอของเจ้าหน้าที่ Trinity จริง, LINE LIFF, และการเพิ่มบริษัท/เอกสารชุดใหม่หลังได้รับสิทธิ์
+
 รายการต่อไปนี้เป็นข้อเสนอสำหรับเปลี่ยนตัวอย่างให้ใช้งานจริง เริ่มได้เมื่อกำหนดข้อมูล สิทธิ์ ผู้รับผิดชอบ และวิธีประเมินกับ Trinity แล้ว
 
 | งาน | ขอบเขตเสนอ | ผลที่ตรวจได้ | ข้อที่รอตัดสินใจ |
