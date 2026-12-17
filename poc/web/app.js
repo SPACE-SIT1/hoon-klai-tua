@@ -1926,7 +1926,7 @@ async function statusPage() {
       ["I2 ดึงเอกสารอัตโนมัติ (i2-staging-worker)", "สแกนและเก็บเวอร์ชัน PDF (SHA-256) + รายงานคุณภาพลง private Vercel Blob ใน Staging"],
       ["I3 คิวตรวจและอนุมัติ (เฉพาะ Staging Preview)", "แยกฐาน Supabase + บทบาท drafter → reviewer → publisher พร้อมประวัติ audit และแจ้งเตือนเมื่อเอกสารเปลี่ยน"],
       ["I4 การค้นและชุดประเมิน 102 ข้อ", "Period-aware rerank (MRR 0.829), ถามต่อหลายตา และทดสอบ 102 ข้อครอบคลุมทั้ง 5 บริษัท"],
-      ["I5 วัดผลต่อเนื่อง (i5-eval)", "บันทึกแนวโน้มคุณภาพตามตารางอัตโนมัติ พร้อมชุด unit test 471 ข้อผ่านทั้งหมด"],
+      ["I5 วัดผลต่อเนื่อง (i5-eval)", "บันทึกแนวโน้มคุณภาพตามตารางอัตโนมัติ พร้อมชุด unit test 475 ข้อผ่านทั้งหมด"],
       ["P2 Controlled Pilot (เฉพาะ Staging Preview)", "สมาชิก & ซิงก์ข้ามเครื่อง, แจ้งเตือน & PDPA consent log, Expert Connect + Staff Inbox (#/demo/staff), โหวตหุ้น (#/demo/stocks), E-Opening (#/demo/eopening) และ LINE LIFF (#/demo/liff)"],
       ["P3 ขยายผล (เฉพาะ Staging Preview)", "พอร์ตจำลอง + Journal (#/demo/portfolio), Dashboard รวมยอดจริง (#/demo/dashboard), Start Small + ชวนเพื่อน (#/demo/program) และ 4 ระดับลูกค้า (#/demo/levels)"]]),
     ...(lineInfo.ready ? [] : [group("พร้อมแล้ว รอเชื่อมบัญชี", "forecast", [["LINE OA", "ระบบตอบแชตพร้อม รอบัญชี LINE ของทีม"]])]),
