@@ -24,31 +24,6 @@ class _Resp:
 
 
 class I3SyncTest(unittest.TestCase):
-    def test_sync_reports_only_pushes_new_and_changed_documents(self):
-        calls = []
-
-        def fake_ingest(source_id, company_id, sha256, url, pages):
-            calls.append((source_id, company_id, sha256, url, pages))
-            return True
-
-        reports = [{
-            'source': 'cpall-set',
-            'company': 'cpall',
-            'status': 'ok',
-            'documents': [
-                {'source': 'doc-new', 'status': 'new', 'sha256': 'a' * 64, 'url': 'https://example.org/new.pdf', 'quality': {'pages': 5}},
-                {'source': 'doc-same', 'status': 'unchanged', 'sha256': 'b' * 64, 'url': 'https://example.org/same.pdf', 'quality': {'pages': 3}},
-                {'source': 'doc-chg', 'status': 'changed', 'sha256': 'c' * 64, 'url': 'https://example.org/chg.pdf', 'quality': {'pages': 8}},
-                {'status': 'error', 'url': 'https://example.org/bad.pdf', 'error': 'HTTPError'},
-            ],
-        }]
-        synced = i3_sync.sync_reports(reports, ingest=fake_ingest)
-        self.assertEqual(synced, ['doc-new', 'doc-chg'])
-        self.assertEqual(calls, [
-            ('doc-new', 'cpall', 'a' * 64, 'https://example.org/new.pdf', 5),
-            ('doc-chg', 'cpall', 'c' * 64, 'https://example.org/chg.pdf', 8),
-        ])
-
     def test_sync_sqlite_backfills_latest_version_per_source(self):
         with tempfile.TemporaryDirectory() as tmp:
             db = Path(tmp) / 'staging.sqlite'
@@ -80,3 +55,31 @@ class I3SyncTest(unittest.TestCase):
             'p_source_id': 's1', 'p_company_id': 'cpall', 'p_hash': 'd' * 64,
             'p_url': 'https://example.org/a.pdf', 'p_pages': 12,
         })
+
+    def test_reconcile_retries_failed_sources_and_continues(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            db = Path(tmp) / 'staging.sqlite'
+            for source_id in ('s1', 's2'):
+                document_monitor.check_document(db, {'id': source_id, 'company': 'bjc', 'url': f'https://example.org/{source_id}.pdf'}, lambda _: b'%PDF-1.4 demo', lambda _: ['sample text ' * 10])
+            calls = []
+            def first(source_id, *_):
+                calls.append(source_id)
+                if source_id == 's1': raise OSError('offline')
+                return True
+            result = i3_sync.reconcile_sqlite(db, ingest=first)
+            self.assertEqual(result['synced'], ['s2'])
+            self.assertEqual(result['failed'], [{'source': 's1', 'error': 'OSError'}])
+            second = i3_sync.reconcile_sqlite(db, ingest=lambda source_id, *_: calls.append(source_id) or True)
+            self.assertEqual(second['synced'], ['s1', 's2'])
+            self.assertEqual(second['failed'], [])
+            self.assertEqual(calls, ['s1', 's2', 's1', 's2'])
+
+    def test_reconcile_reports_invalid_source_without_stopping_other_sources(self):
+        import sqlite3
+        with tempfile.TemporaryDirectory() as tmp:
+            db = Path(tmp) / 'staging.sqlite'
+            document_monitor.check_document(db, {'id': 's1', 'company': 'bjc', 'url': 'https://example.org/a.pdf'}, lambda _: b'%PDF-1.4 demo', lambda _: ['sample text ' * 10])
+            with sqlite3.connect(db) as conn:
+                conn.execute("UPDATE document_versions SET pages_json='bad json'")
+            result = i3_sync.reconcile_sqlite(db, ingest=lambda *_: self.fail('invalid source must not be sent'))
+            self.assertEqual(result['failed'][0]['source'], 's1')

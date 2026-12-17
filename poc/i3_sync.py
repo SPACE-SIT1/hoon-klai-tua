@@ -46,46 +46,20 @@ def ingest_source(source_id, company_id, sha256, url, pages, *, opener=urlopen):
     return True
 
 
-def sync_reports(reports, *, ingest=None):
-    """Push new/changed staged documents from pipeline reports into I3 staging."""
+def reconcile_sqlite(db_path, *, ingest=None):
+    """Retry every latest staged version; report failures without dropping others."""
     if ingest is None:
         if not configured():
-            return []
-        ingest = ingest_source
-    synced = []
-    for report in reports:
-        company = report.get('company')
-        for doc in report.get('documents', []):
-            if doc.get('status') not in ('new', 'changed'):
-                continue
-            pages = (doc.get('quality') or {}).get('pages', 0)
-            source_id = doc.get('source')
-            sha256 = doc.get('sha256')
-            url = doc.get('url')
-            if not (source_id and company and sha256 and url and pages >= 1):
-                continue
-            try:
-                if ingest(source_id, company, sha256, url, pages):
-                    synced.append(source_id)
-            except Exception as error:
-                LOGGER.warning('I3 source sync failed for %s: %s', source_id, type(error).__name__)
-    return synced
-
-
-def sync_sqlite(db_path, *, ingest=None):
-    """Backfill latest version of every staged document in SQLite into I3 staging."""
-    if ingest is None:
-        if not configured():
-            return []
+            raise ValueError('I3 staging is not configured')
         ingest = ingest_source
     if not Path(db_path).exists():
-        return []
+        raise ValueError('I2 staging database not found')
     with sqlite3.connect(str(db_path)) as db:
         has_table = db.execute(
             "SELECT 1 FROM sqlite_master WHERE type='table' AND name='document_versions'"
         ).fetchone()
         if not has_table:
-            return []
+            return {'synced': [], 'failed': []}
         rows = db.execute('''
             SELECT v.source_id, v.company, v.sha256, v.url, v.pages_json
             FROM document_versions v
@@ -94,12 +68,25 @@ def sync_sqlite(db_path, *, ingest=None):
             ) latest ON latest.max_id = v.id
             ORDER BY v.id
         ''').fetchall()
-    synced = []
+    result = {'synced': [], 'failed': []}
     for source_id, company, sha256, url, pages_json in rows:
-        pages = len(json.loads(pages_json))
-        if pages >= 1 and ingest(source_id, company, sha256, url, pages):
-            synced.append(source_id)
-    return synced
+        try:
+            pages = len(json.loads(pages_json))
+            if pages < 1 or not ingest(source_id, company, sha256, url, pages):
+                raise ValueError('source could not be synced')
+            result['synced'].append(source_id)
+        except Exception as error:
+            LOGGER.warning('I3 source sync failed for %s: %s', source_id, type(error).__name__)
+            result['failed'].append({'source': source_id, 'error': type(error).__name__})
+    return result
+
+
+def sync_sqlite(db_path, *, ingest=None):
+    """Backfill latest versions; fail explicitly if any item did not sync."""
+    result = reconcile_sqlite(db_path, ingest=ingest)
+    if result['failed']:
+        raise RuntimeError(f"I3 sync failed for {len(result['failed'])} source(s)")
+    return result['synced']
 
 
 def main():

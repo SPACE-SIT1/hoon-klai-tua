@@ -46,6 +46,7 @@ def main():
     parser.add_argument('--company', choices=sorted(HOSTS), required=True)
     parser.add_argument('--url', required=True)
     parser.add_argument('--blob', action='store_true')
+    parser.add_argument('--require-i3', action='store_true')
     parser.add_argument('--blob-prefix', default=document_blob.DEFAULT_PREFIX)
     args = parser.parse_args()
     validate(args.company, args.url)
@@ -53,11 +54,24 @@ def main():
         document_blob.pull_state(args.db, prefix=args.blob_prefix)
     result = submit(args.db, args.company, args.url)
     payload = {'mode': 'manual', 'company': args.company, 'document': result}
-    if i3_sync.configured():
-        payload['i3Synced'] = i3_sync.sync_reports([{'company': args.company, 'documents': [{**result, 'url': args.url}]}])
     if args.blob:
         payload['blobUploaded'] = document_blob.push_state(args.db, report=payload, prefix=args.blob_prefix)
+    failed = False
+    if i3_sync.configured():
+        try:
+            payload['i3Sync'] = i3_sync.reconcile_sqlite(args.db)
+            failed = bool(payload['i3Sync']['failed'])
+        except Exception as error:
+            payload['i3Sync'] = {'synced': [], 'failed': [{'source': 'reconciliation', 'error': type(error).__name__}]}
+            failed = True
+    elif args.require_i3:
+        payload['i3Sync'] = {'synced': [], 'failed': [{'source': 'configuration', 'error': 'NotConfigured'}]}
+        failed = True
+    if failed:
+        print('::error::I3 staging sync incomplete; inspect i3Sync. The next run retries.', flush=True)
     print(json.dumps(payload, ensure_ascii=False), flush=True)
+    if failed:
+        raise SystemExit(1)
 
 
 if __name__ == '__main__':

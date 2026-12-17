@@ -119,6 +119,7 @@ def main():
     parser.add_argument('--interval-seconds', type=int, help='Repeat on a persistent worker at this interval')
     parser.add_argument('--blob', action='store_true', help='Sync staging state to/from private Vercel Blob (BLOB_READ_WRITE_TOKEN)')
     parser.add_argument('--blob-prefix', default=document_blob.DEFAULT_PREFIX, help='Blob key prefix (default: i2-staging)')
+    parser.add_argument('--require-i3', action='store_true', help='Fail if I3 staging is not configured or any source fails to sync')
     parser.add_argument('--allow-partial', action='store_true',
                         help='Exit 0 if at least one approved source succeeded (still records per-source errors)')
     args = parser.parse_args()
@@ -133,16 +134,28 @@ def main():
             sources = json.load(file)
         reports = [run_source(args.db, source, limit=args.limit) for source in sources]
         payload = {'checkedAt': datetime.now(timezone.utc).isoformat(timespec='seconds'), 'sources': reports}
-        if i3_sync.configured():
-            payload['i3Synced'] = i3_sync.sync_reports(reports)
+        # Persist the I2 versions before attempting I3; a later run can retry every latest version.
         if args.blob:
             payload['blobUploaded'] = document_blob.push_state(args.db, report=payload, prefix=args.blob_prefix)
+        i3_failed = False
+        if i3_sync.configured():
+            try:
+                payload['i3Sync'] = i3_sync.reconcile_sqlite(args.db)
+                i3_failed = bool(payload['i3Sync']['failed'])
+            except Exception as error:
+                payload['i3Sync'] = {'synced': [], 'failed': [{'source': 'reconciliation', 'error': type(error).__name__}]}
+                i3_failed = True
+        elif args.require_i3:
+            payload['i3Sync'] = {'synced': [], 'failed': [{'source': 'configuration', 'error': 'NotConfigured'}]}
+            i3_failed = True
+        if i3_failed:
+            print('::error::I3 staging sync incomplete; inspect i3Sync in the run output. The next run retries.', flush=True)
         print(json.dumps(payload, ensure_ascii=False), flush=True)
         for problem in failure_summary(reports):
             print(f'::warning::I2 {problem}', flush=True)
         has_error = any(report['status'] == 'error' for report in reports)
         has_ok = any(report['status'] == 'ok' for report in reports)
-        return (not has_error) or (args.allow_partial and has_ok)
+        return not i3_failed and ((not has_error) or (args.allow_partial and has_ok))
     if args.interval_seconds:
         run_schedule(run, threading.Event().wait, args.interval_seconds)
     elif not run():

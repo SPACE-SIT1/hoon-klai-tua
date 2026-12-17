@@ -146,3 +146,32 @@ class PipelineTest(unittest.TestCase):
             raise HTTPError('https://example.org/a.pdf', 429, 'Too Many Requests', {}, None)
         result = document_pipeline.run_source(Path('unused'), source, stage=fail)
         self.assertEqual(result['documents'][0]['httpStatus'], 429)
+
+    def test_sync_failure_fails_even_if_partial_allowed_and_preserves_blob(self):
+        import json
+        import sys
+        from unittest.mock import patch
+        with tempfile.TemporaryDirectory() as tmp:
+            registry = Path(tmp) / 'sources.json'
+            registry.write_text(json.dumps([{'id':'source', 'company':'cpall', 'permission':'approved'}]))
+            events = []
+            def push(*args, **kwargs): events.append('blob'); return []
+            def reconcile(*args, **kwargs): events.append('sync'); return {'synced': [], 'failed': [{'source':'source', 'error':'OSError'}]}
+            argv = ['pipeline', '--db', str(Path(tmp) / 'db'), '--registry', str(registry), '--blob', '--allow-partial', '--require-i3']
+            with patch.object(sys, 'argv', argv), patch.object(document_pipeline.document_blob, 'pull_state'), \
+                 patch.object(document_pipeline.document_blob, 'push_state', side_effect=push), \
+                 patch.object(document_pipeline.i3_sync, 'configured', return_value=True), \
+                 patch.object(document_pipeline.i3_sync, 'reconcile_sqlite', side_effect=reconcile), \
+                 patch.object(document_pipeline, 'run_source', return_value={'source':'source','status':'ok','documents':[]}):
+                with self.assertRaises(SystemExit): document_pipeline.main()
+            self.assertEqual(events, ['blob', 'sync'])
+
+    def test_required_i3_missing_fails(self):
+        import json
+        import sys
+        from unittest.mock import patch
+        with tempfile.TemporaryDirectory() as tmp:
+            registry = Path(tmp) / 'sources.json'; registry.write_text(json.dumps([]))
+            argv = ['pipeline', '--db', str(Path(tmp) / 'db'), '--registry', str(registry), '--require-i3']
+            with patch.object(sys, 'argv', argv), patch.object(document_pipeline.i3_sync, 'configured', return_value=False):
+                with self.assertRaises(SystemExit): document_pipeline.main()

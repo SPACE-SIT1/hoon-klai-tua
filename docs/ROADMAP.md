@@ -41,6 +41,10 @@
 
 ### I3 หน้าแอดมินตรวจ อนุมัติ และประวัติ
 
+**ความทนทานของการซิงก์ I2 → I3 (branch ทดสอบ)** worker บันทึกฐาน I2 ลง Blob ก่อน แล้วเทียบและส่งเวอร์ชันล่าสุดของทุก source ไป I3 ทุกครั้ง รวมทั้งเอกสารที่ไม่เปลี่ยน หากมีรายการซิงก์ล้ม จะสรุปใน `i3Sync.failed`, แสดง error ใน GitHub Actions และทำให้รอบล้ม แม้เปิด `--allow-partial`; รอบถัดไปจะลองใหม่ทั้งชุด หาก staging workflow ขาดค่า I3 จะ fail แทนการข้าม การแจ้งเตือนอาศัยการตั้งค่า GitHub ของสมาชิก ยังไม่มี LINE/อีเมลเฉพาะจากระบบ
+
+**ทดสอบ 17 ธ.ค. 2569** backfill จาก I2 staging ได้ 33/33 แหล่ง ไม่พบ error; I3 staging มี 34 sources หลัง backfill (รวมแหล่งเดิม) ทดสอบ I3 API กับบัญชีสมมติ: ผู้ไม่มีสิทธิ์ถูกปฏิเสธ, ส่งตรวจ ส่งกลับ แก้ไข อนุมัติ เผยแพร่ ตรวจประวัติ และเปลี่ยน source แล้วรายการต้องตรวจใหม่และไม่แสดงใน published ผ่าน; ลบบัญชีและข้อมูลทดสอบแล้ว อีกการทดสอบจำลอง sync ล้มหนึ่งครั้งและซิงก์เวอร์ชันเดิมสำเร็จในรอบถัดไปกับ staging จริง ข้อมูล user ของ Trinity และ Production ไม่ถูกใช้ในการทดสอบ เหลือรอบ schedule บน main หลัง merge และตรวจสถานะจริงรายแหล่ง
+
 **สถานะ ณ 17 ธ.ค. 2569 (Implemented & Validated in Staging)** [PR #83](https://github.com/SPACE-SIT1/hoon-klai-tua/pull/83), [PR #84](https://github.com/SPACE-SIT1/hoon-klai-tua/pull/84), [PR #85](https://github.com/SPACE-SIT1/hoon-klai-tua/pull/85) และ [PR #89](https://github.com/SPACE-SIT1/hoon-klai-tua/pull/89) merge เข้า `main` แล้ว:
 - แยกฐานข้อมูลและระบบยืนยันตัวตนในโปรเจ็กต์ Supabase Staging (`hoon-i3-staging`) พร้อมสคีมา RLS/RPC ใน `docs/supabase_i3_staging.sql` และ `poc/review_auth.py` (เปิดใช้งานเฉพาะ Vercel Preview เมื่อ `I3_ENABLED=1` ส่วน Production คืน `503 unavailable`)
 - เชื่อม I2 → I3 อัตโนมัติผ่าน `poc/i3_sync.py` (ส่งเอกสาร `new`/`changed` เข้า `i3_ingest_source` และทำเครื่องหมาย `needs_review` รายการที่อ้างอิง hash เก่า) พร้อม backfill เอกสารตัวอย่าง 6 รายการครบทั้ง 5 บริษัท
