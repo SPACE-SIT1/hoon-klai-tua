@@ -97,7 +97,8 @@ class McpTest(unittest.TestCase):
         self.assertEqual(data["status"], "refused")
 
     def test_ask_is_rate_limited_like_the_web(self):
-        with patch.dict("os.environ", {"HOON_RATE_ASK": "2/60"}):
+        with patch.dict("os.environ", {"HOON_RATE_ASK": "2/60"}), \
+                patch("poc.ratelimit.time.time", return_value=120.0):
             statuses = [tool("ask_cpall", {"question": "ควรซื้อ CPALL ไหม"}, i)[1]["result"]["structuredContent"]["status"]
                         for i in range(3)]
         self.assertEqual(statuses, ["refused", "refused", "rate_limited"])
@@ -108,7 +109,8 @@ class McpTest(unittest.TestCase):
         self.assertIn('href="#/mcp"', call("GET", "/")[1].decode("utf-8"))
 
     def test_tool_calls_are_rate_limited(self):
-        with patch.dict("os.environ", {"HOON_RATE_MCP": "2/60"}):
+        with patch.dict("os.environ", {"HOON_RATE_MCP": "2/60"}), \
+                patch("poc.ratelimit.time.time", return_value=120.0):
             codes = [tool("get_research_card", {}, i)[1] for i in range(3)]
         self.assertIn("result", codes[1])
         self.assertEqual(codes[2]["error"]["code"], -32000)
