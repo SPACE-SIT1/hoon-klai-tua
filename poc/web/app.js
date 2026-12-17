@@ -2014,7 +2014,8 @@ function route() {
     onboarding: () => (typeof onboardingPage === "undefined" ? home() : onboardingPage()),
     guide: () => (typeof guidePage === "undefined" ? home() : guidePage(parts[1])),
     review: () => (typeof reviewPage === "undefined" ? home() : reviewPage()),
-    demo: () => (typeof DEMO_PAGES !== "undefined" && DEMO_PAGES[parts[1]] ? DEMO_PAGES[parts[1]]() : visionPage()),
+    demo: () => (typeof P2_PAGES !== "undefined" && P2_PAGES[parts[1]] ? P2_PAGES[parts[1]]()
+      : typeof DEMO_PAGES !== "undefined" && DEMO_PAGES[parts[1]] ? DEMO_PAGES[parts[1]]() : visionPage()),
   };
   const shown = (pages[parts[0]] || home)();
   // Update the guide link and open a tour only when it was requested.

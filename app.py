@@ -6,7 +6,7 @@ import os
 from pathlib import Path
 from urllib.parse import parse_qs
 
-from poc import card, companies, eval_history, events, exercise, gemini, general, kb_store, learning, line, mcp_server, model, news, practice_check, qa, ratelimit, review_auth
+from poc import card, companies, eval_history, events, exercise, gemini, general, kb_store, learning, line, mcp_server, model, news, p2_store, practice_check, qa, ratelimit, review_auth
 
 WEB_ROOT = Path(__file__).resolve().parent / "poc" / "web"
 ASSETS = {
@@ -16,6 +16,7 @@ ASSETS = {
     "/demo.js": ("demo.js", "text/javascript"),
     "/profile.js": ("profile.js", "text/javascript"),
     "/review.js": ("review.js", "text/javascript"),
+    "/p2.js": ("p2.js", "text/javascript"),
 }
 MAX_BODY = 8192
 
@@ -287,10 +288,57 @@ def i5_eval(environ):
     return 200, {'history': history}
 
 
+def _p2_call(fn, *args):
+    try:
+        return 200, fn(*args)
+    except p2_store.AuthError as error:
+        return error.status, {'status': 'error', 'message': str(error)}
+    except ValueError as error:
+        raise BadRequest(str(error))
+
+
+def p2_config(environ):
+    config = p2_store.public_config()
+    if not config:
+        return 503, {'status': 'unavailable'}
+    return 200, config
+
+
+def p2_state(environ):
+    return _p2_call(p2_store.get_state, environ)
+
+
+def p2_delete_state(environ):
+    return _p2_call(p2_store.delete_my_data, environ)
+
+
+def p2_workspace(environ):
+    return _p2_call(p2_store.save_workspace, environ, _json_body(environ))
+
+
+def p2_prefs(environ):
+    return _p2_call(p2_store.save_prefs, environ, _json_body(environ))
+
+
+def p2_booking_create(environ):
+    return _p2_call(p2_store.create_booking, environ, _json_body(environ))
+
+
+def p2_booking_cancel(environ):
+    return _p2_call(p2_store.cancel_booking, environ, _query(environ, "id"))
+
+
 ROUTES = {
     ('GET', '/api/i3/config'): i3_config,
     ('GET', '/api/i3/published'): i3_published,
     ('GET', '/api/i5/eval'): i5_eval,
+    ('GET', '/api/p2/config'): p2_config,
+    ('GET', '/api/p2/state'): p2_state,
+    ('DELETE', '/api/p2/state'): p2_delete_state,
+    ('POST', '/api/p2/workspace'): p2_workspace,
+    ('POST', '/api/p2/prefs'): p2_prefs,
+    ('POST', '/api/p2/booking'): p2_booking_create,
+    ('DELETE', '/api/p2/booking'): p2_booking_cancel,
     ("GET", "/api/search"): search,
     ("GET", "/api/brands"): brands,
     ("GET", "/api/card"): get_card,
