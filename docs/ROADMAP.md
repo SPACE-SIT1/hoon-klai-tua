@@ -55,6 +55,8 @@
 
 **ผลทดสอบส่งลิงก์ 17 ธ.ค. 2569** [BJC run 50001585012](https://github.com/SPACE-SIT1/hoon-klai-tua/actions/runs/50001585012) และ [MINT run 50001765681](https://github.com/SPACE-SIT1/hoon-klai-tua/actions/runs/50001765681) ส่ง PDF SET ผ่าน workflow จาก branch เข้าฐาน staging หลักได้อย่างละ 1 หน้า สถานะ new; ใน Blob prefix ทดสอบแยก ส่ง BJC ซ้ำได้ unchanged การทดสอบแบบจำลองยืนยันเมื่อเนื้อหาเปลี่ยนได้ changed และเก็บสองเวอร์ชัน รวมทั้งปฏิเสธลิงก์นอกโดเมนและ redirect ที่ไม่อนุญาต
 
+**ผลรอบตรวจปกติด้วยมือ 17 ธ.ค. 2569** [run 50001917590](https://github.com/SPACE-SIT1/hoon-klai-tua/actions/runs/50001917590) รายงาน BJC/MINT IR เป็น manual_input_required ตามที่ตั้งไว้ แต่ไฟล์ SET คงที่ทั้งสองตอบ HTTPError ในรอบนั้น แม้การส่งด้วยมือก่อนหน้าผ่าน จึงขึ้น failure ตามจริง ยังไม่ทราบรหัส HTTP ของรอบนี้และยังยืนยันความเสถียรไม่ได้
+
 ### I3 หน้าแอดมินตรวจ อนุมัติ และประวัติ
 
 **เป้าหมาย** ให้ทีมตรวจข้อมูลรายข้อและดูที่มา ประวัติ และสถานะเผยแพร่ได้

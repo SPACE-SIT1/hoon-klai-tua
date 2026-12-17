@@ -74,7 +74,10 @@ def run_source(db, source, discover=document_discovery.scan, stage=document_moni
             report['documents'].append({'url': url, **response})
         except Exception as error:
             report['status'] = 'error'
-            report['documents'].append({'url': url, 'status': 'error', 'error': type(error).__name__})
+            failure = {'url': url, 'status': 'error', 'error': type(error).__name__}
+            if isinstance(error, HTTPError):
+                failure['httpStatus'] = error.code
+            report['documents'].append(failure)
     return report
 
 
@@ -92,6 +95,8 @@ def failure_summary(reports):
         for doc in report.get('documents', []):
             if doc.get('status') in ('error', 'needs_review'):
                 error = doc.get('error') or doc.get('reason')
+                if doc.get('httpStatus') is not None:
+                    error = f"HTTP {doc['httpStatus']}"
                 items.append(f"{source}: {doc['status']}" + (f" ({error})" if error else ''))
     return items
 

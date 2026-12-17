@@ -138,3 +138,11 @@ class PipelineTest(unittest.TestCase):
         source = {'id': 'bjc-ir', 'company': 'bjc', 'permission': 'manual'}
         result = document_pipeline.run_source(Path('ignored'), source, lambda *_: self.fail('unexpected scan'), None)
         self.assertEqual(result['status'], 'manual_input_required')
+
+    def test_pdf_http_error_records_status(self):
+        from urllib.error import HTTPError
+        source = {'id': 'mint-set', 'company': 'mint', 'permission': 'approved', 'kind': 'fixed_pdf', 'url': 'https://example.org/a.pdf'}
+        def fail(*_):
+            raise HTTPError('https://example.org/a.pdf', 429, 'Too Many Requests', {}, None)
+        result = document_pipeline.run_source(Path('unused'), source, stage=fail)
+        self.assertEqual(result['documents'][0]['httpStatus'], 429)
