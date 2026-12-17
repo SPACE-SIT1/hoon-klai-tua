@@ -37,6 +37,8 @@ def _order_candidates(db_path, source_id, candidates):
 
 def run_source(db, source, discover=document_discovery.scan, stage=document_monitor.check_document,
                limit=None, resolve=document_discovery.resolve_viewer):
+    if source.get('permission') == 'manual':
+        return {'source': source['id'], 'status': 'manual_input_required', 'documents': []}
     if source.get('permission') != 'approved':
         return {'source': source['id'], 'status': 'skipped_permission', 'documents': []}
     report = {'source': source['id'], 'status': 'ok', 'documents': []}

@@ -133,3 +133,8 @@ class PipelineTest(unittest.TestCase):
         report = document_pipeline.run_source(Path('ignored'), source, discover=blocked)
         self.assertEqual(report['status'], 'error')
         self.assertEqual(report['httpStatus'], 403)
+
+    def test_manual_source_is_not_scanned(self):
+        source = {'id': 'bjc-ir', 'company': 'bjc', 'permission': 'manual'}
+        result = document_pipeline.run_source(Path('ignored'), source, lambda *_: self.fail('unexpected scan'), None)
+        self.assertEqual(result['status'], 'manual_input_required')
