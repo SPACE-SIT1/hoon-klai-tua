@@ -109,3 +109,40 @@ class PipelineTest(unittest.TestCase):
                     patch.object(sys, 'argv', ['poc.document_pipeline', '--db', str(Path(tmp) / 'db.sqlite'),
                                                '--registry', str(reg), '--allow-partial']):
                 document_pipeline.main()
+
+    def test_failure_summary_names_errors_and_skipped_sources(self):
+        reports = [
+            {'source': 'bjc-ir', 'status': 'error', 'error': 'ValueError', 'documents': []},
+            {'source': 'osp-resources', 'status': 'skipped_permission', 'documents': []},
+            {'source': 'cpall-set', 'status': 'ok', 'documents': []},
+        ]
+        self.assertEqual(document_pipeline.failure_summary(reports),
+                         ['bjc-ir: error (ValueError)', 'osp-resources: skipped_permission'])
+
+    def test_failure_summary_reports_document_failures(self):
+        reports = [{'source': 'ais', 'status': 'error', 'documents': [
+            {'status': 'needs_review', 'reason': 'ValueError'}]}]
+        self.assertEqual(document_pipeline.failure_summary(reports),
+                         ['ais: error', 'ais: needs_review (ValueError)'])
+
+    def test_http_failure_reports_status_for_diagnosis(self):
+        from urllib.error import HTTPError
+        source = {'id': 'mint', 'company': 'mint', 'permission': 'approved'}
+        def blocked(*_):
+            raise HTTPError('https://example.org/', 403, 'Forbidden', {}, None)
+        report = document_pipeline.run_source(Path('ignored'), source, discover=blocked)
+        self.assertEqual(report['status'], 'error')
+        self.assertEqual(report['httpStatus'], 403)
+
+    def test_manual_source_is_not_scanned(self):
+        source = {'id': 'bjc-ir', 'company': 'bjc', 'permission': 'manual'}
+        result = document_pipeline.run_source(Path('ignored'), source, lambda *_: self.fail('unexpected scan'), None)
+        self.assertEqual(result['status'], 'manual_input_required')
+
+    def test_pdf_http_error_records_status(self):
+        from urllib.error import HTTPError
+        source = {'id': 'mint-set', 'company': 'mint', 'permission': 'approved', 'kind': 'fixed_pdf', 'url': 'https://example.org/a.pdf'}
+        def fail(*_):
+            raise HTTPError('https://example.org/a.pdf', 429, 'Too Many Requests', {}, None)
+        result = document_pipeline.run_source(Path('unused'), source, stage=fail)
+        self.assertEqual(result['documents'][0]['httpStatus'], 429)

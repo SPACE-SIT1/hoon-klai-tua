@@ -7,6 +7,7 @@ import threading
 from datetime import datetime, timezone
 from pathlib import Path
 from urllib.parse import urlparse
+from urllib.error import HTTPError
 from . import document_blob, document_discovery, document_monitor
 
 
@@ -36,6 +37,8 @@ def _order_candidates(db_path, source_id, candidates):
 
 def run_source(db, source, discover=document_discovery.scan, stage=document_monitor.check_document,
                limit=None, resolve=document_discovery.resolve_viewer):
+    if source.get('permission') == 'manual':
+        return {'source': source['id'], 'status': 'manual_input_required', 'documents': []}
     if source.get('permission') != 'approved':
         return {'source': source['id'], 'status': 'skipped_permission', 'documents': []}
     report = {'source': source['id'], 'status': 'ok', 'documents': []}
@@ -44,6 +47,8 @@ def run_source(db, source, discover=document_discovery.scan, stage=document_moni
                   else discover(db, source))
     except (OSError, ValueError) as error:
         report.update(status='error', error=type(error).__name__)
+        if isinstance(error, HTTPError):
+            report['httpStatus'] = error.code
         return report
     ordered = _order_candidates(db, source['id'], result['candidates'])
     candidates = ordered if limit is None else ordered[:limit]
@@ -69,8 +74,31 @@ def run_source(db, source, discover=document_discovery.scan, stage=document_moni
             report['documents'].append({'url': url, **response})
         except Exception as error:
             report['status'] = 'error'
-            report['documents'].append({'url': url, 'status': 'error', 'error': type(error).__name__})
+            failure = {'url': url, 'status': 'error', 'error': type(error).__name__}
+            if isinstance(error, HTTPError):
+                failure['httpStatus'] = error.code
+            report['documents'].append(failure)
     return report
+
+
+def failure_summary(reports):
+    """Summarize incomplete sources without including document contents or URLs."""
+    items = []
+    for report in reports:
+        source = report['source']
+        status = report['status']
+        if status in ('error', 'skipped_permission'):
+            error = report.get('error')
+            if report.get('httpStatus') is not None:
+                error = f"HTTP {report['httpStatus']}"
+            items.append(f"{source}: {status}" + (f" ({error})" if error else ''))
+        for doc in report.get('documents', []):
+            if doc.get('status') in ('error', 'needs_review'):
+                error = doc.get('error') or doc.get('reason')
+                if doc.get('httpStatus') is not None:
+                    error = f"HTTP {doc['httpStatus']}"
+                items.append(f"{source}: {doc['status']}" + (f" ({error})" if error else ''))
+    return items
 
 
 def run_schedule(run, wait, interval):
@@ -108,6 +136,8 @@ def main():
         if args.blob:
             payload['blobUploaded'] = document_blob.push_state(args.db, report=payload, prefix=args.blob_prefix)
         print(json.dumps(payload, ensure_ascii=False), flush=True)
+        for problem in failure_summary(reports):
+            print(f'::warning::I2 {problem}', flush=True)
         has_error = any(report['status'] == 'error' for report in reports)
         has_ok = any(report['status'] == 'ok' for report in reports)
         return (not has_error) or (args.allow_partial and has_ok)

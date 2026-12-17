@@ -8,8 +8,18 @@ on:
         description: "Max PDFs per approved source per run"
         required: false
         default: "3"
+      company:
+        description: "Manual PDF company: bjc or mint (leave blank for scheduled scan)"
+        required: false
+      pdf_url:
+        description: "Direct public PDF URL from an allowed company or SET host"
+        required: false
   schedule:
     - cron: "0 1 * * *"  # 08:00 Asia/Bangkok daily
+
+concurrency:
+  group: i2-staging-worker
+  cancel-in-progress: false
 
 permissions:
   contents: read
@@ -29,14 +39,23 @@ jobs:
         env:
           BLOB_READ_WRITE_TOKEN: ${{ secrets.I2_STAGING_BLOB_TOKEN }}
           LIMIT: ${{ github.event.inputs.limit || '3' }}
+          COMPANY: ${{ github.event.inputs.company || '' }}
+          PDF_URL: ${{ github.event.inputs.pdf_url || '' }}
         run: |
           if [ -z "$BLOB_READ_WRITE_TOKEN" ]; then
-            echo "I2_STAGING_BLOB_TOKEN secret is not configured; skipping staging worker."
-            exit 0
+            echo "::error::I2_STAGING_BLOB_TOKEN secret is not configured; staging worker cannot run."
+            exit 1
+          fi
+          if [ -n "$COMPANY" ] || [ -n "$PDF_URL" ]; then
+            if [ -z "$COMPANY" ] || [ -z "$PDF_URL" ]; then
+              echo "::error::Both company and pdf_url are required for manual staging."
+              exit 1
+            fi
+            python3 -m poc.document_manual --db /tmp/hoon-i2-staging.sqlite --company "$COMPANY" --url "$PDF_URL" --blob
+            exit $?
           fi
           python3 -m poc.document_pipeline \
             --db /tmp/hoon-i2-staging.sqlite \
             --registry poc/data/document_sources.json \
             --limit "$LIMIT" \
-            --blob \
-            --allow-partial
+            --blob
