@@ -124,3 +124,12 @@ class PipelineTest(unittest.TestCase):
             {'status': 'needs_review', 'reason': 'ValueError'}]}]
         self.assertEqual(document_pipeline.failure_summary(reports),
                          ['ais: error', 'ais: needs_review (ValueError)'])
+
+    def test_http_failure_reports_status_for_diagnosis(self):
+        from urllib.error import HTTPError
+        source = {'id': 'mint', 'company': 'mint', 'permission': 'approved'}
+        def blocked(*_):
+            raise HTTPError('https://example.org/', 403, 'Forbidden', {}, None)
+        report = document_pipeline.run_source(Path('ignored'), source, discover=blocked)
+        self.assertEqual(report['status'], 'error')
+        self.assertEqual(report['httpStatus'], 403)

@@ -20,6 +20,3 @@ jobs:
           GEMINI_API_KEY: ""
           SUPABASE_URL: ""
         run: python -m unittest
-      - name: Temporary I2 source diagnostic
-        if: github.ref == 'refs/heads/codex/i2-source-worker-fixes'
-        run: python tests/i2_probe_temp.py

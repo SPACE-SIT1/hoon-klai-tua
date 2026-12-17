@@ -7,6 +7,7 @@ import threading
 from datetime import datetime, timezone
 from pathlib import Path
 from urllib.parse import urlparse
+from urllib.error import HTTPError
 from . import document_blob, document_discovery, document_monitor
 
 
@@ -44,6 +45,8 @@ def run_source(db, source, discover=document_discovery.scan, stage=document_moni
                   else discover(db, source))
     except (OSError, ValueError) as error:
         report.update(status='error', error=type(error).__name__)
+        if isinstance(error, HTTPError):
+            report['httpStatus'] = error.code
         return report
     ordered = _order_candidates(db, source['id'], result['candidates'])
     candidates = ordered if limit is None else ordered[:limit]
@@ -81,6 +84,8 @@ def failure_summary(reports):
         status = report['status']
         if status in ('error', 'skipped_permission'):
             error = report.get('error')
+            if report.get('httpStatus') is not None:
+                error = f"HTTP {report['httpStatus']}"
             items.append(f"{source}: {status}" + (f" ({error})" if error else ''))
         for doc in report.get('documents', []):
             if doc.get('status') in ('error', 'needs_review'):
