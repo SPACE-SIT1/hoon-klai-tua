@@ -175,6 +175,24 @@ def _cosine(a, b):
     return dot / norm if norm else 0.0
 
 
+def rerank(question, scored_candidates):
+    """Second-stage rerank on top stage-1 candidates: boost exact period matches while preserving IDF order."""
+    if len(scored_candidates) <= 1:
+        return scored_candidates
+    asked_years, asked_quarters = periods(question)
+    if not asked_years and not asked_quarters:
+        return scored_candidates
+
+    def _reranked_score(item):
+        base_score, row = item
+        years, quarters = periods(f"{row.get('title', '')} {row['text']}")
+        if (asked_quarters and (asked_quarters & quarters)) or (asked_years and (asked_years & years)):
+            return base_score * 1.25
+        return base_score
+
+    return sorted(scored_candidates, key=lambda item: (_reranked_score(item), item[0]), reverse=True)
+
+
 def search(question, records, company_id, limit=4, query_vector=None, kinds=KINDS, cosines=None):
     """cosines: {record id: similarity} already scored elsewhere (pgvector in Supabase, poc/kb_store.py),
     used instead of query_vector and the records' own embeddings."""
@@ -214,4 +232,6 @@ def search(question, records, company_id, limit=4, query_vector=None, kinds=KIND
     if not scored:
         return []
     best = scored[0][0]
-    return [row for score, row in scored[:limit] if score >= best * threshold]
+    eligible = [(score, row) for score, row in scored if score >= best * threshold]
+    reranked = rerank(question, eligible[:max(limit * 4, 16)])
+    return [row for _, row in reranked[:limit]]

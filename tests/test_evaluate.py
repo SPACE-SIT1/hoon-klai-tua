@@ -106,3 +106,8 @@ class AllCompaniesTest(unittest.TestCase):
         self.assertEqual(len(sent), len(evaluate.CASES) + len(evaluate.MULTI_CASES))
         self.assertIn("osp", sent)
         self.assertIn(f"/{len(sent)}", out.getvalue())
+
+    def test_extended_eval_set_has_at_least_100_cases_across_five_companies(self):
+        extended = evaluate.cases(all_companies=True, extended=True)
+        self.assertGreaterEqual(len(extended), 100)
+        self.assertEqual({row[0] for row in extended}, {"cpall", "advanc", "bjc", "osp", "mint"})
