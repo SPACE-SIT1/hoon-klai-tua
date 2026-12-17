@@ -69,6 +69,8 @@ async function p3Dashboard() {
   if (!cfg) return demoDashboard();
   const data = await fetch("/api/p3/dashboard", { headers: { Accept: "application/json" } }).then(r => r.json()).catch(() => ({}));
   const st = data.staging || {};
+  const stats = data.stats && data.stats.counts ? data.stats : null;
+  const events = [["เริ่มใช้งาน", "trial_start"], ["ค้นหาหุ้น", "stock_search"], ["เปิดการ์ด", "card_open"], ["เรียนจบ", "lesson_complete"], ["เริ่มฝึกคิด", "exercise_start"], ["ฝึกคิดเสร็จ", "exercise_complete"], ["ถาม AI", "ai_question"], ["กดเปิดบัญชี", "eopening_click"]];
   const tiles = [
     ["Workspace ที่ซิงก์", String(st.workspaces || 0)],
     ["คำขอ Expert Connect", `${st.bookings_total || 0} (รอ ${st.bookings_open || 0})`],
@@ -79,6 +81,11 @@ async function p3Dashboard() {
   ];
   p3Page("Dashboard ภาพรวมระบบ (P3 Staging)", "ตัวเลขรวมจริงจากฐานข้อมูล Staging (ไม่ระบุตัวตน) พร้อมทางลัดสู่คิวเจ้าหน้าที่",
     el("div", { class: "tiles" }, tiles.map(([k, v]) => el("div", { class: "panel tile" }, el("span", { class: "note" }, k), el("strong", {}, v)))),
+    el("div", { class: "panel" }, el("h2", {}, "กิจกรรมบนเว็บจริง"),
+      el("p", { class: "note" }, "จำนวนครั้งและ session แบบไม่ระบุตัวตน นับแยกแต่ละกิจกรรม จึงยังสรุปเป็นเส้นทางของแต่ละคนไม่ได้"),
+      stats ? el("table", {}, el("thead", {}, el("tr", {}, el("th", {}, "กิจกรรม"), el("th", {}, "ครั้ง"), el("th", {}, "session"))),
+        el("tbody", {}, events.map(([label, key]) => el("tr", {}, el("td", {}, label), el("td", {}, String(stats.counts[key] ?? 0)), el("td", {}, String((stats.sessionsBy || {})[key] ?? 0))))))
+        : el("p", { role: "status" }, "ยังโหลดสถิติกิจกรรมไม่ได้ กรุณาลองใหม่")),
     el("div", { class: "panel" }, el("h2", { style: "margin-top:0" }, "ทางลัดสำหรับทีม"),
       el("div", { class: "actions" },
         el("a", { class: "button", href: "#/demo/staff" }, "เปิดคิวรับคำขอ Expert Connect"),

@@ -227,11 +227,11 @@ async function p2Expert() {
     }
     try {
       const state = await p2Api("/api/p2/state");
-      const active = (state.bookings || []).find(b => b.status === "requested");
+      const active = (state.bookings || []).find(b => ["requested", "accepted"].includes(b.status));
       if (active) {
         p2Page("นัดคุยกับผู้เชี่ยวชาญ (P2 Staging)", "บันทึกคำขอนัดหมายลงฐานข้อมูล Staging แล้ว",
           el("div", { class: "panel" },
-            el("p", { class: "live-flag" }, "ส่งคำขอแล้ว (Staging)"),
+            el("p", { class: "live-flag" }, active.status === "accepted" ? "เจ้าหน้าที่ทดสอบรับคำขอแล้ว (Staging)" : "ส่งคำขอแล้ว (Staging)"),
             el("dl", { class: "mock-grid", style: "margin-top:.6rem" },
               el("dt", {}, "รหัสคำขอ"), el("dd", {}, active.id),
               el("dt", {}, "หัวข้อ"), el("dd", {}, active.topic),
@@ -255,7 +255,7 @@ async function p2Expert() {
           topics.map((t, i) => el("label", { class: "check" }, el("input", { type: "radio", name: "topic", value: t, checked: i === 0 }), el("span", {}, t)))),
         el("fieldset", {}, el("legend", {}, "เวลาที่สะดวก"),
           slots.map((s, i) => el("label", { class: "check" }, el("input", { type: "radio", name: "slot", value: s, checked: i === 0 }), el("span", {}, s)))),
-        el("label", { class: "check" }, el("input", { type: "checkbox", name: "shareSummary" }), el("span", {}, "ยินยอมส่งสรุปหุ้นที่ติดตามและโจทย์ที่ฝึกไว้ให้เจ้าหน้าที่")),
+        el("p", { class: "note" }, "การทดสอบนี้ส่งเฉพาะหัวข้อและเวลาที่เลือก ยังไม่ได้ส่งข้อมูลหุ้นหรือบันทึกของคุณ"),
         el("div", { class: "actions" }, el("button", { type: "submit" }, "จองเวลา (Staging)")));
       p2Page("นัดคุยกับผู้เชี่ยวชาญ (Expert Connect - P2 Staging)", "ส่งคำขอนัดหมายและบันทึกสถานะในฐานข้อมูล Staging", form);
     } catch (err) {
@@ -330,7 +330,7 @@ async function p2Stocks() {
         const info = voteMap.get(id) || { count: 0, voted: false };
         return el("div", { class: "panel" },
           el("h2", { style: "margin-top:0" }, `${brand} → ${ticker}`),
-          el("p", { class: "mock-flag" }, `สถานะ: ${PIPELINE[i % 2]}`),
+          el("p", { class: "mock-flag" }, "ขั้นตอนเพิ่มหุ้นเป็นตัวอย่าง ยังไม่ใช่สถานะจริงของหุ้นนี้"),
           el("p", { class: "note" }, `คะแนนโหวตรวมใน Staging: ${info.count} เสียง${info.voted ? " (คุณโหวตแล้ว)" : ""}`),
           sess ? el("div", { class: "actions" }, el("button", { type: "button", class: info.voted ? "secondary" : "", onclick: async () => {
             await p2Api("/api/p2/votes", "POST", { stockId: id });
@@ -371,7 +371,7 @@ async function p2Eopening() {
         render();
       } },
         el("h2", { style: "margin-top:0" }, "ยืนยันความยินยอมก่อนส่งต่อ (PDPA)"),
-        el("label", { class: "check" }, consentIn, el("span", {}, "ยินยอมให้ระบบสร้างรหัสติดตามและส่งต่อข้อมูลการเรียนรู้ไปยังขั้นตอนเปิดบัญชี")),
+        el("label", { class: "check" }, consentIn, el("span", {}, "ยินยอมให้สร้างรหัสติดตามทดสอบ ยังไม่มีการส่งต่อข้อมูลไป Trinity")),
         el("div", { class: "actions" }, el("button", { type: "submit" }, "สร้างรหัสติดตามเปิดบัญชี"))));
   };
   render();
