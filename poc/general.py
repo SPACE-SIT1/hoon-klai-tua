@@ -23,7 +23,7 @@ CONCEPT_TERM = re.compile(
     r"d\s*/\s*e\b|หนี้สินต่อทุน|ปันผล|dividend|yield|payout|กระแสเงินสด|cash\s*flow|\bfcf\b|อัตรากำไร|margin|มาร์จิ้น|"
     r"\bgpm\b|\bnpm\b|กำไรขั้นต้น|กำไรสุทธิ|sssg|สาขาเดิม|market\s*cap|มูลค่าตลาด|งบการเงิน|งบกำไรขาดทุน|งบดุล|"
     r"งบแสดงฐานะ|ราคาเป้าหมาย|consensus|\byoy\b|\bqoq\b|ปัจจัยพื้นฐาน|กระจายความเสี่ยง|\bdca\b|ประมาณการ|"
-    r"ราคาต่อกำไร|ผลตอบแทนต่อ|ebitda|ค่าเสื่อม|sg&a|ค่าใช้จ่ายขายและบริหาร",
+    r"ราคาต่อกำไร|ผลตอบแทนต่อ|ebitda|ค่าเสื่อม|sg&a|ค่าใช้จ่ายขายและบริหาร|one\s*report|56-1|รายงานประจำปี",
     re.I,
 )
 # Asks what a term means or how to read it (needs a CONCEPT_TERM).

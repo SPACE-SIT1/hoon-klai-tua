@@ -15,7 +15,7 @@ from pathlib import Path
 # Question words that carry no topic; removed before matching.
 STOPWORDS = (
     "อย่างไร", "อะไร", "ไหม", "หรือไม่", "เท่าไร", "เท่าไหร่", "บ้าง", "ครับ", "ค่ะ",
-    "คะ", "ทำไม", "ยังไง", "ของบริษัท", "บริษัท", "จะ", "ที่", "คือ", "มี",  # not "ได้": it is part of "รายได้"
+    "คะ", "ทำไม", "ยังไง", "ของบริษัท", "บริษัท", "สำคัญ", "จะ", "ที่", "คือ", "มี",  # not "ได้": it is part of "รายได้"
     # Every record already belongs to the asked company, so its name only adds noise
     # (it matches web links such as www.cpall.co.th).
     "cp all", "cpall", "ซีพี ออลล์", "ซีพีออลล์",
@@ -149,6 +149,7 @@ def _bm25(question, pool):
     total = len(pool)
     query = grams(question)
     asked_years, asked_quarters = periods(question)
+    wants_analyst = any(term in unicodedata.normalize("NFC", question).lower() for term in ("บทวิเคราะห์", "trinity", "นักวิเคราะห์"))
     scores = []
     for row, bag in zip(pool, bags):
         score = sum(
@@ -161,6 +162,8 @@ def _bm25(question, pool):
             if (asked_quarters and quarters and not asked_quarters & quarters) or \
                     (asked_years and years and not asked_years & years):
                 score *= OFF_PERIOD
+        if wants_analyst and row.get("source") == "analyst":
+            score *= 1.5
         if "-highlight" in row.get("id", ""):
             score *= HIGHLIGHT_BOOST
         scores.append(score / math.sqrt(1 + len(row["text"]) / 200))
