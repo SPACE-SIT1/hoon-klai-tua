@@ -1,0 +1,30 @@
+name: i5-eval
+# Scheduled/manual I5 continuous evaluation: records retrieval benchmark snapshots
+# with commit SHA and date into private Vercel Blob (i5-eval/history.json).
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "0 2 * * 1"  # Mondays 09:00 Asia/Bangkok
+
+permissions:
+  contents: read
+
+jobs:
+  eval:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Run I5 retrieval benchmark and update trend history
+        env:
+          BLOB_READ_WRITE_TOKEN: ${{ secrets.I2_STAGING_BLOB_TOKEN }}
+          SHORT_SHA: ${{ github.sha }}
+        run: |
+          ARGS="--sha ${SHORT_SHA:0:7} --markdown"
+          if [ -n "$BLOB_READ_WRITE_TOKEN" ]; then
+            ARGS="--blob $ARGS"
+          fi
+          python3 -m poc.eval_history $ARGS | tee -a "$GITHUB_STEP_SUMMARY"
