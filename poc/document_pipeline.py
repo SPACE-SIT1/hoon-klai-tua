@@ -73,6 +73,22 @@ def run_source(db, source, discover=document_discovery.scan, stage=document_moni
     return report
 
 
+def failure_summary(reports):
+    """Summarize incomplete sources without including document contents or URLs."""
+    items = []
+    for report in reports:
+        source = report['source']
+        status = report['status']
+        if status in ('error', 'skipped_permission'):
+            error = report.get('error')
+            items.append(f"{source}: {status}" + (f" ({error})" if error else ''))
+        for doc in report.get('documents', []):
+            if doc.get('status') in ('error', 'needs_review'):
+                error = doc.get('error') or doc.get('reason')
+                items.append(f"{source}: {doc['status']}" + (f" ({error})" if error else ''))
+    return items
+
+
 def run_schedule(run, wait, interval):
     while True:
         try:
@@ -108,6 +124,8 @@ def main():
         if args.blob:
             payload['blobUploaded'] = document_blob.push_state(args.db, report=payload, prefix=args.blob_prefix)
         print(json.dumps(payload, ensure_ascii=False), flush=True)
+        for problem in failure_summary(reports):
+            print(f'::warning::I2 {problem}', flush=True)
         has_error = any(report['status'] == 'error' for report in reports)
         has_ok = any(report['status'] == 'ok' for report in reports)
         return (not has_error) or (args.allow_partial and has_ok)

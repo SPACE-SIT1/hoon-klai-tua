@@ -109,3 +109,18 @@ class PipelineTest(unittest.TestCase):
                     patch.object(sys, 'argv', ['poc.document_pipeline', '--db', str(Path(tmp) / 'db.sqlite'),
                                                '--registry', str(reg), '--allow-partial']):
                 document_pipeline.main()
+
+    def test_failure_summary_names_errors_and_skipped_sources(self):
+        reports = [
+            {'source': 'bjc-ir', 'status': 'error', 'error': 'ValueError', 'documents': []},
+            {'source': 'osp-resources', 'status': 'skipped_permission', 'documents': []},
+            {'source': 'cpall-set', 'status': 'ok', 'documents': []},
+        ]
+        self.assertEqual(document_pipeline.failure_summary(reports),
+                         ['bjc-ir: error (ValueError)', 'osp-resources: skipped_permission'])
+
+    def test_failure_summary_reports_document_failures(self):
+        reports = [{'source': 'ais', 'status': 'error', 'documents': [
+            {'status': 'needs_review', 'reason': 'ValueError'}]}]
+        self.assertEqual(document_pipeline.failure_summary(reports),
+                         ['ais: error', 'ais: needs_review (ValueError)'])

@@ -11,6 +11,10 @@ on:
   schedule:
     - cron: "0 1 * * *"  # 08:00 Asia/Bangkok daily
 
+concurrency:
+  group: i2-staging-worker
+  cancel-in-progress: false
+
 permissions:
   contents: read
 
@@ -31,12 +35,11 @@ jobs:
           LIMIT: ${{ github.event.inputs.limit || '3' }}
         run: |
           if [ -z "$BLOB_READ_WRITE_TOKEN" ]; then
-            echo "I2_STAGING_BLOB_TOKEN secret is not configured; skipping staging worker."
-            exit 0
+            echo "::error::I2_STAGING_BLOB_TOKEN secret is not configured; staging worker cannot run."
+            exit 1
           fi
           python3 -m poc.document_pipeline \
             --db /tmp/hoon-i2-staging.sqlite \
             --registry poc/data/document_sources.json \
             --limit "$LIMIT" \
-            --blob \
-            --allow-partial
+            --blob
