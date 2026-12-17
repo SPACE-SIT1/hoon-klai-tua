@@ -508,6 +508,14 @@ def is_follow_up(question):
     return bool(FOLLOW_UP.search(question))
 
 
+def _with_history(question, history):
+    """Attach up to MAX_HISTORY earlier turns so multi-turn follow-ups keep company and topic."""
+    if not history or not is_follow_up(question):
+        return question.strip()
+    prior = " / ".join(history[-MAX_HISTORY:])
+    return f"{question.strip()} (คำถามก่อนหน้า: {prior})"
+
+
 def _history(payload):
     history = payload.get("history", [])
     if (not isinstance(history, list) or len(history) > MAX_HISTORY
@@ -582,7 +590,7 @@ def ask(payload, *, provider=None, embedder=None, news_source=None, json_provide
     if general.is_general(question.strip(), named) and (open_question or not asks_analyst_view(question)):
         return general_answer(question.strip(), json_provider=json_provider)
     if open_question and not named:
-        asked = f"{question.strip()} (คำถามก่อนหน้า: {history[-1]})" if history and is_follow_up(question) else question.strip()
+        asked = _with_history(question, history)
         named = detect_company(asked, default=None)
         if not named:
             if asks_analyst_view(asked):
@@ -598,8 +606,7 @@ def ask(payload, *, provider=None, embedder=None, news_source=None, json_provide
         return refusal(company)  # before any API call: instant and free
     if history and is_follow_up(question):
         # the browser keeps the last questions (sessionStorage); the server stores none of them
-        previous = history[-1]
-        question = f"{question.strip()} (คำถามก่อนหน้า: {previous})"
+        question = _with_history(question, history)
         if asks_analyst_view(question):
             return analyst_answer(company)
         if refuses(question):

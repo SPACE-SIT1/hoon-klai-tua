@@ -85,3 +85,28 @@ class CompressedCosineTest(unittest.TestCase):
         found = [r["id"] for r in retrieve.search("รายได้รวม", rows, "c", query_vector=[1.0, 0.0])]
         self.assertIn("meaning", found)
         self.assertNotIn("far", found)
+
+
+class RerankAndMultiTurnTest(unittest.TestCase):
+    def test_rerank_promotes_exact_period_match(self):
+        candidates = [
+            (1.0, {"id": "undated", "text": "รายได้รวมของบริษัทเติบโตต่อเนื่อง"}),
+            (0.9, {"id": "y2568", "text": "รายได้รวมปี 2568 ของบริษัทเติบโตต่อเนื่อง"}),
+        ]
+        ranked = retrieve.rerank("รายได้รวมปี 2568 เท่าไร", candidates)
+        self.assertEqual(ranked[0][1]["id"], "y2568")
+
+    def test_multi_turn_follow_up_keeps_company_from_earlier_history(self):
+        from poc import qa
+        seen = {}
+        def provider(question, evidence):
+            seen["question"] = question
+            seen["companies"] = {e["id"].split("-")[0] for e in evidence}
+            return {"status": "insufficient_evidence", "message": "x", "citationIds": []}
+        qa.ask({
+            "companyId": "general",
+            "question": "เทียบกับปีก่อนล่ะ",
+            "history": ["Big C มีกี่สาขา", "แล้วกำไรสุทธิล่ะ"],
+        }, provider=provider, embedder=lambda _: None)
+        self.assertIn("Big C มีกี่สาขา", seen["question"])
+        self.assertIn("bjc", seen["companies"])
