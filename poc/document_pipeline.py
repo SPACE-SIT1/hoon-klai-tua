@@ -8,7 +8,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from urllib.parse import urlparse
 from urllib.error import HTTPError
-from . import document_blob, document_discovery, document_monitor
+from . import document_blob, document_discovery, document_monitor, i3_sync
 
 
 def _candidate_id(source_id, url):
@@ -41,7 +41,7 @@ def run_source(db, source, discover=document_discovery.scan, stage=document_moni
         return {'source': source['id'], 'status': 'manual_input_required', 'documents': []}
     if source.get('permission') != 'approved':
         return {'source': source['id'], 'status': 'skipped_permission', 'documents': []}
-    report = {'source': source['id'], 'status': 'ok', 'documents': []}
+    report = {'source': source['id'], 'company': source['company'], 'status': 'ok', 'documents': []}
     try:
         result = ({'candidates': [{'url': source['url']}]} if source.get('kind') == 'fixed_pdf'
                   else discover(db, source))
@@ -133,6 +133,8 @@ def main():
             sources = json.load(file)
         reports = [run_source(args.db, source, limit=args.limit) for source in sources]
         payload = {'checkedAt': datetime.now(timezone.utc).isoformat(timespec='seconds'), 'sources': reports}
+        if i3_sync.configured():
+            payload['i3Synced'] = i3_sync.sync_reports(reports)
         if args.blob:
             payload['blobUploaded'] = document_blob.push_state(args.db, report=payload, prefix=args.blob_prefix)
         print(json.dumps(payload, ensure_ascii=False), flush=True)

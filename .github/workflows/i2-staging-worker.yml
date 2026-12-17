@@ -38,6 +38,8 @@ jobs:
       - name: Run I2 staging pipeline with Vercel Blob persistence
         env:
           BLOB_READ_WRITE_TOKEN: ${{ secrets.I2_STAGING_BLOB_TOKEN }}
+          I3_SUPABASE_URL: ${{ secrets.I3_SUPABASE_URL }}
+          I3_SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.I3_SUPABASE_SERVICE_ROLE_KEY }}
           LIMIT: ${{ github.event.inputs.limit || '3' }}
           COMPANY: ${{ github.event.inputs.company || '' }}
           PDF_URL: ${{ github.event.inputs.pdf_url || '' }}
