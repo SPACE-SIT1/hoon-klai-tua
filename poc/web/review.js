@@ -265,7 +265,7 @@ async function reviewPage() {
     }
 
     renderQueue();
-    box.replaceChildren(headerPanel, actionStatus, createPanel, el("h2", {}, "รายการในคิวตรวจ"), filterBar, queueWrap);
+    box.replaceChildren(...[headerPanel, actionStatus, createPanel, el("h2", {}, "รายการในคิวตรวจ"), filterBar, queueWrap].filter(Boolean));
   }
 
   await loadDashboard();
