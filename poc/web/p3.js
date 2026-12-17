@@ -16,11 +16,14 @@ function p3Page(title, lead, ...content) {
 }
 
 async function p3Portfolio() {
+  const version = routeVersion;
+  const showPage = (...args) => { if (version === routeVersion) p3Page(...args); };
   const cfg = await p2Config();
+  if (version !== routeVersion) return;
   if (!cfg) return demoPortfolio();
   const render = async () => {
     if (!p2ReadSession()) {
-      p3Page("พอร์ตของฉัน + บันทึกการลงทุน (P3 Staging)", "กรุณาเข้าสู่ระบบเพื่อบันทึกพอร์ตจำลองคู่กับบันทึกฝึกคิด", p2LoginCard(cfg, render));
+      showPage("พอร์ตของฉัน + บันทึกการลงทุน (P3 Staging)", "กรุณาเข้าสู่ระบบเพื่อบันทึกพอร์ตจำลองคู่กับบันทึกฝึกคิด", p2LoginCard(cfg, render));
       return;
     }
     const [p3, p2] = await Promise.all([p2Api("/api/p3/state"), p2Api("/api/p2/state")]);
@@ -29,7 +32,7 @@ async function p3Portfolio() {
     const symIn = el("select", { id: "p3-sym" }, P3_SYMBOLS.map(s => el("option", { value: s }, s)));
     const sharesIn = el("input", { id: "p3-shares", type: "number", min: 1, max: 10000000, value: 100, required: true });
     const noteIn = el("input", { id: "p3-note", type: "text", maxlength: 500, placeholder: "เหตุผลสั้น ๆ ที่ติดตาม/ถือหุ้นนี้" });
-    p3Page("พอร์ตของฉัน + บันทึกการลงทุน (P3 Staging)", "จัดการหุ้นจำลอง (5 บริษัท) คู่กับบันทึกฝึกคิดจากฐานข้อมูล Staging",
+    showPage("พอร์ตของฉัน + บันทึกการลงทุน (P3 Staging)", "จัดการหุ้นจำลอง (5 บริษัท) คู่กับบันทึกฝึกคิดจากฐานข้อมูล Staging",
       el("form", { class: "panel", onsubmit: async e => {
         e.preventDefault();
         await p2Api("/api/p3/portfolio", "POST", {
@@ -65,7 +68,10 @@ async function p3Portfolio() {
 }
 
 async function p3Dashboard() {
+  const version = routeVersion;
+  const showPage = (...args) => { if (version === routeVersion) p3Page(...args); };
   const cfg = await p2Config();
+  if (version !== routeVersion) return;
   if (!cfg) return demoDashboard();
   const data = await fetch("/api/p3/dashboard", { headers: { Accept: "application/json" } }).then(r => r.json()).catch(() => ({}));
   const st = data.staging || {};
@@ -79,7 +85,7 @@ async function p3Dashboard() {
     ["สมัคร Start Small", String(st.program_joined || 0)],
     ["รายการพอร์ตจำลอง", String(st.portfolio_positions || 0)],
   ];
-  p3Page("Dashboard ภาพรวมระบบ (P3 Staging)", "ตัวเลขรวมจริงจากฐานข้อมูล Staging (ไม่ระบุตัวตน) พร้อมทางลัดสู่คิวเจ้าหน้าที่",
+  showPage("Dashboard ภาพรวมระบบ (P3 Staging)", "ตัวเลขรวมจริงจากฐานข้อมูล Staging (ไม่ระบุตัวตน) พร้อมทางลัดสู่คิวเจ้าหน้าที่",
     el("div", { class: "tiles" }, tiles.map(([k, v]) => el("div", { class: "panel tile" }, el("span", { class: "note" }, k), el("strong", {}, v)))),
     el("div", { class: "panel" }, el("h2", {}, "กิจกรรมบนเว็บจริง"),
       el("p", { class: "note" }, "จำนวนครั้งและ session แบบไม่ระบุตัวตน นับแยกแต่ละกิจกรรม จึงยังสรุปเป็นเส้นทางของแต่ละคนไม่ได้"),
@@ -94,11 +100,14 @@ async function p3Dashboard() {
 }
 
 async function p3Program() {
+  const version = routeVersion;
+  const showPage = (...args) => { if (version === routeVersion) p3Page(...args); };
   const cfg = await p2Config();
+  if (version !== routeVersion) return;
   if (!cfg) return demoProgram();
   const render = async () => {
     if (!p2ReadSession()) {
-      p3Page("โปรแกรม Start Small (P3 Staging)", "กรุณาเข้าสู่ระบบเพื่อบันทึกความคืบหน้าและโค้ดชวนเพื่อน", p2LoginCard(cfg, render));
+      showPage("โปรแกรม Start Small (P3 Staging)", "กรุณาเข้าสู่ระบบเพื่อบันทึกความคืบหน้าและโค้ดชวนเพื่อน", p2LoginCard(cfg, render));
       return;
     }
     const p3 = await p2Api("/api/p3/state");
@@ -110,7 +119,7 @@ async function p3Program() {
       [`ฝึกคิดและบันทึกอย่างน้อย 1 โจทย์ (ทำแล้ว ${practiced})`, practiced >= 1, "#/practice"],
       ["ลองคำนวณงบและค่าธรรมเนียม", !!prog.budget_seen, "#/budget"],
     ];
-    p3Page("โปรแกรม Start Small (P3 Staging)", "บันทึกความพร้อมและโค้ดชวนเพื่อนลงฐานข้อมูล Staging จริง",
+    showPage("โปรแกรม Start Small (P3 Staging)", "บันทึกความพร้อมและโค้ดชวนเพื่อนลงฐานข้อมูล Staging จริง",
       el("div", { class: "panel" }, el("h2", { style: "margin-top:0" }, "ความพร้อมของคุณ"),
         el("ul", { class: "items", style: "list-style:none;padding-left:0" }, steps.map(([t, ok, href]) =>
           el("li", {}, ok ? "✓ " : "○ ", el("a", { href, onclick: href === "#/budget" ? () => p2Api("/api/p3/program", "POST", { budgetSeen: true }) : null }, t)))),
@@ -136,17 +145,20 @@ async function p3Program() {
 }
 
 async function p3Levels() {
+  const version = routeVersion;
+  const showPage = (...args) => { if (version === routeVersion) p3Page(...args); };
   const cfg = await p2Config();
+  if (version !== routeVersion) return;
   if (!cfg) return demoLevels();
   const render = async () => {
     if (!p2ReadSession()) {
-      p3Page("4 ระดับลูกค้า (P3 Staging)", "กรุณาเข้าสู่ระบบเพื่อบันทึกระดับผู้ใช้ข้ามเครื่อง", p2LoginCard(cfg, render));
+      showPage("4 ระดับลูกค้า (P3 Staging)", "กรุณาเข้าสู่ระบบเพื่อบันทึกระดับผู้ใช้ข้ามเครื่อง", p2LoginCard(cfg, render));
       return;
     }
     const p3 = await p2Api("/api/p3/state");
     const levelId = (p3.program && p3.program.customer_level) || "free";
     const current = CUSTOMER_LEVELS.find(l => l.id === levelId) || CUSTOMER_LEVELS[0];
-    p3Page("หน้าแรกสำหรับลูกค้า 4 ระดับ (P3 Staging)", "เลือกระดับแล้วบันทึกลงฐานข้อมูล Staging เพื่อเปลี่ยนเส้นทางแนะนำ",
+    showPage("หน้าแรกสำหรับลูกค้า 4 ระดับ (P3 Staging)", "เลือกระดับแล้วบันทึกลงฐานข้อมูล Staging เพื่อเปลี่ยนเส้นทางแนะนำ",
       el("div", { class: "level-tabs", role: "group", "aria-label": "เลือกระดับลูกค้า" },
         CUSTOMER_LEVELS.map((l, i) => el("button", { type: "button", class: l.id === current.id ? "" : "secondary",
           "aria-pressed": l.id === current.id ? "true" : "false",

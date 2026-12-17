@@ -111,12 +111,15 @@ function p2LoginCard(cfg, onDone) {
 }
 
 async function p2Account() {
+  const version = routeVersion;
+  const showPage = (...args) => { if (version === routeVersion) p2Page(...args); };
   const cfg = await p2Config();
+  if (version !== routeVersion) return;
   if (!cfg) return demoAccount();
   const render = async () => {
     const sess = p2ReadSession();
     if (!sess) {
-      p2Page("สมาชิกหุ้นใกล้ตัว (P2 Staging)", "สมัครหรือเข้าสู่ระบบเพื่อซิงก์พื้นที่ของฉันข้ามเครื่อง",
+      showPage("สมาชิกหุ้นใกล้ตัว (P2 Staging)", "สมัครหรือเข้าสู่ระบบเพื่อซิงก์พื้นที่ของฉันข้ามเครื่อง",
         p2LoginCard(cfg, render));
       return;
     }
@@ -126,7 +129,7 @@ async function p2Account() {
       const localWatch = readWatch();
       const localJournal = readJournal();
       const statusEl = el("p", { class: "note", role: "status" }, "");
-      p2Page("สมาชิกหุ้นใกล้ตัว (P2 Staging)", "ซิงก์หุ้นติดตามและบันทึกฝึกคิดกับฐานข้อมูล Staging",
+      showPage("สมาชิกหุ้นใกล้ตัว (P2 Staging)", "ซิงก์หุ้นติดตามและบันทึกฝึกคิดกับฐานข้อมูล Staging",
         el("div", { class: "panel" },
           el("p", {}, "เข้าสู่ระบบแล้ว: ", el("strong", {}, state.user.email || sess.email)),
           el("ul", { class: "items" },
@@ -154,18 +157,21 @@ async function p2Account() {
             } }, "ลบข้อมูลทั้งหมดของฉัน"))));
     } catch (err) {
       if (err.status === 401) return render();
-      p2Page("สมาชิกหุ้นใกล้ตัว (P2 Staging)", "เกิดข้อผิดพลาดในการโหลดข้อมูล", el("p", { class: "note" }, err.message));
+      showPage("สมาชิกหุ้นใกล้ตัว (P2 Staging)", "เกิดข้อผิดพลาดในการโหลดข้อมูล", el("p", { class: "note" }, err.message));
     }
   };
   render();
 }
 
 async function p2Alerts() {
+  const version = routeVersion;
+  const showPage = (...args) => { if (version === routeVersion) p2Page(...args); };
   const cfg = await p2Config();
+  if (version !== routeVersion) return;
   if (!cfg) return demoAlerts();
   const render = async () => {
     if (!p2ReadSession()) {
-      p2Page("ตั้งค่าการแจ้งเตือนและความยินยอม (P2 Staging)", "กรุณาเข้าสู่ระบบก่อนตั้งค่าการแจ้งเตือนข้ามเครื่อง",
+      showPage("ตั้งค่าการแจ้งเตือนและความยินยอม (P2 Staging)", "กรุณาเข้าสู่ระบบก่อนตั้งค่าการแจ้งเตือนข้ามเครื่อง",
         p2LoginCard(cfg, render));
       return;
     }
@@ -181,7 +187,7 @@ async function p2Alerts() {
         } }), el("span", {}, label));
       const activeChannels = ALERT_CHANNELS.filter(([k]) => prefs[k]).map(([, l]) => l);
       const activeTopics = ALERT_TOPICS.filter(([k]) => prefs[k]).map(([, l]) => l);
-      p2Page("ตั้งค่าการแจ้งเตือนและความยินยอม (P2 Staging)", "เลือกช่องทางและหัวข้อ พร้อมบันทึกความยินยอม PDPA บนฐานข้อมูล",
+      showPage("ตั้งค่าการแจ้งเตือนและความยินยอม (P2 Staging)", "เลือกช่องทางและหัวข้อ พร้อมบันทึกความยินยอม PDPA บนฐานข้อมูล",
         el("div", { class: "panel" },
           el("h2", { style: "margin-top:0" }, "ช่องทาง (ต้องยินยอมก่อน)"), ALERT_CHANNELS.map(toggle),
           el("h2", {}, "หัวข้อ"), ALERT_TOPICS.map(toggle),
@@ -200,7 +206,7 @@ async function p2Alerts() {
           } }, "ถอนความยินยอมทุกช่องทาง"))),
         el("div", { class: "panel" }, el("h2", { style: "margin-top:0" }, "สถานะการแจ้งเตือน"),
           activeChannels.length && activeTopics.length
-            ? el("p", {}, `เปิดรับผ่าน ${activeChannels.join(", ")} แบบ${prefs.freq === "daily" ? "รายวัน" : "รายสัปดาห์"}`)
+            ? el("p", {}, `บันทึกความต้องการรับผ่าน ${activeChannels.join(", ")} แบบ${prefs.freq === "daily" ? "รายวัน" : "รายสัปดาห์"} แล้ว ระบบทดสอบยังไม่ส่งแจ้งเตือนจริง`)
             : el("p", { class: "note" }, "ยังไม่ได้เลือกช่องทางหรือหัวข้อ จะไม่มีการแจ้งเตือนใด ๆ")),
         el("div", { class: "panel" }, el("h2", { style: "margin-top:0" }, "บันทึกความยินยอม PDPA (จากฐานข้อมูล)"),
           logs.length ? el("ul", { class: "items" }, logs.map(x =>
@@ -208,20 +214,23 @@ async function p2Alerts() {
             : el("p", { class: "note" }, "ยังไม่มีบันทึก ลองเปิดหรือปิดช่องทางด้านบน")));
     } catch (err) {
       if (err.status === 401) return render();
-      p2Page("ตั้งค่าการแจ้งเตือนและความยินยอม (P2 Staging)", "เกิดข้อผิดพลาด", el("p", { class: "note" }, err.message));
+      showPage("ตั้งค่าการแจ้งเตือนและความยินยอม (P2 Staging)", "เกิดข้อผิดพลาด", el("p", { class: "note" }, err.message));
     }
   };
   render();
 }
 
 async function p2Expert() {
+  const version = routeVersion;
+  const showPage = (...args) => { if (version === routeVersion) p2Page(...args); };
   const cfg = await p2Config();
+  if (version !== routeVersion) return;
   if (!cfg) return demoExpert();
   const topics = ["อยากเข้าใจบทวิเคราะห์ CPALL มากขึ้น", "ขั้นตอนเปิดบัญชีและเอกสาร", "เริ่มต้นด้วยงบน้อยหรือ Odd Lot"];
   const slots = ["วันจันทร์ 10:00–10:30", "วันพุธ 14:00–14:30", "วันศุกร์ 19:00–19:30 (ออนไลน์)"];
   const render = async () => {
     if (!p2ReadSession()) {
-      p2Page("นัดคุยกับผู้เชี่ยวชาญ (P2 Staging)", "กรุณาเข้าสู่ระบบก่อนส่งคำขอนัดหมาย",
+      showPage("นัดคุยกับผู้เชี่ยวชาญ (P2 Staging)", "กรุณาเข้าสู่ระบบก่อนส่งคำขอนัดหมาย",
         p2LoginCard(cfg, render));
       return;
     }
@@ -229,7 +238,7 @@ async function p2Expert() {
       const state = await p2Api("/api/p2/state");
       const active = (state.bookings || []).find(b => ["requested", "accepted"].includes(b.status));
       if (active) {
-        p2Page("นัดคุยกับผู้เชี่ยวชาญ (P2 Staging)", "บันทึกคำขอนัดหมายลงฐานข้อมูล Staging แล้ว",
+        showPage("นัดคุยกับผู้เชี่ยวชาญ (P2 Staging)", "บันทึกคำขอนัดหมายลงฐานข้อมูล Staging แล้ว",
           el("div", { class: "panel" },
             el("p", { class: "live-flag" }, active.status === "accepted" ? "เจ้าหน้าที่ทดสอบรับคำขอแล้ว (Staging)" : "ส่งคำขอแล้ว (Staging)"),
             el("dl", { class: "mock-grid", style: "margin-top:.6rem" },
@@ -257,10 +266,10 @@ async function p2Expert() {
           slots.map((s, i) => el("label", { class: "check" }, el("input", { type: "radio", name: "slot", value: s, checked: i === 0 }), el("span", {}, s)))),
         el("p", { class: "note" }, "การทดสอบนี้ส่งเฉพาะหัวข้อและเวลาที่เลือก ยังไม่ได้ส่งข้อมูลหุ้นหรือบันทึกของคุณ"),
         el("div", { class: "actions" }, el("button", { type: "submit" }, "จองเวลา (Staging)")));
-      p2Page("นัดคุยกับผู้เชี่ยวชาญ (Expert Connect - P2 Staging)", "ส่งคำขอนัดหมายและบันทึกสถานะในฐานข้อมูล Staging", form);
+      showPage("นัดคุยกับผู้เชี่ยวชาญ (Expert Connect - P2 Staging)", "ส่งคำขอนัดหมายและบันทึกสถานะในฐานข้อมูล Staging", form);
     } catch (err) {
       if (err.status === 401) return render();
-      p2Page("นัดคุยกับผู้เชี่ยวชาญ (P2 Staging)", "เกิดข้อผิดพลาด", el("p", { class: "note" }, err.message));
+      showPage("นัดคุยกับผู้เชี่ยวชาญ (P2 Staging)", "เกิดข้อผิดพลาด", el("p", { class: "note" }, err.message));
     }
   };
   render();
@@ -277,11 +286,14 @@ const P2_PAGES = {
 };
 
 async function p2Staff() {
+  const version = routeVersion;
+  const showPage = (...args) => { if (version === routeVersion) p2Page(...args); };
   const cfg = await p2Config();
+  if (version !== routeVersion) return;
   if (!cfg) return demoAnalyst();
   const render = async () => {
     if (!p2ReadSession()) {
-      p2Page("คิวรับคำขอ Expert Connect (สำหรับเจ้าหน้าที่)", "เข้าสู่ระบบด้วยบัญชีเจ้าหน้าที่ใน Staging (เช่น reviewer@trinity.staging.test) เพื่อจัดการคำขอ",
+      showPage("คิวรับคำขอ Expert Connect (สำหรับเจ้าหน้าที่)", "เข้าสู่ระบบด้วยบัญชีเจ้าหน้าที่ใน Staging (เช่น reviewer@trinity.staging.test) เพื่อจัดการคำขอ",
         p2LoginCard(cfg, render));
       return;
     }
@@ -292,7 +304,7 @@ async function p2Staff() {
         await p2Api("/api/p2/staff/bookings", "POST", { id, status });
         render();
       };
-      p2Page("คิวรับคำขอ Expert Connect (Staff Inbox)", "มุมมองเจ้าหน้าที่สำหรับรับเคสและอัปเดตสถานะคำขอของลูกค้า (แยกสิทธิ์ด้วย i3_members)",
+      showPage("คิวรับคำขอ Expert Connect (Staff Inbox)", "มุมมองเจ้าหน้าที่สำหรับรับเคสและอัปเดตสถานะคำขอของลูกค้า (แยกสิทธิ์ด้วย i3_members)",
         rows.length
           ? rows.map(b => el("div", { class: "panel" },
               el("p", { class: "live-flag" }, `สถานะ: ${b.status}`),
@@ -305,7 +317,7 @@ async function p2Staff() {
           : el("div", { class: "panel" }, el("p", { class: "note" }, "ยังไม่มีคำขอ Expert Connect ในคิว ลองส่งคำขอจากหน้า Expert Connect ก่อน")));
     } catch (err) {
       if (err.status === 401) return render();
-      p2Page("คิวรับคำขอ Expert Connect (Staff Inbox)", "ต้องใช้บัญชีที่มีสิทธิ์เจ้าหน้าที่ (i3_members)",
+      showPage("คิวรับคำขอ Expert Connect (Staff Inbox)", "ต้องใช้บัญชีที่มีสิทธิ์เจ้าหน้าที่ (i3_members)",
         el("div", { class: "panel" }, el("p", { class: "note" }, err.message),
           el("div", { class: "actions" }, el("button", { type: "button", class: "secondary", onclick: () => { p2SaveSession(null); render(); } }, "สลับบัญชี"))));
     }
@@ -314,7 +326,10 @@ async function p2Staff() {
 }
 
 async function p2Stocks() {
+  const version = routeVersion;
+  const showPage = (...args) => { if (version === routeVersion) p2Page(...args); };
   const cfg = await p2Config();
+  if (version !== routeVersion) return;
   if (!cfg) return demoStocks();
   const render = async () => {
     const sess = p2ReadSession();
@@ -322,7 +337,7 @@ async function p2Stocks() {
     if (sess && sess.access_token) headers.Authorization = `Bearer ${sess.access_token}`;
     const res = await fetch("/api/p2/votes", { headers }).then(r => r.json()).catch(() => ({ votes: [] }));
     const voteMap = new Map((res.votes || []).map(v => [v.stock_id, v]));
-    p2Page("หุ้นตัวถัดไป (โหวตจริงใน Staging)", "คะแนนโหวตบันทึกลงฐานข้อมูล Staging จริง (1 บัญชีโหวตได้ 1 เสียงต่อหุ้น)",
+    showPage("หุ้นตัวถัดไป (โหวตจริงใน Staging)", "คะแนนโหวตบันทึกลงฐานข้อมูล Staging จริง (1 บัญชีโหวตได้ 1 เสียงต่อหุ้น)",
       el("div", { class: "panel" }, el("h2", { style: "margin-top:0" }, "ขั้นตอนเพิ่มหุ้น (I2 → I3)"),
         el("ol", { class: "items" }, PIPELINE.map((s, i) => el("li", {}, s, i === 2 ? " ← ตรวจและอนุมัติใน #/review" : "")))),
       !sess ? el("div", { class: "panel" }, el("p", { class: "note" }, "เข้าสู่ระบบก่อนเพื่อกดโหวตหุ้นที่อยากให้เพิ่ม: "), el("a", { class: "button secondary", href: "#/demo/account" }, "เข้าสู่ระบบ Staging")) : null,
@@ -342,7 +357,10 @@ async function p2Stocks() {
 }
 
 async function p2Eopening() {
+  const version = routeVersion;
+  const showPage = (...args) => { if (version === routeVersion) p2Page(...args); };
   const cfg = await p2Config();
+  if (version !== routeVersion) return;
   if (!cfg) {
     demoPage("P2", "ตัวอย่างขั้นตอนเปิดบัญชี (E-Opening Flow)", "จำลองการสร้างรหัสติดตามและส่งต่อเปิดบัญชี (Production ยังไม่เปิดรับข้อมูล)",
       el("div", { class: "panel" }, el("p", {}, "เมื่อเปิดใช้บน Staging จะบันทึกความยินยอม PDPA และสร้างรหัสติดตาม TRINITY-HKT-XXXXXX ก่อนส่งต่อ"),
@@ -351,13 +369,13 @@ async function p2Eopening() {
   }
   const render = async () => {
     if (!p2ReadSession()) {
-      p2Page("E-Opening Handoff (P2 Staging)", "กรุณาเข้าสู่ระบบก่อนจำลองขั้นตอนส่งต่อเปิดบัญชี", p2LoginCard(cfg, render));
+      showPage("E-Opening Handoff (P2 Staging)", "กรุณาเข้าสู่ระบบก่อนจำลองขั้นตอนส่งต่อเปิดบัญชี", p2LoginCard(cfg, render));
       return;
     }
     const state = await p2Api("/api/p2/state");
     const latest = (state.eopening || [])[0];
     const consentIn = el("input", { type: "checkbox" });
-    p2Page("E-Opening Handoff (จำลองการส่งต่อเปิดบัญชี)", "สร้างรหัสติดตามและบันทึกความยินยอม PDPA ก่อนส่งต่อไปยังระบบเปิดบัญชีของพันธมิตร",
+    showPage("E-Opening Handoff (จำลองการส่งต่อเปิดบัญชี)", "สร้างรหัสติดตามและบันทึกความยินยอม PDPA ก่อนส่งต่อไปยังระบบเปิดบัญชีของพันธมิตร",
       latest ? el("div", { class: "panel" },
         el("p", { class: "live-flag" }, `พร้อมส่งต่อ (${latest.status})`),
         el("dl", { class: "mock-grid", style: "margin-top:.6rem" },

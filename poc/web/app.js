@@ -2000,7 +2000,9 @@ function renderSteps(hash) {
   if (ask) ask.setAttribute("href", co ? `#/ask/${co}` : "#/ask");
 }
 
+let routeVersion = 0;
 function route() {
+  routeVersion++;
   const hash = location.hash || "#/";
   delete document.body.dataset.welcome;
   renderSteps(hash);
