@@ -269,8 +269,18 @@ def i3_config(environ):
     return 200, config
 
 
+def i3_published(environ):
+    query = parse_qs(environ.get('QUERY_STRING', ''))
+    company = (query.get('company') or [''])[0].strip().lower() or None
+    items = review_auth.published_items(company)
+    if items is None:
+        return 503, {'status': 'unavailable'}
+    return 200, {'items': items}
+
+
 ROUTES = {
     ('GET', '/api/i3/config'): i3_config,
+    ('GET', '/api/i3/published'): i3_published,
     ("GET", "/api/search"): search,
     ("GET", "/api/brands"): brands,
     ("GET", "/api/card"): get_card,

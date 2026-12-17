@@ -28,3 +28,23 @@ class ReviewConfigTest(unittest.TestCase):
         code, body = call('GET', '/review.js')
         self.assertEqual(code, 200)
         self.assertIn(b'reviewPage', body)
+
+    def test_i3_published_closed_by_default_and_returns_items_on_preview(self):
+        import io, json
+        with patch.dict('os.environ', {}, clear=True):
+            self.assertEqual(call('GET', '/api/i3/published', query='company=cpall')[0], 503)
+
+        class _Resp:
+            def __init__(self, data): self._b = io.BytesIO(data)
+            def read(self, n=-1): return self._b.read(n)
+            def __enter__(self): return self
+            def __exit__(self, *_): return False
+
+        env = {'VERCEL_ENV': 'preview', 'I3_ENABLED': '1',
+               'I3_SUPABASE_URL': 'https://staging.supabase.co', 'I3_SUPABASE_ANON_KEY': 'sb_publishable_test'}
+        sample = [{'id': '1', 'companyId': 'cpall', 'body': 'ข้อเท็จจริง', 'reviewedBy': 'reviewer', 'publishedBy': 'publisher'}]
+        with patch.dict('os.environ', env, clear=True), \
+                patch('poc.review_auth.urlopen', return_value=_Resp(json.dumps(sample).encode())):
+            code, body = call('GET', '/api/i3/published', query='company=cpall')
+        self.assertEqual(code, 200)
+        self.assertEqual(body['items'][0]['reviewedBy'], 'reviewer')
