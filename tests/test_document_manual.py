@@ -45,3 +45,18 @@ class ManualStagingTest(unittest.TestCase):
         handler = AllowedRedirects({'weblink.set.or.th'})
         with self.assertRaises(ValueError):
             handler.redirect_request(Request('https://weblink.set.or.th/a.pdf'), None, 302, 'Found', {}, 'https://example.org/b.pdf')
+
+    def test_manual_sync_failure_is_not_reported_as_success(self):
+        import sys
+        from unittest.mock import patch
+        events = []
+        argv = ['manual', '--db', '/tmp/test-i3-unused.sqlite', '--company', 'bjc', '--url', 'https://weblink.set.or.th/a.pdf', '--blob', '--require-i3']
+        def push(*args, **kwargs): events.append('blob'); return []
+        def reconcile(*args, **kwargs): events.append('sync'); return {'synced': [], 'failed': [{'source': 'doc', 'error': 'OSError'}]}
+        with patch.object(sys, 'argv', argv), patch.object(document_manual.document_blob, 'pull_state'), \
+             patch.object(document_manual.document_blob, 'push_state', side_effect=push), \
+             patch.object(document_manual, 'submit', return_value={'status': 'new'}), \
+             patch.object(document_manual.i3_sync, 'configured', return_value=True), \
+             patch.object(document_manual.i3_sync, 'reconcile_sqlite', side_effect=reconcile):
+            with self.assertRaises(SystemExit): document_manual.main()
+        self.assertEqual(events, ['blob', 'sync'])

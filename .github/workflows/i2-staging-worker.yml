@@ -53,11 +53,11 @@ jobs:
               echo "::error::Both company and pdf_url are required for manual staging."
               exit 1
             fi
-            python3 -m poc.document_manual --db /tmp/hoon-i2-staging.sqlite --company "$COMPANY" --url "$PDF_URL" --blob
+            python3 -m poc.document_manual --db /tmp/hoon-i2-staging.sqlite --company "$COMPANY" --url "$PDF_URL" --blob --require-i3
             exit $?
           fi
           python3 -m poc.document_pipeline \
             --db /tmp/hoon-i2-staging.sqlite \
             --registry poc/data/document_sources.json \
             --limit "$LIMIT" \
-            --blob
+            --blob --require-i3
