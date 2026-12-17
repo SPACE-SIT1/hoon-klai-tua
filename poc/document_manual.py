@@ -4,7 +4,7 @@ import hashlib
 import json
 from urllib.parse import urlparse
 from urllib.request import Request, build_opener
-from . import document_blob, document_discovery, document_monitor
+from . import document_blob, document_discovery, document_monitor, i3_sync
 
 HOSTS = {
     'bjc': {'weblink.set.or.th', 'bjc.listedcompany.com', 'investor.bjc.co.th'},
@@ -53,6 +53,8 @@ def main():
         document_blob.pull_state(args.db, prefix=args.blob_prefix)
     result = submit(args.db, args.company, args.url)
     payload = {'mode': 'manual', 'company': args.company, 'document': result}
+    if i3_sync.configured():
+        payload['i3Synced'] = i3_sync.sync_reports([{'company': args.company, 'documents': [{**result, 'url': args.url}]}])
     if args.blob:
         payload['blobUploaded'] = document_blob.push_state(args.db, report=payload, prefix=args.blob_prefix)
     print(json.dumps(payload, ensure_ascii=False), flush=True)
