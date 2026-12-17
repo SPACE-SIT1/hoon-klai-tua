@@ -45,6 +45,7 @@ function i3StatusLabel(status) {
     pending_review: "รอตรวจ",
     returned: "ส่งกลับแก้ไข",
     approved: "อนุมัติแล้ว",
+    published: "เผยแพร่แล้ว",
     needs_review: "ต้องตรวจใหม่ (เอกสารเปลี่ยน)",
   })[status] || status;
 }
@@ -116,6 +117,7 @@ async function reviewPage() {
     const roles = Array.isArray(user && user.roles) ? user.roles : [];
     const isDrafter = roles.includes("drafter");
     const isReviewer = roles.includes("reviewer");
+    const isPublisher = roles.includes("publisher");
     const actionStatus = el("p", { class: "status", role: "status" });
 
     async function runAction(label, fn, args) {
@@ -160,7 +162,7 @@ async function reviewPage() {
         el("div", { class: "actions" }, el("button", { type: "submit" }, "บันทึกร่าง")));
     }
 
-    const statuses = ["all", "draft", "pending_review", "returned", "approved", "needs_review"];
+    const statuses = ["all", "draft", "pending_review", "returned", "approved", "published", "needs_review"];
     const filterBar = el("div", { class: "chips" }, statuses.map(st =>
       el("button", {
         type: "button",
@@ -185,7 +187,7 @@ async function reviewPage() {
 
         return el("div", { class: "panel" },
           el("p", {},
-            el("span", { class: it.status === "approved" ? "badge" : "badge warn" }, i3StatusLabel(it.status)),
+            el("span", { class: (it.status === "approved" || it.status === "published") ? "badge" : "badge warn" }, i3StatusLabel(it.status)),
             " · ", el("strong", {}, src.company_id.toUpperCase()),
             ` · หน้า ${it.page} · rev ${it.revision}`,
             hashChanged ? el("span", { class: "badge warn" }, " เอกสารต้นทางเปลี่ยนเวอร์ชันแล้ว") : null),
@@ -193,7 +195,8 @@ async function reviewPage() {
           el("p", { class: "note" },
             el("a", { href: `${src.source_url}#page=${it.page}`, target: "_blank", rel: "noopener" }, `เปิด PDF ต้นฉบับ หน้า ${it.page} ↗`),
             ` · hash: ${it.source_hash.slice(0, 12)}…`,
-            it.reviewed_at ? ` · อนุมัติเมื่อ ${it.reviewed_at.slice(0, 19).replace("T", " ")}` : ""),
+            it.reviewed_at ? ` · อนุมัติเมื่อ ${it.reviewed_at.slice(0, 19).replace("T", " ")}` : "",
+            it.published_at ? ` · เผยแพร่เมื่อ ${it.published_at.slice(0, 19).replace("T", " ")}` : ""),
           el("div", { class: "actions" },
             isDrafter && (it.status === "draft" || it.status === "returned")
               ? el("button", { type: "button", onclick: () => runAction("ส่งตรวจ", "i3_act", { p_item_id: it.id, p_revision: it.revision, p_action: "submit", p_reason: "" }) }, "ส่งตรวจ")
@@ -221,6 +224,9 @@ async function reviewPage() {
               : null,
             isReviewer && it.status === "pending_review"
               ? el("button", { type: "button", onclick: () => runAction("อนุมัติ", "i3_act", { p_item_id: it.id, p_revision: it.revision, p_action: "approve", p_reason: "" }) }, "อนุมัติ")
+              : null,
+            isPublisher && it.status === "approved"
+              ? el("button", { type: "button", onclick: () => runAction("เผยแพร่", "i3_act", { p_item_id: it.id, p_revision: it.revision, p_action: "publish", p_reason: "" }) }, "เผยแพร่")
               : null,
             isReviewer && it.status === "pending_review"
               ? el("button", {

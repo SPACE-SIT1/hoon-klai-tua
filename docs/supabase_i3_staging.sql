@@ -19,12 +19,19 @@ create table if not exists public.i3_items (
   source_hash text not null,
   page integer not null check (page > 0),
   body text not null check (length(trim(body)) between 1 and 10000),
-  status text not null default 'draft' check (status in ('draft','pending_review','returned','approved','needs_review')),
+  status text not null default 'draft' check (status in ('draft','pending_review','returned','approved','published','needs_review')),
   revision integer not null default 1,
   reviewed_by uuid references auth.users(id),
   reviewed_at timestamptz,
+  published_by uuid references auth.users(id),
+  published_at timestamptz,
   updated_at timestamptz not null default now()
 );
+alter table public.i3_items add column if not exists published_by uuid references auth.users(id);
+alter table public.i3_items add column if not exists published_at timestamptz;
+alter table public.i3_items drop constraint if exists i3_items_status_check;
+alter table public.i3_items add constraint i3_items_status_check
+  check (status in ('draft','pending_review','returned','approved','published','needs_review'));
 create table if not exists public.i3_events (
   id bigint generated always as identity primary key,
   item_id uuid not null references public.i3_items(id),
@@ -89,6 +96,7 @@ begin
   if p_action='submit' then needed:='drafter'; target:='pending_review';
   elsif p_action='approve' then needed:='reviewer'; target:='approved';
   elsif p_action='return' then needed:='reviewer'; target:='returned';
+  elsif p_action='publish' then needed:='publisher'; target:='published';
   else raise exception 'unsupported action' using errcode='22023'; end if;
   if auth.uid() is null or not exists (select 1 from public.i3_members where user_id=auth.uid() and role=needed) then
     raise exception 'review access denied' using errcode='42501';
@@ -98,7 +106,8 @@ begin
     raise exception 'item missing or changed' using errcode='40001';
   end if;
   if (p_action='submit' and before_row.status not in ('draft','returned')) or
-     (p_action in ('approve','return') and before_row.status<>'pending_review') then
+     (p_action in ('approve','return') and before_row.status<>'pending_review') or
+     (p_action='publish' and before_row.status<>'approved') then
     raise exception 'invalid transition' using errcode='22023';
   end if;
   if p_reason is null or length(p_reason)>1000 or (p_action='return' and length(trim(p_reason))=0) then
@@ -109,8 +118,11 @@ begin
     raise exception 'source changed; revise before review' using errcode='40001';
   end if;
   update public.i3_items set status=target, revision=revision+1,
-    reviewed_by=case when p_action='approve' then auth.uid() else null end,
-    reviewed_at=case when p_action='approve' then now() else null end, updated_at=now()
+    reviewed_by=case when p_action='approve' then auth.uid() when p_action='publish' then before_row.reviewed_by else null end,
+    reviewed_at=case when p_action='approve' then now() when p_action='publish' then before_row.reviewed_at else null end,
+    published_by=case when p_action='publish' then auth.uid() else null end,
+    published_at=case when p_action='publish' then now() else null end,
+    updated_at=now()
     where id=p_item_id returning * into item;
   insert into public.i3_events(item_id,actor_id,action,reason,before_item,after_item)
     values(item.id,auth.uid(),p_action,trim(p_reason),to_jsonb(before_row),to_jsonb(item));
@@ -132,7 +144,7 @@ begin
     raise exception 'invalid page or text' using errcode='22023';
   end if;
   update public.i3_items set body=trim(p_body), page=p_page, source_hash=s.source_hash, status='draft', revision=revision+1,
-    reviewed_by=null, reviewed_at=null, updated_at=now() where id=p_item_id returning * into item;
+    reviewed_by=null, reviewed_at=null, published_by=null, published_at=null, updated_at=now() where id=p_item_id returning * into item;
   insert into public.i3_events(item_id,actor_id,action,before_item,after_item)
     values(item.id,auth.uid(),'revise',to_jsonb(before_row),to_jsonb(item));
   return to_jsonb(item);
@@ -152,7 +164,7 @@ begin
     values(p_source_id,p_company_id,p_hash,p_url,p_pages)
     on conflict(source_id) do update set source_hash=excluded.source_hash, page_count=excluded.page_count, updated_at=now();
   for before_row in select * from public.i3_items where source_id=p_source_id and source_hash<>p_hash and status<>'needs_review' for update loop
-    update public.i3_items set status='needs_review', revision=revision+1, reviewed_by=null, reviewed_at=null, updated_at=now()
+    update public.i3_items set status='needs_review', revision=revision+1, reviewed_by=null, reviewed_at=null, published_by=null, published_at=null, updated_at=now()
       where id=before_row.id returning * into item;
     insert into public.i3_events(item_id,action,before_item,after_item) values(item.id,'source_changed',to_jsonb(before_row),to_jsonb(item));
   end loop;
@@ -172,3 +184,31 @@ begin
 end $$;
 revoke all on function public.i3_source_list() from public, anon, authenticated;
 grant execute on function public.i3_source_list() to authenticated;
+
+create or replace function public.i3_published(p_company_id text default null) returns jsonb
+language sql stable security definer set search_path = '' as $$
+  select coalesce((
+    select jsonb_agg(jsonb_build_object(
+      'id', i.id,
+      'companyId', s.company_id,
+      'sourceId', s.source_id,
+      'sourceUrl', s.source_url,
+      'sourceHash', i.source_hash,
+      'page', i.page,
+      'body', i.body,
+      'reviewedBy', coalesce(nullif(split_part(ru.email, '@', 1), ''), 'reviewer'),
+      'reviewedAt', i.reviewed_at,
+      'publishedBy', coalesce(nullif(split_part(pu.email, '@', 1), ''), 'publisher'),
+      'publishedAt', i.published_at
+    ) order by i.published_at desc)
+    from public.i3_items i
+    join public.i3_sources s on s.source_id = i.source_id
+    left join auth.users ru on ru.id = i.reviewed_by
+    left join auth.users pu on pu.id = i.published_by
+    where i.status = 'published'
+      and i.source_hash = s.source_hash
+      and (p_company_id is null or p_company_id = '' or s.company_id = p_company_id)
+  ), '[]'::jsonb);
+$$;
+revoke all on function public.i3_published(text) from public, anon, authenticated;
+grant execute on function public.i3_published(text) to anon, authenticated;

@@ -76,3 +76,28 @@ def public_config():
     else:
         return None
     return {'url': base, 'anonKey': key}
+
+
+def published_items(company_id=None, *, opener=None):
+    """Fetch I3 published items from isolated staging when Preview + I3_ENABLED=1."""
+    config = public_config()
+    if not config:
+        return None
+    opener = opener or urlopen
+    request = Request(
+        config['url'] + '/rest/v1/rpc/i3_published',
+        data=json.dumps({'p_company_id': company_id or ''}).encode('utf-8'),
+        headers={
+            'apikey': config['anonKey'],
+            'Authorization': 'Bearer ' + config['anonKey'],
+            'Content-Type': 'application/json',
+            'Accept': 'application/json',
+        },
+        method='POST',
+    )
+    try:
+        with opener(request, timeout=8) as response:
+            data = json.loads(response.read(200_000))
+    except (HTTPError, URLError, OSError, ValueError, UnicodeDecodeError):
+        return []
+    return data if isinstance(data, list) else []

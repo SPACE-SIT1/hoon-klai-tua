@@ -670,7 +670,22 @@ async function cardPage(companyId, sectionId) {
       el("summary", {}, `ระดับคำอธิบาย (${LEVEL_NAME[stage]})`), levelSwitch()) : null,
     // "อ่านงบเองได้" starts with the analyst view; the parent-company overview still comes first (QA 14 Dec)
     stage === "follow" ? revenueMix(c.revenue_mix, c.ticker, brand.short, brand.brand) : null,
-    anchors, ordered.map(s => s[2]), noteBlock, endBlock,
+    anchors, ordered.map(s => s[2]), noteBlock,
+    (() => {
+      const box = el("div", {});
+      getJSON(`/api/i3/published?company=${encodeURIComponent(companyId)}`).then(res => {
+        const items = res.ok && res.body && Array.isArray(res.body.items) ? res.body.items : [];
+        if (!items.length) return;
+        box.replaceChildren(el("section", { class: "blk", "aria-label": "ข้อมูลที่ผ่านการตรวจใน I3 Staging" },
+          el("h2", {}, "ข้อเท็จจริงที่ผ่านการตรวจและเผยแพร่ (I3 Staging)"),
+          el("ul", { class: "items" }, items.map(it => el("li", {},
+            it.body, " ",
+            el("a", { href: `${it.sourceUrl}#page=${it.page}`, target: "_blank", rel: "noopener" }, `หน้า ${it.page} ↗`),
+            el("span", { class: "note" }, ` · ตรวจโดย ${it.reviewedBy} · เผยแพร่โดย ${it.publishedBy}${it.publishedAt ? ` (${it.publishedAt.slice(0, 10)})` : ""}`))))));
+      });
+      return box;
+    })(),
+    endBlock,
     // the one place the page says how it was made (was three lines saying the same, SiT feedback 14 Dec)
     el("p", { class: "reviewed" }, "ตัวเลขทุกตัวยกจากรายงานจริง กดเลขหน้าเพื่อเปิดต้นฉบับได้ ประโยคภาษาง่ายเขียนโดย AI และทีมกำลังตรวจ"),
     el("a", { class: "ask-float", href: `#/ask/${companyId}` }, svgIcon("chat"), "ถาม AI")));
