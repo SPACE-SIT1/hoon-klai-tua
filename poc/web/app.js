@@ -1990,6 +1990,7 @@ function route() {
     basics: () => basicsPage(parts[1]),
     onboarding: () => (typeof onboardingPage === "undefined" ? home() : onboardingPage()),
     guide: () => (typeof guidePage === "undefined" ? home() : guidePage(parts[1])),
+    review: () => (typeof reviewPage === "undefined" ? home() : reviewPage()),
     demo: () => (typeof DEMO_PAGES !== "undefined" && DEMO_PAGES[parts[1]] ? DEMO_PAGES[parts[1]]() : visionPage()),
   };
   const shown = (pages[parts[0]] || home)();
