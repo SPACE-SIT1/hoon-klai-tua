@@ -20,9 +20,3 @@ jobs:
           GEMINI_API_KEY: ""
           SUPABASE_URL: ""
         run: python -m unittest
-      - name: Prepare source diagnostic
-        if: github.ref == 'refs/heads/codex/i2-source-worker-fixes'
-        run: cp tests/ir_probe_temp.py /tmp/ir_probe.py
-      - name: Temporary IR source network diagnostic
-        if: github.ref == 'refs/heads/codex/i2-source-worker-fixes'
-        run: PYTHONPATH=. python /tmp/ir_probe.py

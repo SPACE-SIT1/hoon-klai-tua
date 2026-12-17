@@ -29,15 +29,7 @@ jobs:
           python-version: "3.12"
       - name: Install pdfplumber
         run: python -m pip install --quiet pdfplumber
-      - name: Verify isolated BJC and OSP staging
-        if: github.ref == 'refs/heads/codex/i2-source-worker-fixes' && github.event_name == 'workflow_dispatch'
-        env:
-          BLOB_READ_WRITE_TOKEN: ${{ secrets.I2_STAGING_BLOB_TOKEN }}
-        run: |
-          python3 tests/ir_staging_temp.py
-          python3 -m poc.document_pipeline --db /tmp/i2-verify.sqlite --registry /tmp/i2-verify-sources.json --limit 1 --blob --blob-prefix i2-verification-20261217
       - name: Run I2 staging pipeline with Vercel Blob persistence
-        if: github.ref != 'refs/heads/codex/i2-source-worker-fixes'
         env:
           BLOB_READ_WRITE_TOKEN: ${{ secrets.I2_STAGING_BLOB_TOKEN }}
           LIMIT: ${{ github.event.inputs.limit || '3' }}
