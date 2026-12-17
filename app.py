@@ -328,6 +328,26 @@ def p2_booking_cancel(environ):
     return _p2_call(p2_store.cancel_booking, environ, _query(environ, "id"))
 
 
+def p2_votes_get(environ):
+    return _p2_call(p2_store.get_stock_votes, environ)
+
+
+def p2_votes_toggle(environ):
+    return _p2_call(p2_store.toggle_stock_vote, environ, _json_body(environ))
+
+
+def p2_eopening(environ):
+    return _p2_call(p2_store.create_eopening_intent, environ, _json_body(environ))
+
+
+def p2_staff_bookings_get(environ):
+    return _p2_call(lambda env: {'bookings': p2_store.staff_bookings(env)}, environ)
+
+
+def p2_staff_bookings_update(environ):
+    return _p2_call(p2_store.staff_update_booking, environ, _json_body(environ))
+
+
 ROUTES = {
     ('GET', '/api/i3/config'): i3_config,
     ('GET', '/api/i3/published'): i3_published,
@@ -339,6 +359,11 @@ ROUTES = {
     ('POST', '/api/p2/prefs'): p2_prefs,
     ('POST', '/api/p2/booking'): p2_booking_create,
     ('DELETE', '/api/p2/booking'): p2_booking_cancel,
+    ('GET', '/api/p2/votes'): p2_votes_get,
+    ('POST', '/api/p2/votes'): p2_votes_toggle,
+    ('POST', '/api/p2/eopening'): p2_eopening,
+    ('GET', '/api/p2/staff/bookings'): p2_staff_bookings_get,
+    ('POST', '/api/p2/staff/bookings'): p2_staff_bookings_update,
     ("GET", "/api/search"): search,
     ("GET", "/api/brands"): brands,
     ("GET", "/api/card"): get_card,

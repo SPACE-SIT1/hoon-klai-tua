@@ -34,6 +34,10 @@ function p2Page(title, lead, ...content) {
       el("a", { href: "#/demo/account" }, "สมาชิก"),
       el("a", { href: "#/demo/alerts" }, "แจ้งเตือน & PDPA"),
       el("a", { href: "#/demo/expert" }, "Expert Connect"),
+      el("a", { href: "#/demo/staff" }, "คิวเจ้าหน้าที่"),
+      el("a", { href: "#/demo/stocks" }, "โหวตหุ้นถัดไป"),
+      el("a", { href: "#/demo/eopening" }, "E-Opening"),
+      el("a", { href: "#/demo/liff" }, "LINE LIFF"),
       el("a", { href: "#/status" }, "ดูฟีเจอร์ที่ใช้ได้จริง"),
       el("a", { href: "#/vision" }, "กลับไปฟีเจอร์ทั้งหมด")));
 }
@@ -262,4 +266,131 @@ async function p2Expert() {
   render();
 }
 
-const P2_PAGES = { account: p2Account, alerts: p2Alerts, expert: p2Expert };
+const P2_PAGES = {
+  account: p2Account,
+  alerts: p2Alerts,
+  expert: p2Expert,
+  staff: p2Staff,
+  stocks: p2Stocks,
+  eopening: p2Eopening,
+  liff: p2Liff,
+};
+
+async function p2Staff() {
+  const cfg = await p2Config();
+  if (!cfg) return demoAnalyst();
+  const render = async () => {
+    if (!p2ReadSession()) {
+      p2Page("คิวรับคำขอ Expert Connect (สำหรับเจ้าหน้าที่)", "เข้าสู่ระบบด้วยบัญชีเจ้าหน้าที่ใน Staging (เช่น reviewer@trinity.staging.test) เพื่อจัดการคำขอ",
+        p2LoginCard(cfg, render));
+      return;
+    }
+    try {
+      const data = await p2Api("/api/p2/staff/bookings");
+      const rows = data.bookings || [];
+      const act = async (id, status) => {
+        await p2Api("/api/p2/staff/bookings", "POST", { id, status });
+        render();
+      };
+      p2Page("คิวรับคำขอ Expert Connect (Staff Inbox)", "มุมมองเจ้าหน้าที่สำหรับรับเคสและอัปเดตสถานะคำขอของลูกค้า (แยกสิทธิ์ด้วย i3_members)",
+        rows.length
+          ? rows.map(b => el("div", { class: "panel" },
+              el("p", { class: "live-flag" }, `สถานะ: ${b.status}`),
+              el("h3", { style: "margin:.4rem 0" }, b.topic),
+              el("p", { class: "note" }, `เวลา: ${b.slot} · แนบสรุป: ${b.share_summary ? "ใช่" : "ไม่"} · ส่งเมื่อ ${fmtTime(b.created_at)}`),
+              el("div", { class: "actions" },
+                b.status === "requested" ? el("button", { type: "button", onclick: () => act(b.id, "accepted") }, "รับเคส (Accept)") : null,
+                b.status === "accepted" ? el("button", { type: "button", onclick: () => act(b.id, "completed") }, "ปิดเคส (Complete)") : null,
+                b.status !== "cancelled" && b.status !== "completed" ? el("button", { type: "button", class: "secondary", onclick: () => act(b.id, "cancelled") }, "ยกเลิก") : null)))
+          : el("div", { class: "panel" }, el("p", { class: "note" }, "ยังไม่มีคำขอ Expert Connect ในคิว ลองส่งคำขอจากหน้า Expert Connect ก่อน")));
+    } catch (err) {
+      if (err.status === 401) return render();
+      p2Page("คิวรับคำขอ Expert Connect (Staff Inbox)", "ต้องใช้บัญชีที่มีสิทธิ์เจ้าหน้าที่ (i3_members)",
+        el("div", { class: "panel" }, el("p", { class: "note" }, err.message),
+          el("div", { class: "actions" }, el("button", { type: "button", class: "secondary", onclick: () => { p2SaveSession(null); render(); } }, "สลับบัญชี"))));
+    }
+  };
+  render();
+}
+
+async function p2Stocks() {
+  const cfg = await p2Config();
+  if (!cfg) return demoStocks();
+  const render = async () => {
+    const sess = p2ReadSession();
+    const headers = { Accept: "application/json" };
+    if (sess && sess.access_token) headers.Authorization = `Bearer ${sess.access_token}`;
+    const res = await fetch("/api/p2/votes", { headers }).then(r => r.json()).catch(() => ({ votes: [] }));
+    const voteMap = new Map((res.votes || []).map(v => [v.stock_id, v]));
+    p2Page("หุ้นตัวถัดไป (โหวตจริงใน Staging)", "คะแนนโหวตบันทึกลงฐานข้อมูล Staging จริง (1 บัญชีโหวตได้ 1 เสียงต่อหุ้น)",
+      el("div", { class: "panel" }, el("h2", { style: "margin-top:0" }, "ขั้นตอนเพิ่มหุ้น (I2 → I3)"),
+        el("ol", { class: "items" }, PIPELINE.map((s, i) => el("li", {}, s, i === 2 ? " ← ตรวจและอนุมัติใน #/review" : "")))),
+      !sess ? el("div", { class: "panel" }, el("p", { class: "note" }, "เข้าสู่ระบบก่อนเพื่อกดโหวตหุ้นที่อยากให้เพิ่ม: "), el("a", { class: "button secondary", href: "#/demo/account" }, "เข้าสู่ระบบ Staging")) : null,
+      NEXT_STOCKS.map(([id, brand, ticker], i) => {
+        const info = voteMap.get(id) || { count: 0, voted: false };
+        return el("div", { class: "panel" },
+          el("h2", { style: "margin-top:0" }, `${brand} → ${ticker}`),
+          el("p", { class: "mock-flag" }, `สถานะ: ${PIPELINE[i % 2]}`),
+          el("p", { class: "note" }, `คะแนนโหวตรวมใน Staging: ${info.count} เสียง${info.voted ? " (คุณโหวตแล้ว)" : ""}`),
+          sess ? el("div", { class: "actions" }, el("button", { type: "button", class: info.voted ? "secondary" : "", onclick: async () => {
+            await p2Api("/api/p2/votes", "POST", { stockId: id });
+            render();
+          } }, info.voted ? "ยกเลิกโหวต" : "อยากให้เพิ่มตัวนี้")) : null);
+      }));
+  };
+  render();
+}
+
+async function p2Eopening() {
+  const cfg = await p2Config();
+  if (!cfg) {
+    demoPage("P2", "ตัวอย่างขั้นตอนเปิดบัญชี (E-Opening Flow)", "จำลองการสร้างรหัสติดตามและส่งต่อเปิดบัญชี (Production ยังไม่เปิดรับข้อมูล)",
+      el("div", { class: "panel" }, el("p", {}, "เมื่อเปิดใช้บน Staging จะบันทึกความยินยอม PDPA และสร้างรหัสติดตาม TRINITY-HKT-XXXXXX ก่อนส่งต่อ"),
+        el("a", { class: "button", href: "#/start" }, "ดูขั้นตอนเปิดบัญชี")));
+    return;
+  }
+  const render = async () => {
+    if (!p2ReadSession()) {
+      p2Page("E-Opening Handoff (P2 Staging)", "กรุณาเข้าสู่ระบบก่อนจำลองขั้นตอนส่งต่อเปิดบัญชี", p2LoginCard(cfg, render));
+      return;
+    }
+    const state = await p2Api("/api/p2/state");
+    const latest = (state.eopening || [])[0];
+    const consentIn = el("input", { type: "checkbox" });
+    p2Page("E-Opening Handoff (จำลองการส่งต่อเปิดบัญชี)", "สร้างรหัสติดตามและบันทึกความยินยอม PDPA ก่อนส่งต่อไปยังระบบเปิดบัญชีของพันธมิตร",
+      latest ? el("div", { class: "panel" },
+        el("p", { class: "live-flag" }, `พร้อมส่งต่อ (${latest.status})`),
+        el("dl", { class: "mock-grid", style: "margin-top:.6rem" },
+          el("dt", {}, "รหัสติดตาม (Referral)"), el("dd", {}, el("strong", {}, latest.referral_code)),
+          el("dt", {}, "วันที่สร้าง"), el("dd", {}, fmtTime(latest.created_at)),
+          el("dt", {}, "ปลายทางจริง"), el("dd", {}, "รอ URL/API จาก Trinity (เสียบแทนได้ทันที)"))) : null,
+      el("form", { class: "panel", onsubmit: async e => {
+        e.preventDefault();
+        if (!consentIn.checked) return;
+        await p2Api("/api/p2/eopening", "POST", { consentPdpa: true });
+        render();
+      } },
+        el("h2", { style: "margin-top:0" }, "ยืนยันความยินยอมก่อนส่งต่อ (PDPA)"),
+        el("label", { class: "check" }, consentIn, el("span", {}, "ยินยอมให้ระบบสร้างรหัสติดตามและส่งต่อข้อมูลการเรียนรู้ไปยังขั้นตอนเปิดบัญชี")),
+        el("div", { class: "actions" }, el("button", { type: "submit" }, "สร้างรหัสติดตามเปิดบัญชี"))));
+  };
+  render();
+}
+
+function p2Liff() {
+  const render = () => p2Page("LINE LIFF & Rich Menu (Preview)", "ตัวอย่างการใช้งานหุ้นใกล้ตัวผ่าน LINE OA และ LIFF โดยไม่ต้องใช้บัญชี LINE OA จริงของ Trinity",
+    el("div", { class: "panel" },
+      el("h2", { style: "margin-top:0" }, "ตัวอย่างข้อความแจ้งเตือนบน LINE OA"),
+      el("div", { class: "mock-screen" },
+        el("p", {}, el("strong", {}, "หุ้นใกล้ตัว · Research Evolution")),
+        el("p", {}, "CPALL มีบทวิเคราะห์ฉบับใหม่ — มุมมองนักวิเคราะห์ปรับเรื่อง SSSG และแผนขยายสาขา"),
+        el("div", { class: "actions" },
+          el("a", { class: "button", href: "#/evolution" }, "เปิดดูใน LIFF"),
+          el("a", { class: "button secondary", href: "#/demo/alerts" }, "ตั้งค่าความยินยอมแจ้งเตือน")))),
+    el("div", { class: "panel" },
+      el("h2", { style: "margin-top:0" }, "Rich Menu (4 ปุ่มหลักใน LINE)"),
+      el("div", { class: "tiles" },
+        [["ค้นหุ้นจากแบรนด์", "#/"], ["ถาม AI", "#/ask"], ["ฝึกคิด 1 นาที", "#/practice"], ["พื้นที่ของฉัน", "#/demo/account"]]
+          .map(([label, href]) => el("a", { class: "panel tile", href }, el("strong", {}, label), el("span", { class: "note" }, "เปิดใน LIFF"))))));
+  render();
+}
