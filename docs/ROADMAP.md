@@ -94,6 +94,9 @@
 
 ## P3 ขยายผล
 
+**สถานะ ณ 17 ธ.ค. 2569 (Staging Prototype Implemented)**
+- สร้างสคีมาแยกใน `docs/supabase_p3_staging.sql` (`p3_portfolios`, `p3_programs` พร้อม RLS และ RPC `p3_dashboard_summary` + อัปเดต `p2_delete_my_data`), เพิ่ม `/api/p3/state`, `/api/p3/portfolio`, `/api/p3/program`, `/api/p3/dashboard` ใน `poc/p3_store.py` + `app.py` (เปิดเฉพาะ Vercel Preview; Production คืน `503 unavailable`) และเพิ่ม `poc/web/p3.js` สำหรับหน้า `#/demo/portfolio`, `#/demo/dashboard`, `#/demo/program`, `#/demo/levels` (fallback กลับไปใช้ `demo.js` อัตโนมัติบน Production)
+
 | งาน | ขอบเขตเสนอ | เงื่อนไขก่อนเริ่ม |
 | --- | --- | --- |
 | พอร์ตและ journal | ศึกษาการแสดงหุ้นที่ถือคู่กับเหตุผลที่ผู้ใช้บันทึก | Trinity ยืนยัน API สิทธิ์ข้อมูล ความยินยอม และการเข้าถึง |

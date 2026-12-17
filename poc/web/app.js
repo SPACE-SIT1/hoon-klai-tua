@@ -1887,8 +1887,8 @@ function visionPage() {
     real("หุ้นใกล้ตัวบน LINE", "ถามเรื่อง 5 บริษัทใน LINE ได้เหมือนบนเว็บ ใช้ Research Engine ตัวเดียวกัน", "#/line", "ดู LINE"),
     real("ข่าวแจ้งตลาดฯ ล่าสุด (อัปเดตเอง)", "ดึงหัวข้อข่าวแจ้งตลาดหลักทรัพย์จากเว็บ CP ALL อัตโนมัติทุก 6 ชั่วโมง แสดงบนการ์ดและให้ถาม AI ได้ พร้อมลิงก์เอกสารต้นฉบับ", "#/card/cpall", "ดูที่การ์ด CPALL"),
     real("เชื่อมกับ AI ตัวอื่นผ่าน MCP", "ให้ Claude หรือผู้ช่วย AI อื่นค้นเอกสาร ดึงการ์ด และถามเรื่อง 5 บริษัทได้ ใช้กฎเดียวกับเว็บ", "#/mcp", "ดูวิธีเชื่อม"),
-    el("h2", {}, "เบื้องหลังระบบและคุณภาพ (I1–I5 & P2 Staging)"),
-    real("คลังความรู้, ดึงเอกสาร, คิวตรวจ, วัดผล และ P2 Staging", "I1–I5 ครบชุด · P2 Staging (Preview) รองรับสมาชิก ซิงก์ข้ามเครื่อง PDPA Consent, Expert Connect + Staff Inbox, โหวตหุ้น, E-Opening และ LINE LIFF", "#/status", "ดูสถานะและผลทดสอบ"),
+    el("h2", {}, "เบื้องหลังระบบและคุณภาพ (I1–I5 & P2–P3 Staging)"),
+    real("คลังความรู้, ดึงเอกสาร, คิวตรวจ, วัดผล และ P2–P3 Staging", "I1–I5 ครบชุด · P2–P3 Staging (Preview) รองรับสมาชิก PDPA Consent, Expert Connect + Staff Inbox, โหวตหุ้น, E-Opening, LIFF, พอร์ต, Dashboard, Start Small และ 4 ระดับลูกค้า", "#/status", "ดูสถานะและผลทดสอบ"),
     typeof DEMO_LIST !== "undefined" ? [
       el("h2", {}, "ตัวอย่างแผน P2–P3 (ข้อมูลสมมติ)"),
       el("p", { class: "note" }, "ส่วนนี้ยังไม่ทำงานจริง ต้องรอ Trinity อนุมัติหรือให้ข้อมูล กดลองได้ทุกปุ่มเพื่อให้เห็นภาพ ไม่ส่งข้อมูลขึ้นเซิร์ฟเวอร์"),
@@ -1926,8 +1926,9 @@ async function statusPage() {
       ["I2 ดึงเอกสารอัตโนมัติ (i2-staging-worker)", "สแกนและเก็บเวอร์ชัน PDF (SHA-256) + รายงานคุณภาพลง private Vercel Blob ใน Staging"],
       ["I3 คิวตรวจและอนุมัติ (เฉพาะ Staging Preview)", "แยกฐาน Supabase + บทบาท drafter → reviewer → publisher พร้อมประวัติ audit และแจ้งเตือนเมื่อเอกสารเปลี่ยน"],
       ["I4 การค้นและชุดประเมิน 102 ข้อ", "Period-aware rerank (MRR 0.829), ถามต่อหลายตา และทดสอบ 102 ข้อครอบคลุมทั้ง 5 บริษัท"],
-      ["I5 วัดผลต่อเนื่อง (i5-eval)", "บันทึกแนวโน้มคุณภาพตามตารางอัตโนมัติ พร้อมชุด unit test 467 ข้อผ่านทั้งหมด"],
-      ["P2 Controlled Pilot (เฉพาะ Staging Preview)", "สมาชิก & ซิงก์ข้ามเครื่อง, แจ้งเตือน & PDPA consent log, Expert Connect + Staff Inbox (#/demo/staff), โหวตหุ้น (#/demo/stocks), E-Opening (#/demo/eopening) และ LINE LIFF (#/demo/liff)"]]),
+      ["I5 วัดผลต่อเนื่อง (i5-eval)", "บันทึกแนวโน้มคุณภาพตามตารางอัตโนมัติ พร้อมชุด unit test 471 ข้อผ่านทั้งหมด"],
+      ["P2 Controlled Pilot (เฉพาะ Staging Preview)", "สมาชิก & ซิงก์ข้ามเครื่อง, แจ้งเตือน & PDPA consent log, Expert Connect + Staff Inbox (#/demo/staff), โหวตหุ้น (#/demo/stocks), E-Opening (#/demo/eopening) และ LINE LIFF (#/demo/liff)"],
+      ["P3 ขยายผล (เฉพาะ Staging Preview)", "พอร์ตจำลอง + Journal (#/demo/portfolio), Dashboard รวมยอดจริง (#/demo/dashboard), Start Small + ชวนเพื่อน (#/demo/program) และ 4 ระดับลูกค้า (#/demo/levels)"]]),
     ...(lineInfo.ready ? [] : [group("พร้อมแล้ว รอเชื่อมบัญชี", "forecast", [["LINE OA", "ระบบตอบแชตพร้อม รอบัญชี LINE ของทีม"]])]),
     group("ตัวอย่างกดได้ ใช้ข้อมูลสมมติ (ยังไม่ทำงานจริง)", "forecast",
       (typeof DEMO_LIST !== "undefined" ? DEMO_LIST : []).map(([plan, title, , href]) => [el("a", { href }, title), `แผน ${plan}`])),
@@ -2015,7 +2016,8 @@ function route() {
     onboarding: () => (typeof onboardingPage === "undefined" ? home() : onboardingPage()),
     guide: () => (typeof guidePage === "undefined" ? home() : guidePage(parts[1])),
     review: () => (typeof reviewPage === "undefined" ? home() : reviewPage()),
-    demo: () => (typeof P2_PAGES !== "undefined" && P2_PAGES[parts[1]] ? P2_PAGES[parts[1]]()
+    demo: () => (typeof P3_PAGES !== "undefined" && P3_PAGES[parts[1]] ? P3_PAGES[parts[1]]()
+      : typeof P2_PAGES !== "undefined" && P2_PAGES[parts[1]] ? P2_PAGES[parts[1]]()
       : typeof DEMO_PAGES !== "undefined" && DEMO_PAGES[parts[1]] ? DEMO_PAGES[parts[1]]() : visionPage()),
   };
   const shown = (pages[parts[0]] || home)();
