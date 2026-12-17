@@ -6,7 +6,7 @@ import os
 from pathlib import Path
 from urllib.parse import parse_qs
 
-from poc import card, companies, events, exercise, gemini, general, kb_store, learning, line, mcp_server, model, news, practice_check, qa, ratelimit, review_auth
+from poc import card, companies, eval_history, events, exercise, gemini, general, kb_store, learning, line, mcp_server, model, news, practice_check, qa, ratelimit, review_auth
 
 WEB_ROOT = Path(__file__).resolve().parent / "poc" / "web"
 ASSETS = {
@@ -278,9 +278,19 @@ def i3_published(environ):
     return 200, {'items': items}
 
 
+def i5_eval(environ):
+    if os.environ.get('VERCEL_ENV') == 'production':
+        return 503, {'status': 'unavailable'}
+    history = eval_history.pull_history() if os.environ.get('BLOB_READ_WRITE_TOKEN') else []
+    if not history:
+        history = [eval_history.run_snapshot()]
+    return 200, {'history': history}
+
+
 ROUTES = {
     ('GET', '/api/i3/config'): i3_config,
     ('GET', '/api/i3/published'): i3_published,
+    ('GET', '/api/i5/eval'): i5_eval,
     ("GET", "/api/search"): search,
     ("GET", "/api/brands"): brands,
     ("GET", "/api/card"): get_card,
