@@ -1,4 +1,5 @@
 """Isolated Supabase staging persistence for P3 expansion workflows."""
+from datetime import datetime, timedelta, timezone
 import secrets
 from urllib.parse import quote
 
@@ -127,8 +128,17 @@ def save_program(environ, payload, opener=None):
     return rows[0] if rows else row
 
 
-def get_dashboard(opener=None, stats_fn=None):
+def get_dashboard(days=None, *, opener=None, stats_fn=None):
     """Return non-PII aggregate staging counts alongside anonymous web event stats."""
+    raw_days = (days or '').strip().lower() if isinstance(days, str) else ''
+    if raw_days in ('', 'all'):
+        period, since = 'all', None
+    elif raw_days in ('7', '30'):
+        period = f'{raw_days}d'
+        since = (datetime.now(timezone.utc) - timedelta(days=int(raw_days))).isoformat()
+    else:
+        raise ValueError('invalid days')
+
     config = p2_store.public_config()
     if not config:
         raise AuthError(503, 'p3 staging is not configured')
@@ -140,5 +150,11 @@ def get_dashboard(opener=None, stats_fn=None):
         body={},
         opener=opener,
     )
-    stats_fn = stats_fn or (lambda: events.stats(None))
-    return {'staging': summary if isinstance(summary, dict) else {}, 'stats': stats_fn() or {}}
+    stats_fn = stats_fn or (lambda s=None: events.stats(s))
+    return {
+        'period': period,
+        'since': since,
+        'fetchedAt': datetime.now(timezone.utc).isoformat(),
+        'staging': summary if isinstance(summary, dict) else {},
+        'stats': stats_fn(since) or {},
+    }

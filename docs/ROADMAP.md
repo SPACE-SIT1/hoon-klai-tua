@@ -98,8 +98,17 @@
 
 ## P3 ขยายผล
 
-**สถานะ ณ 17 ธ.ค. 2569 (Staging Prototype Implemented)**
+**สถานะ ณ 17 ธ.ค. 2569 (Staging Prototype Implemented & Validated — แก้ UX/QA ครบทั้ง 7 ข้อใน PR #97 แล้ว)**
 - สร้างสคีมาแยกใน `docs/supabase_p3_staging.sql` (`p3_portfolios`, `p3_programs` พร้อม RLS และ RPC `p3_dashboard_summary` + อัปเดต `p2_delete_my_data`), เพิ่ม `/api/p3/state`, `/api/p3/portfolio`, `/api/p3/program`, `/api/p3/dashboard` ใน `poc/p3_store.py` + `app.py` (เปิดเฉพาะ Vercel Preview; Production คืน `503 unavailable`) และเพิ่ม `poc/web/p3.js` สำหรับหน้า `#/demo/portfolio`, `#/demo/dashboard`, `#/demo/program`, `#/demo/levels` (fallback กลับไปใช้ `demo.js` อัตโนมัติบน Production)
+
+### งานปรับปรุง P2–P3 Staging (แก้และยืนยันผลบน Preview ใน [PR #97](https://github.com/SPACE-SIT1/hoon-klai-tua/pull/97) แล้ว)
+1. **สถานะระหว่างรอและเมื่อเกิดข้อผิดพลาด (Done & QA Passed)** — เพิ่ม `p2RunAction` ล็อกปุ่ม/checkbox กันกดซ้ำ แสดงข้อความ `"กำลังบันทึก..."`, แจ้งวิธีลองใหม่เมื่อ error และแสดงข้อความเตือนเมื่อกดสร้างรหัส `#/demo/eopening` โดยไม่ติ๊กยินยอม PDPA
+2. **การเปลี่ยนหน้าระหว่างโหลด (Done & QA Passed)** — เพิ่ม `AbortController` ต่อรอบการเปลี่ยน hash ยกเลิก fetch ของหน้าเก่าทันที + แสดง `"กำลังโหลดข้อมูลจากฐานทดสอบ Staging..."` ทันที + ครอบ `try/catch` ทุกหน้า; ทดสอบสลับ 7 หน้าติดกันเร็ว ๆ บน `https://hoon-klai-usc7uxz2r-si-t.vercel.app` หยุดที่ `#/demo/portfolio` ถูกต้องโดยไม่ค้างหน้าเก่า
+3. **Dashboard เล่า Journey ของทีม (Done & QA Passed)** — เพิ่มตัวกรองช่วงเวลา (`7 วันล่าสุด`, `30 วันล่าสุด`, `สะสมทั้งหมด`) และจัดกลุ่มกิจกรรมเว็บจริงเป็น 3 ขั้นของ Journey (`เริ่มสำรวจ` → `เรียนรู้และฝึกคิด` → `สนใจบริการ`) พร้อมนิยามการนับและสัดส่วน `%` ของ session ที่เริ่มเข้าเว็บ
+4. **แยกข้อมูลจริงกับข้อมูลทดสอบให้ชัด (Done & QA Passed)** — ติดป้ายแยกชัดเจนระหว่าง `"ส่วนที่ 1 · กิจกรรมบนเว็บจริง (Production · ข้อมูลไม่ระบุตัวตน)"` กับ `"ส่วนที่ 2 · ข้อมูลทดสอบใน Staging (ไม่ใช่ข้อมูลลูกค้าหรือพอร์ตจริงของ Trinity)"` รวมถึงป้ายข้อมูลทดลองใน `portfolio`, `program`, `levels`
+5. **สถานะนัดหมายฝั่งผู้ใช้ (Done & QA Passed)** — แสดงคำอธิบายขั้นตอนถัดไปทั้งตอน `requested` และ `accepted` และเพิ่มกล่อง `"ประวัติคำขอล่าสุดของคุณ"` แสดงรายการที่ `completed` (`ปิดเคสแล้ว (Staging)`) / `cancelled` คู่กับฟอร์มจองใหม่
+6. **ฟีเจอร์ที่ยังไม่เชื่อมบริการจริง (Done & QA Passed)** — แสดงหมายเหตุใน `#/demo/alerts` ตลอดเวลาว่ายังไม่ส่ง LINE/อีเมลจริง (แม้ยังไม่เปิดช่องทาง), ระบุชัดใน `#/demo/eopening` ว่ายังไม่ส่งข้อมูลไป Trinity และระบุชัดใน `#/demo/program` ว่าตัวเลขเพื่อนเป็นขั้นจำลอง
+7. **Browser QA ครบทุกเส้นทางบน Preview (Done & QA Passed)** — ทดสอบครบทุกเส้นทางบน `https://hoon-klai-usc7uxz2r-si-t.vercel.app` ผ่านทั้งหมด 8/8 หัวข้อ ไม่มี JS runtime error พร้อมชุด unit test `475` ข้อผ่านทั้งหมด
 
 | งาน | ขอบเขตเสนอ | เงื่อนไขก่อนเริ่ม |
 | --- | --- | --- |

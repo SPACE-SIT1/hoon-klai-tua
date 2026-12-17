@@ -362,7 +362,7 @@ def p3_program(environ):
 
 
 def p3_dashboard(environ):
-    return _p2_call(lambda _env: p3_store.get_dashboard(), environ)
+    return _p2_call(lambda env: p3_store.get_dashboard(_query(env, "days")), environ)
 
 
 ROUTES = {

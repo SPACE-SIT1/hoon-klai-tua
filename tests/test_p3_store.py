@@ -88,13 +88,34 @@ class P3StoreTest(unittest.TestCase):
             self.assertEqual(res['customer_level'], 'starter')
 
     def test_get_dashboard_returns_summary(self):
+        seen_since = []
+
         def fake_open(req, timeout=8):
             return _FakeResponse({'workspaces': 3, 'bookings_total': 2, 'bookings_open': 1, 'stock_votes': 4})
 
+        def fake_stats(since=None):
+            seen_since.append(since)
+            return {'views': 42}
+
         with patch.dict(os.environ, self._preview_env(), clear=True):
-            res = p3_store.get_dashboard(opener=fake_open, stats_fn=lambda: {'views': 42})
+            res = p3_store.get_dashboard(opener=fake_open, stats_fn=fake_stats)
             self.assertEqual(res['staging']['workspaces'], 3)
             self.assertEqual(res['stats']['views'], 42)
+            self.assertEqual(res['period'], 'all')
+            self.assertIsNone(seen_since[-1])
+            self.assertIn('fetchedAt', res)
+
+            res7 = p3_store.get_dashboard(days='7', opener=fake_open, stats_fn=fake_stats)
+            self.assertEqual(res7['period'], '7d')
+            self.assertIsNotNone(res7['since'])
+            self.assertEqual(seen_since[-1], res7['since'])
+
+            res30 = p3_store.get_dashboard(days='30', opener=fake_open, stats_fn=fake_stats)
+            self.assertEqual(res30['period'], '30d')
+            self.assertIsNotNone(res30['since'])
+
+            with self.assertRaises(ValueError):
+                p3_store.get_dashboard(days='999', opener=fake_open, stats_fn=fake_stats)
 
 
 if __name__ == '__main__':
