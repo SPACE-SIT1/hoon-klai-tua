@@ -374,7 +374,7 @@ async function p2Staff() {
   const cfg = await p2Config();
   if (!ctx.active()) return;
   if (!cfg) return demoAnalyst();
-  const render = async (showWait = false) => {
+  const render = async (showWait = false, confirmedStatus = null) => {
     if (!p2ReadSession()) {
       ctx.showTitled("คิวรับคำขอ Expert Connect (สำหรับเจ้าหน้าที่)", "เข้าสู่ระบบด้วยบัญชีเจ้าหน้าที่ใน Staging (เช่น reviewer@trinity.staging.test) เพื่อจัดการคำขอ",
         p2LoginCard(cfg, () => render(true)));
@@ -395,7 +395,7 @@ async function p2Staff() {
               const rowBtns = [acceptBtn, completeBtn, cancelBtn].filter(Boolean);
               const act = (status, btn, pendingLabel) => p2RunAction(rowBtns, rowStatus, pendingLabel, async () => {
                 await p2Api("/api/p2/staff/bookings", "POST", { id: b.id, status }, null);
-                await render(false);
+                await render(false, status);
               }, btn);
               if (acceptBtn) acceptBtn.onclick = () => act("accepted", acceptBtn, "กำลังรับเคส...");
               if (completeBtn) completeBtn.onclick = () => act("completed", completeBtn, "กำลังปิดเคส...");
@@ -414,6 +414,14 @@ async function p2Staff() {
         ctx.showTitled("คิวรับคำขอ Expert Connect (Staff Inbox)", "ต้องใช้บัญชีที่มีสิทธิ์เจ้าหน้าที่ (i3_members)",
           el("div", { class: "panel" }, el("p", { class: "note" }, err.message),
             el("div", { class: "actions" }, el("button", { type: "button", class: "secondary", onclick: () => { p2SaveSession(null); render(false); } }, "สลับบัญชี"))));
+        return;
+      }
+      if (confirmedStatus && ctx.active() && !p2IsAbort(err)) {
+        const labels = { accepted: "รับเคส", completed: "ปิดเคส", cancelled: "ยกเลิกเคส" };
+        ctx.show(el("div", { class: "panel" },
+          el("p", { role: "status" }, `${labels[confirmedStatus]}สำเร็จแล้ว แต่ยังโหลดคิวล่าสุดไม่ได้`),
+          el("p", { class: "note" }, "สถานะถูกบันทึกแล้ว กดปุ่มด้านล่างเพื่อโหลดคิวอีกครั้ง"),
+          el("button", { type: "button", onclick: () => render(true, confirmedStatus) }, "ลองโหลดคิวอีกครั้ง")));
         return;
       }
       ctx.showError(err, () => render(true));
