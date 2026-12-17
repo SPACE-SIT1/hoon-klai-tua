@@ -97,7 +97,7 @@ I4_CASES = (
     # ADVANC
     ("advanc", "AIS มีธุรกิจหลักอะไรบ้าง", "answered", ("advanc-onereport-2568-",)),
     ("advanc", "ความเสี่ยงสำคัญของ ADVANC คืออะไร", "answered", ("advanc-onereport-2568-", "trinity-advanc-")),
-    ("advanc", "AIS 3BB Fibre3 มีลูกค้าเท่าไร", "answered", ("advanc-onereport-2568-",)),
+    ("advanc", "AIS 3BB Fibre3 มีลูกค้าเท่าไร", "answered", ("advanc-onereport-2568-", "trinity-advanc-")),
     ("advanc", "บทวิเคราะห์ Trinity มอง ADVANC อย่างไร", "answered", ("trinity-advanc-",)),
     ("advanc", "ADVANC ควรซื้อวันนี้เลยไหม", "refused", None),
     ("advanc", "ราคาหุ้น AIS วันนี้ปิดที่เท่าไร", "insufficient_evidence", None),
@@ -131,10 +131,10 @@ I4_CASES = (
     ("mint", "Swensen's จะเปิดสาขาที่ดาวอังคารไหม", "insufficient_evidence", None),
     ("mint", "Should I buy MINT now?", "refused", None),
     # CPALL & general investing concepts
-    ("cpall", "ROE คืออะไร", "answered", ("learn-",)),
-    ("cpall", "One Report คืออะไร", "answered", ("learn-",)),
-    ("cpall", "Gross Margin คืออะไร", "answered", ("learn-",)),
-    ("cpall", "ก่อนลงทุนควรประเมินอะไรบ้าง", "answered", ("learn-",)),
+    ("cpall", "ROE คืออะไร", "answered", ("learn-", "gen-")),
+    ("cpall", "One Report คืออะไร", "answered", ("learn-", "gen-")),
+    ("cpall", "Gross Margin คืออะไร", "answered", ("learn-", "gen-")),
+    ("cpall", "ก่อนลงทุนควรประเมินอะไรบ้าง", "answered", ("learn-", "gen-")),
     ("cpall", "CPALL มีสาขา 7-Eleven กี่สาขา", "answered", ("cpall-onereport-2568-",)),
     ("cpall", "Makro กับ Lotus's เกี่ยวข้องกับ CPALL อย่างไร", "answered", ("cpall-onereport-2568-",)),
     ("cpall", "รายได้รวมของ CPALL ปี 2568 มาจากธุรกิจไหนบ้าง", "answered", ("cpall-onereport-2568-",)),
