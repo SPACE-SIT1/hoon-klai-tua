@@ -24,16 +24,6 @@ function memberConfig() {
 }
 function memberSession() { try { return JSON.parse(sessionStorage.getItem(MEMBER_SESSION) || "null"); } catch { return null; } }
 function memberSetSession(s) { if (s) sessionStorage.setItem(MEMBER_SESSION, JSON.stringify(s)); else sessionStorage.removeItem(MEMBER_SESSION); }
-function memberErrorMessage(status, data) {
-  const code = (data && data.error_code) || "";
-  const raw = (data && (data.msg || data.error_description || data.message)) || "";
-  if (code === "over_email_send_rate_limit" || status === 429 || /email rate limit/i.test(raw)) return "ระบบส่งอีเมลยืนยันเต็มโควตาชั่วคราว กรุณารอสักครู่แล้วลองใหม่";
-  if (code === "invalid_credentials" || /invalid login credentials/i.test(raw)) return "อีเมลหรือรหัสผ่านไม่ถูกต้อง";
-  if (code === "email_not_confirmed" || /email not confirmed/i.test(raw)) return "กรุณากดยืนยันลิงก์ในอีเมลก่อนเข้าสู่ระบบ";
-  if (code === "user_already_exists" || /already registered/i.test(raw)) return "อีเมลนี้สมัครไว้แล้ว กรุณาเข้าสู่ระบบหรือกดลืมรหัสผ่าน";
-  if (code === "same_password" || /different from the old password/i.test(raw)) return "รหัสผ่านใหม่ต้องไม่ซ้ำกับรหัสผ่านเดิม";
-  return raw || "เกิดข้อผิดพลาด กรุณาลองอีกครั้ง";
-}
 async function memberRequest(cfg, path, options = {}) {
   const session = memberSession();
   const headers = { apikey: cfg.anonKey, Accept: "application/json", ...(options.headers || {}) };
@@ -47,7 +37,7 @@ async function memberRequest(cfg, path, options = {}) {
   }
   if ((response.status === 401 || (response.status === 403 && path === "/auth/v1/user")) && session) { memberSetSession(null); throw new Error("เซสชันหมดอายุ กรุณาเข้าสู่ระบบอีกครั้ง"); }
   const data = response.status === 204 ? null : await response.json().catch(() => null);
-  if (!response.ok) throw Object.assign(new Error(memberErrorMessage(response.status, data)), {status:response.status});
+  if (!response.ok) throw Object.assign(new Error((data && (data.msg || data.error_description || data.message)) || "เกิดข้อผิดพลาด กรุณาลองอีกครั้ง"), {status:response.status});
   return data;
 }
 function memberRender(title, ...content) {
@@ -210,7 +200,12 @@ async function memberPage(section) {
           }}, el("p", {}, "กรอกรหัสผ่านเพื่อยืนยันการลบบัญชี"), el("label", {}, "รหัสผ่าน", pwd), result, confirmDelete,
             el("a", {href:"#/member"}, "ยกเลิก")));
         };
-        const logout = el("button", {type:"button", class:"secondary", onclick:() => {memberSetSession(null); render();}}, "ออกจากระบบ");
+        const logout = el("button", {type:"button", class:"secondary"}, "ออกจากระบบ");
+        logout.onclick = () => run(logout, async () => {
+          await memberRequest(cfg, "/auth/v1/logout?scope=local", {method:"POST"});
+          memberSetSession(null);
+          await render();
+        });
         show("สมาชิกและซิงก์ข้อมูล", el("div", {class:"panel"}, el("p", {}, `เข้าสู่ระบบด้วย ${session.email || "บัญชีสมาชิก"}`),
           el("p", {}, "กดบันทึกเพื่อส่งข้อมูลจากเครื่องนี้ไปยังบัญชี และกดเรียกคืนเมื่อต้องการใช้บนอีกเครื่อง ข้อมูลในเครื่องยังอยู่หลังออกจากระบบ"),
           el("p", {class:"note"}, rows.length ? `บันทึกล่าสุด ${new Date(rows[0].updated_at).toLocaleString("th-TH")}` : "ยังไม่มีข้อมูลที่บันทึกไว้"),

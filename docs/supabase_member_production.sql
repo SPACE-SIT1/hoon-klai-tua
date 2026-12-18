@@ -26,12 +26,19 @@ alter table public.member_portfolios enable row level security;
 alter table public.member_stock_votes enable row level security;
 revoke all on public.member_workspaces, public.member_portfolios, public.member_stock_votes from public, anon;
 grant select, insert, update, delete on public.member_workspaces, public.member_portfolios, public.member_stock_votes to authenticated;
+-- A signed JWT can outlive sign-out; require a current Auth session for every member row.
+create or replace function public.member_live_session()
+returns boolean language sql stable security definer set search_path = '' as $$
+  select exists (select 1 from auth.sessions s where s.id::text = auth.jwt()->>'session_id' and s.user_id = auth.uid());
+$$;
+revoke all on function public.member_live_session() from public, anon;
+grant execute on function public.member_live_session() to authenticated;
 drop policy if exists member_workspaces_owner on public.member_workspaces;
-create policy member_workspaces_owner on public.member_workspaces for all to authenticated using (auth.uid() = user_id) with check (auth.uid() = user_id);
+create policy member_workspaces_owner on public.member_workspaces for all to authenticated using (auth.uid() = user_id and public.member_live_session()) with check (auth.uid() = user_id and public.member_live_session());
 drop policy if exists member_portfolios_owner on public.member_portfolios;
-create policy member_portfolios_owner on public.member_portfolios for all to authenticated using (auth.uid() = user_id) with check (auth.uid() = user_id);
+create policy member_portfolios_owner on public.member_portfolios for all to authenticated using (auth.uid() = user_id and public.member_live_session()) with check (auth.uid() = user_id and public.member_live_session());
 drop policy if exists member_stock_votes_owner on public.member_stock_votes;
-create policy member_stock_votes_owner on public.member_stock_votes for all to authenticated using (auth.uid() = user_id) with check (auth.uid() = user_id);
+create policy member_stock_votes_owner on public.member_stock_votes for all to authenticated using (auth.uid() = user_id and public.member_live_session()) with check (auth.uid() = user_id and public.member_live_session());
 -- Aggregate only: no user identifiers are returned.
 create or replace function public.member_vote_counts()
 returns table(stock_id text, votes bigint) language sql stable security definer set search_path = '' as $$
