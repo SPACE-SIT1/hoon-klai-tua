@@ -5,12 +5,18 @@ let memberConfigPromise;
 // Supabase redirects recovery links with a token in the fragment. Remove it from
 // the address bar immediately, before the hash router handles it.
 let memberRecoveryToken = null;
-if (location.hash.startsWith("#access_token=")) {
+if (location.hash.startsWith("#access_token=") || location.hash.startsWith("#error=")) {
   const params = new URLSearchParams(location.hash.slice(1));
+  let destination = "";
   if (params.get("type") === "recovery" && params.get("access_token")) {
     memberRecoveryToken = params.get("access_token");
-    history.replaceState(null, "", location.pathname + location.search + "#/member/reset");
+    destination = "reset";
+  } else if (params.get("type") === "signup" && params.get("access_token")) {
+    destination = "confirmed";
+  } else if (params.get("error")) {
+    destination = "link-error";
   }
+  if (destination) history.replaceState(null, "", location.pathname + location.search + "#/member/" + destination);
 }
 function memberConfig() {
   if (!memberConfigPromise) memberConfigPromise = fetch("/api/member/config").then(r => r.ok ? r.json() : null).catch(() => null);
@@ -39,6 +45,14 @@ async function memberPage(section) {
   const cfg = await memberConfig();
   if (routeVersion !== version) return;
   if (!cfg) { show("สมาชิก", el("div", {class:"panel"}, "ขณะนี้ยังไม่เปิดใช้งานสมาชิก")); return; }
+  if (section === "confirmed") {
+    show("ยืนยันอีเมลแล้ว", el("div", {class:"panel"}, el("p", {}, "ยืนยันอีเมลเรียบร้อยแล้ว เข้าสู่ระบบเพื่อใช้งาน"), el("a", {href:"#/member"}, "เข้าสู่ระบบ")));
+    return;
+  }
+  if (section === "link-error") {
+    show("ลิงก์ใช้งานไม่ได้", el("div", {class:"panel"}, el("p", {}, "ลิงก์อาจหมดอายุหรือถูกใช้ไปแล้ว หากยืนยันอีเมลแล้วให้เข้าสู่ระบบได้เลย หรือขอลิงก์กู้รหัสผ่านใหม่"), el("a", {href:"#/member"}, "กลับไปเข้าสู่ระบบ")));
+    return;
+  }
   if (section === "reset") {
     if (!memberRecoveryToken) { show("ตั้งรหัสผ่านใหม่", el("div", {class:"panel"}, "ลิงก์ไม่ถูกต้องหรือหมดอายุ กรุณาขอลิงก์ใหม่จากหน้าเข้าสู่ระบบ")); return; }
     const password = el("input", {type:"password", required:true, minlength:8, autocomplete:"new-password"});
@@ -68,7 +82,7 @@ async function memberPage(section) {
         if (!email.reportValidity() || !password.reportValidity()) return;
         login.disabled = signup.disabled = true; status.textContent = "กำลังดำเนินการ...";
         try {
-          const path = mode === "signup" ? "/auth/v1/signup" : "/auth/v1/token?grant_type=password";
+          const path = mode === "signup" ? "/auth/v1/signup?redirect_to=" + encodeURIComponent(location.origin + location.pathname) : "/auth/v1/token?grant_type=password";
           const result = await memberRequest(cfg, path, {method:"POST", body:JSON.stringify({email:email.value.trim(), password:password.value})});
           if (!result || !result.access_token) { status.textContent = "ตรวจอีเมลเพื่อยืนยันบัญชี แล้วกลับมาเข้าสู่ระบบ"; return; }
           if (!result.user || !result.user.id) throw new Error("เข้าสู่ระบบไม่สำเร็จ");
