@@ -6,7 +6,7 @@ import os
 from pathlib import Path
 from urllib.parse import parse_qs
 
-from poc import card, companies, eval_history, events, exercise, gemini, general, kb_store, learning, line, mcp_server, model, news, p2_store, p3_store, practice_check, qa, ratelimit, review_auth
+from poc import member_config, card, companies, eval_history, events, exercise, gemini, general, kb_store, learning, line, mcp_server, model, news, p2_store, p3_store, practice_check, qa, ratelimit, review_auth
 
 WEB_ROOT = Path(__file__).resolve().parent / "poc" / "web"
 ASSETS = {
@@ -18,6 +18,7 @@ ASSETS = {
     "/review.js": ("review.js", "text/javascript"),
     "/p2.js": ("p2.js", "text/javascript"),
     "/p3.js": ("p3.js", "text/javascript"),
+    "/member.js": ("member.js", "text/javascript"),
 }
 MAX_BODY = 8192
 
@@ -366,6 +367,7 @@ def p3_dashboard(environ):
 
 
 ROUTES = {
+    ('GET', '/api/member/config'): lambda environ: (200, member_config.public_config()) if member_config.public_config() else (503, {'status': 'unavailable'}),
     ('GET', '/api/i3/config'): i3_config,
     ('GET', '/api/i3/published'): i3_published,
     ('GET', '/api/i5/eval'): i5_eval,

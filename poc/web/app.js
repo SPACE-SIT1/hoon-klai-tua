@@ -846,6 +846,7 @@ async function evolutionPage() {
 
 async function workspacePage() {
   const pilotAvailable = typeof p2Config === "function" && !!(await p2Config());
+  const memberAvailable = typeof memberConfig === "function" && !!(await memberConfig());
   const area = el("div", {});
   const ups = (await getJSON("/api/updates")).body;
   const updates = Array.isArray(ups) ? ups : [];
@@ -879,6 +880,12 @@ async function workspacePage() {
               localStorage.setItem("hkt-watch", JSON.stringify(readWatch().filter(x => x !== id))); render();
             } }, "เลิกติดตาม"));
         }))) : null,
+      memberAvailable ? el("section", { class: "panel" },
+        el("h2", {}, "จัดการพื้นที่ของฉัน"),
+        el("div", { class: "tool-row" },
+          el("a", { href: "#/member" }, el("span", {}, "สมาชิกและซิงก์ข้อมูล", el("small", {}, "บันทึกและเรียกคืนข้อมูลข้ามเครื่อง"))),
+          el("a", { href: "#/member/portfolio" }, el("span", {}, "พอร์ตจำลอง", el("small", {}, "บันทึกหุ้นที่อยากทดลองติดตาม"))),
+          el("a", { href: "#/member/votes" }, el("span", {}, "โหวตหุ้น", el("small", {}, "เลือกหุ้นที่อยากให้เพิ่ม"))))) : null,
       pilotAvailable ? el("section", { class: "panel" },
         el("h2", {}, "ทดลองจัดการพื้นที่ของฉัน"),
         el("p", { class: "note" }, "ข้อมูลทดสอบใน Staging ยังไม่เชื่อมบัญชีหรือพอร์ตจริงของ Trinity"),
@@ -1939,14 +1946,15 @@ async function statusPage() {
       ...(lineInfo.ready ? [["LINE OA", "ถามได้ใน LINE ใช้ Research Engine เดียวกับเว็บ"]] : []),
       ["MCP สำหรับ AI ตัวอื่น", "ค้นเอกสาร ดึงการ์ด ข่าวล่าสุด และถาม ที่ /api/mcp"],
       ["สถิติการใช้งาน", "ไม่ระบุตัวตน"]]),
-    group("เบื้องหลังระบบและคุณภาพ (I1–I5)", "actual", [
+    group("เบื้องหลังระบบและคุณภาพ (I1, I2, I4, I5)", "actual", [
       ["I1 คลังความรู้ Vector + Fallback", "Supabase pgvector พร้อมไฟล์ JSON สำรองอัตโนมัติ"],
-      ["I2 ดึงเอกสารอัตโนมัติ (i2-staging-worker)", "สแกนและเก็บเวอร์ชัน PDF (SHA-256) + รายงานคุณภาพลง private Vercel Blob ใน Staging"],
-      ["I3 คิวตรวจและอนุมัติ (เฉพาะ Staging Preview)", "แยกฐาน Supabase + บทบาท drafter → reviewer → publisher พร้อมประวัติ audit และแจ้งเตือนเมื่อเอกสารเปลี่ยน"],
-      ["I4 การค้นและชุดประเมิน 102 ข้อ", "Period-aware rerank (MRR 0.829), ถามต่อหลายตา และทดสอบ 102 ข้อครอบคลุมทั้ง 5 บริษัท"],
-      ["I5 วัดผลต่อเนื่อง (i5-eval)", "บันทึกแนวโน้มคุณภาพตามตารางอัตโนมัติ พร้อมชุด unit test 475 ข้อผ่านทั้งหมด"],
-      ["P2 Controlled Pilot (เฉพาะ Staging Preview)", "สมาชิก & ซิงก์ข้ามเครื่อง, แจ้งเตือน & PDPA consent log, Expert Connect + Staff Inbox (#/demo/staff), โหวตหุ้น (#/demo/stocks), E-Opening (#/demo/eopening) และ LINE LIFF (#/demo/liff)"],
-      ["P3 ขยายผล (เฉพาะ Staging Preview)", "พอร์ตจำลอง + Journal (#/demo/portfolio), Dashboard รวมยอดจริง (#/demo/dashboard), Start Small + ชวนเพื่อน (#/demo/program) และ 4 ระดับลูกค้า (#/demo/levels)"]]),
+      ["I2 ดึงเอกสารอัตโนมัติ (i2-staging-worker)", "สแกนตามตารางและเก็บเวอร์ชัน PDF (SHA-256) + รายงานคุณภาพลง private Vercel Blob แยกจากฐานเว็บจริง"],
+      ["I4 การค้นและชุดประเมิน 102 ข้อ", "Period-aware rerank (MRR 0.829), ถามต่อหลายตา และชุดประเมิน 102 ข้อครอบคลุมทั้ง 5 บริษัท"],
+      ["I5 วัดผลต่อเนื่อง (i5-eval)", "บันทึกแนวโน้มคุณภาพตามตารางอัตโนมัติ พร้อมชุด unit test 477 ข้อผ่านทั้งหมด"]]),
+    group("ทดสอบบน Staging / Preview แล้ว (ยังไม่เปิดใช้งานจริงบน Production)", "forecast", [
+      ["ระบบสมาชิก ซิงก์ข้อมูล พอร์ตจำลอง และโหวตหุ้น (#/member)", "แยกฐานสมาชิกด้วย RLS เปิดเฉพาะเมื่อตั้งค่า MEMBER_ENABLED=1 (พอร์ตเป็นข้อมูลสมมติ ไม่เชื่อมโบรกเกอร์หรือราคาตลาดจริง)"],
+      ["I3 คิวตรวจและอนุมัติ (#/review)", "แยกฐาน Staging + บทบาท drafter → reviewer → publisher พร้อมประวัติ audit (เปิดเฉพาะ Preview)"],
+      ["P2–P3 Staging Pilot (#/demo/*)", "บนเว็บจริงเป็นตัวอย่างในเบราว์เซอร์; บน Preview เชื่อมฐานทดสอบ Staging (ยังไม่ส่ง LINE/อีเมลจริง และยังไม่เชื่อมระบบลูกค้าของ Trinity)"]]),
     ...(lineInfo.ready ? [] : [group("พร้อมแล้ว รอเชื่อมบัญชี", "forecast", [["LINE OA", "ระบบตอบแชตพร้อม รอบัญชี LINE ของทีม"]])]),
     group("ยังไม่มีในต้นแบบนี้", "risk", [
       ["Login / สมาชิกจริง และเก็บข้อมูลข้ามเครื่อง", "มีแค่ตัวอย่าง"], ["เชื่อมบัญชีหรือพอร์ตจริง", "มีแค่ตัวอย่างพอร์ตสมมติ"], ["ราคาหุ้นสด"],
@@ -2036,6 +2044,7 @@ function route() {
     basics: () => basicsPage(parts[1]),
     onboarding: () => (typeof onboardingPage === "undefined" ? home() : onboardingPage()),
     guide: () => (typeof guidePage === "undefined" ? home() : guidePage(parts[1])),
+    member: () => (typeof memberPage === "function" ? memberPage(parts[1]) : home()),
     review: () => (typeof reviewPage === "undefined" ? home() : reviewPage()),
     demo: () => (typeof P3_PAGES !== "undefined" && P3_PAGES[parts[1]] ? P3_PAGES[parts[1]]()
       : typeof P2_PAGES !== "undefined" && P2_PAGES[parts[1]] ? P2_PAGES[parts[1]]()
