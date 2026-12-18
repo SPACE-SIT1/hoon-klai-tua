@@ -5,6 +5,8 @@ create table if not exists public.member_workspaces (
   data jsonb not null default '{}'::jsonb check (jsonb_typeof(data) = 'object' and octet_length(data::text) <= 262144),
   updated_at timestamptz not null default now()
 );
+-- A fresh revision prevents two stale clients silently overwriting each other.
+alter table public.member_workspaces add column if not exists version uuid not null default gen_random_uuid();
 create table if not exists public.member_portfolios (
   user_id uuid not null references auth.users(id) on delete cascade,
   symbol text not null check (symbol in ('CPALL','ADVANC','BJC','OSP','MINT')),

@@ -29,10 +29,15 @@ async function memberRequest(cfg, path, options = {}) {
   const headers = { apikey: cfg.anonKey, Accept: "application/json", ...(options.headers || {}) };
   if (session && session.access_token) headers.Authorization = `Bearer ${session.access_token}`;
   if (options.body) headers["Content-Type"] = "application/json";
-  const response = await fetch(cfg.url + path, { ...options, headers });
-  if (response.status === 401 && session) { memberSetSession(null); throw new Error("เซสชันหมดอายุ กรุณาเข้าสู่ระบบอีกครั้ง"); }
+  let response;
+  try { response = await fetch(cfg.url + path, { ...options, headers }); }
+  catch (error) {
+    if (error.name === "AbortError") throw error;
+    throw new Error("เชื่อมต่อไม่สำเร็จ กรุณาตรวจอินเทอร์เน็ตแล้วลองอีกครั้ง");
+  }
+  if ((response.status === 401 || (response.status === 403 && path === "/auth/v1/user")) && session) { memberSetSession(null); throw new Error("เซสชันหมดอายุ กรุณาเข้าสู่ระบบอีกครั้ง"); }
   const data = response.status === 204 ? null : await response.json().catch(() => null);
-  if (!response.ok) throw new Error((data && (data.msg || data.error_description || data.message)) || "เกิดข้อผิดพลาด กรุณาลองอีกครั้ง");
+  if (!response.ok) throw Object.assign(new Error((data && (data.msg || data.error_description || data.message)) || "เกิดข้อผิดพลาด กรุณาลองอีกครั้ง"), {status:response.status});
   return data;
 }
 function memberRender(title, ...content) {
@@ -114,6 +119,10 @@ async function memberPage(section) {
       try { await fn(); } catch (e) { status.textContent = e.message; } finally { button.disabled = false; }
     };
     try {
+      // Auth checks that this session still exists; a JWT may outlive deletion.
+      const currentUser = await memberRequest(cfg, "/auth/v1/user");
+      if (!currentUser || currentUser.id !== session.id) { memberSetSession(null); return render(); }
+      if (routeVersion !== version) return;
       const uid = encodeURIComponent(session.id);
       if (section === "portfolio") {
         const rows = await memberRequest(cfg, `/rest/v1/member_portfolios?user_id=eq.${uid}&select=symbol,shares,note&order=symbol`);
@@ -147,17 +156,32 @@ async function memberPage(section) {
             return el("li", {}, el("strong", {}, name), ` ${count ? count.votes : 0} โหวต `, button);
           }))));
       } else {
-        const rows = await memberRequest(cfg, `/rest/v1/member_workspaces?user_id=eq.${uid}&select=data,updated_at`);
+        const rows = await memberRequest(cfg, `/rest/v1/member_workspaces?user_id=eq.${uid}&select=data,updated_at,version`);
         if (routeVersion !== version) return;
         const save = el("button", {type:"button"}, "บันทึกข้อมูลจากเครื่องนี้");
         const restore = el("button", {type:"button", class:"secondary", disabled:!rows.length}, "เรียกคืนข้อมูลลงเครื่องนี้");
         save.onclick = () => { if (rows.length && !confirm("แทนที่ข้อมูลที่บันทึกไว้ในบัญชีด้วยข้อมูลจากเครื่องนี้?")) return; run(save, async () => {
           const data = {}; MEMBER_KEYS.forEach(k => {const v = localStorage.getItem(k); if (v !== null) data[k] = v;});
-          await memberRequest(cfg, "/rest/v1/member_workspaces?on_conflict=user_id", {method:"POST",headers:{Prefer:"resolution=merge-duplicates,return=minimal"},body:JSON.stringify({user_id:session.id,data,updated_at:new Date().toISOString()})}); await render();
+          const record = {data, version:crypto.randomUUID(), updated_at:new Date().toISOString()};
+          if (rows.length) {
+            const saved = await memberRequest(cfg, `/rest/v1/member_workspaces?user_id=eq.${uid}&version=eq.${encodeURIComponent(rows[0].version)}&select=user_id`, {method:"PATCH", headers:{Prefer:"return=representation"}, body:JSON.stringify(record)});
+            if (!Array.isArray(saved) || saved.length !== 1) throw new Error("ข้อมูลในบัญชีเปลี่ยนจากอีกเครื่อง กรุณาโหลดหน้านี้ใหม่และตรวจข้อมูลก่อนบันทึก");
+          } else {
+            try {
+              await memberRequest(cfg, "/rest/v1/member_workspaces", {method:"POST", headers:{Prefer:"return=minimal"}, body:JSON.stringify({...record,user_id:session.id})});
+            } catch (error) {
+              if (error.status === 409) throw new Error("ข้อมูลอาจบันทึกแล้วหรือมีข้อมูลจากอีกเครื่อง กรุณาโหลดหน้านี้ใหม่และตรวจข้อมูลก่อนบันทึก");
+              throw error;
+            }
+          }
+          await render();
         }); };
-        restore.onclick = () => { if (!confirm("ข้อมูลที่เคยเก็บในเครื่องนี้จะถูกแทนที่ด้วยข้อมูลในบัญชี ต้องการดำเนินการต่อหรือไม่?")) return; run(restore, async () => {
-          const data = rows[0].data; MEMBER_KEYS.forEach(k => {if (typeof data[k] === "string") localStorage.setItem(k, data[k]); else localStorage.removeItem(k);}); status.textContent = "เรียกคืนข้อมูลแล้ว";
-        }); };
+        restore.onclick = () => run(restore, async () => {
+          const latest = await memberRequest(cfg, `/rest/v1/member_workspaces?user_id=eq.${uid}&select=data`);
+          if (!latest.length) throw new Error("ไม่พบข้อมูลในบัญชี กรุณาโหลดหน้านี้ใหม่");
+          if (!confirm("ข้อมูลที่เคยเก็บในเครื่องนี้จะถูกแทนที่ด้วยข้อมูลล่าสุดในบัญชี ต้องการดำเนินการต่อหรือไม่?")) { status.textContent = "ยกเลิกการเรียกคืน"; return; }
+          const data = latest[0].data; MEMBER_KEYS.forEach(k => {if (typeof data[k] === "string") localStorage.setItem(k, data[k]); else localStorage.removeItem(k);}); status.textContent = "เรียกคืนข้อมูลแล้ว";
+        });
         const remove = el("button", {type:"button", class:"link"}, "ลบบัญชีและข้อมูลบนระบบ");
         remove.onclick = () => {
           if (!confirm("ลบบัญชี พอร์ตจำลอง และโหวตบนระบบอย่างถาวร? ข้อมูลในเครื่องนี้ยังคงอยู่")) return;
@@ -182,7 +206,10 @@ async function memberPage(section) {
           el("p", {class:"note"}, rows.length ? `บันทึกล่าสุด ${new Date(rows[0].updated_at).toLocaleString("th-TH")}` : "ยังไม่มีข้อมูลที่บันทึกไว้"),
           status, el("div", {class:"actions"}, save, restore, logout), remove));
       }
-    } catch (e) { show("สมาชิก", el("div", {class:"panel"}, el("p", {role:"alert"}, e.message), el("button", {type:"button", onclick:render}, "ลองอีกครั้ง"))); }
+    } catch (e) {
+      if (!memberSession()) return render();
+      show("สมาชิก", el("div", {class:"panel"}, el("p", {role:"alert"}, e.message), el("button", {type:"button", onclick:render}, "ลองอีกครั้ง")));
+    }
   };
   await render();
 }
