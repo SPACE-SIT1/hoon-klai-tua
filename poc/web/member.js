@@ -167,10 +167,9 @@ async function memberPage(section) {
           show("ยืนยันลบบัญชี", el("form", {class:"panel", onsubmit:async e => {
             e.preventDefault(); confirmDelete.disabled = true;
             try {
-              const auth = await memberRequest(cfg, "/auth/v1/token?grant_type=password", {method:"POST", body:JSON.stringify({email:session.email, password:pwd.value})});
-              if (!auth || !auth.access_token || !auth.user || auth.user.id !== session.id) throw new Error("ยืนยันตัวตนไม่สำเร็จ");
-              memberSetSession({access_token:auth.access_token, id:auth.user.id, email:auth.user.email});
-              await memberRequest(cfg, "/rest/v1/rpc/member_delete_account", {method:"POST", body:"{}"});
+              const outcome = await memberRequest(cfg, "/rest/v1/rpc/member_delete_account", {method:"POST", body:JSON.stringify({p_password:pwd.value})});
+              if (outcome === "rate_limited") throw new Error("ยืนยันรหัสผ่านไม่สำเร็จหลายครั้ง กรุณารอ 15 นาทีแล้วลองใหม่");
+              if (outcome !== "deleted") throw new Error("รหัสผ่านไม่ถูกต้อง กรุณาลองอีกครั้ง");
               memberSetSession(null);
               show("ลบบัญชีแล้ว", el("div", {class:"panel"}, el("p", {}, "ลบบัญชีและข้อมูลบนระบบแล้ว ข้อมูลที่บันทึกในเครื่องยังคงอยู่"), el("a", {href:"#/workspace"}, "กลับไปพื้นที่ของฉัน")));
             } catch (error) { result.textContent = error.message || "ลบบัญชีไม่สำเร็จ"; confirmDelete.disabled = false; }

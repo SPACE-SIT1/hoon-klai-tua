@@ -34,28 +34,55 @@ create policy member_stock_votes_owner on public.member_stock_votes for all to a
 create or replace function public.member_vote_counts()
 returns table(stock_id text, votes bigint) language sql stable security definer set search_path = '' as $$
   select v.stock_id, count(*) from public.member_stock_votes v
-  where auth.uid() is not null group by v.stock_id;
+  where exists (select 1 from auth.sessions s where s.id::text = auth.jwt()->>'session_id' and s.user_id = auth.uid()) group by v.stock_id;
 $$;
 revoke all on function public.member_vote_counts() from public, anon;
 grant execute on function public.member_vote_counts() to authenticated;
--- Only the authenticated owner can request deletion; rows cascade from auth.users.
--- Require a newly issued access token so the UI can reauthenticate first.
-create or replace function public.member_delete_account()
-returns void language plpgsql security definer set search_path = '' as $$
-declare uid uuid := auth.uid(); issued_at bigint;
+-- The password is verified inside the database, including for direct API calls.
+-- Attempts are serialized and limited per account; failures return without raising
+-- so the counter is committed. No client role can read or change the counter.
+create table if not exists public.member_delete_attempts (
+  user_id uuid primary key references auth.users(id) on delete cascade,
+  attempts integer not null default 0,
+  window_start timestamptz not null default now()
+);
+alter table public.member_delete_attempts enable row level security;
+revoke all on public.member_delete_attempts from public, anon, authenticated;
+drop function if exists public.member_delete_account();
+create or replace function public.member_delete_account(p_password text)
+returns text language plpgsql security definer set search_path = '' as $$
+declare
+  uid uuid := auth.uid();
+  sid uuid;
+  password_hash text;
+  failures integer;
+  started timestamptz;
 begin
   if uid is null then raise exception 'authentication required' using errcode = '42501'; end if;
   begin
-    issued_at := (auth.jwt()->>'iat')::bigint;
-  exception when others then raise exception 'fresh authentication required' using errcode = '42501'; end;
-  if issued_at is null or issued_at > extract(epoch from now()) + 60
-       or issued_at < extract(epoch from now()) - 300 then
-    raise exception 'fresh authentication required' using errcode = '42501';
+    sid := (auth.jwt()->>'session_id')::uuid;
+  exception when others then raise exception 'authentication required' using errcode = '42501'; end;
+  if sid is null or not exists (select 1 from auth.sessions where id = sid and user_id = uid) then
+    raise exception 'authentication required' using errcode = '42501';
+  end if;
+  insert into public.member_delete_attempts(user_id) values (uid) on conflict do nothing;
+  select attempts, window_start into failures, started from public.member_delete_attempts where user_id = uid for update;
+  if started <= now() - interval '15 minutes' then
+    failures := 0;
+    update public.member_delete_attempts set attempts = 0, window_start = now() where user_id = uid;
+  end if;
+  if failures >= 5 then return 'rate_limited'; end if;
+  select encrypted_password into password_hash from auth.users where id = uid;
+  if p_password is null or octet_length(p_password) > 1024 or password_hash is null
+     or extensions.crypt(p_password, password_hash) is distinct from password_hash then
+    update public.member_delete_attempts set attempts = attempts + 1 where user_id = uid;
+    return 'invalid_credentials';
   end if;
   delete from auth.users where id = uid;
   if not found then raise exception 'account not found' using errcode = '42501'; end if;
+  return 'deleted';
 end;
 $$;
-revoke all on function public.member_delete_account() from public, anon;
-grant execute on function public.member_delete_account() to authenticated;
+revoke all on function public.member_delete_account(text) from public, anon;
+grant execute on function public.member_delete_account(text) to authenticated;
 commit;
