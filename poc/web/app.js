@@ -846,6 +846,7 @@ async function evolutionPage() {
 
 async function workspacePage() {
   const pilotAvailable = typeof p2Config === "function" && !!(await p2Config());
+  const memberAvailable = typeof memberConfig === "function" && !!(await memberConfig());
   const area = el("div", {});
   const ups = (await getJSON("/api/updates")).body;
   const updates = Array.isArray(ups) ? ups : [];
@@ -879,6 +880,12 @@ async function workspacePage() {
               localStorage.setItem("hkt-watch", JSON.stringify(readWatch().filter(x => x !== id))); render();
             } }, "เลิกติดตาม"));
         }))) : null,
+      memberAvailable ? el("section", { class: "panel" },
+        el("h2", {}, "จัดการพื้นที่ของฉัน"),
+        el("div", { class: "tool-row" },
+          el("a", { href: "#/member" }, el("span", {}, "สมาชิกและซิงก์ข้อมูล", el("small", {}, "บันทึกและเรียกคืนข้อมูลข้ามเครื่อง"))),
+          el("a", { href: "#/member/portfolio" }, el("span", {}, "พอร์ตจำลอง", el("small", {}, "บันทึกหุ้นที่อยากทดลองติดตาม"))),
+          el("a", { href: "#/member/votes" }, el("span", {}, "โหวตหุ้น", el("small", {}, "เลือกหุ้นที่อยากให้เพิ่ม"))))) : null,
       pilotAvailable ? el("section", { class: "panel" },
         el("h2", {}, "ทดลองจัดการพื้นที่ของฉัน"),
         el("p", { class: "note" }, "ข้อมูลทดสอบใน Staging ยังไม่เชื่อมบัญชีหรือพอร์ตจริงของ Trinity"),
@@ -2036,6 +2043,7 @@ function route() {
     basics: () => basicsPage(parts[1]),
     onboarding: () => (typeof onboardingPage === "undefined" ? home() : onboardingPage()),
     guide: () => (typeof guidePage === "undefined" ? home() : guidePage(parts[1])),
+    member: () => (typeof memberPage === "function" ? memberPage(parts[1]) : home()),
     review: () => (typeof reviewPage === "undefined" ? home() : reviewPage()),
     demo: () => (typeof P3_PAGES !== "undefined" && P3_PAGES[parts[1]] ? P3_PAGES[parts[1]]()
       : typeof P2_PAGES !== "undefined" && P2_PAGES[parts[1]] ? P2_PAGES[parts[1]]()
