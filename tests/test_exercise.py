@@ -11,6 +11,20 @@ NOTES = DATA / "analyst_notes.json"
 NUMBER = re.compile(r"\d[\d,]*(?:\.\d+)?")
 
 
+def _doc_pages():
+    pages = {d["docId"]: {str(k): " ".join(v) for k, v in d["pages"].items()}
+             for d in json.loads(NOTES.read_text(encoding="utf-8"))["documents"]}
+    kb_dir = DATA / "kb"
+    if kb_dir.is_dir():
+        for path in sorted(kb_dir.glob("*.json")):
+            for chunk in json.loads(path.read_text(encoding="utf-8")):
+                doc_id, page = chunk.get("docId"), chunk.get("page")
+                if doc_id and page is not None:
+                    pages.setdefault(doc_id, {})
+                    pages[doc_id][str(page)] = pages[doc_id].get(str(page), "") + " " + (chunk.get("text") or "")
+    return pages
+
+
 class ExerciseTest(unittest.TestCase):
     def test_list_public_has_first_exercise(self):
         public = exercise.list_public()
@@ -23,16 +37,16 @@ class ExerciseTest(unittest.TestCase):
         self.assertIsNone(exercise.get(None))
 
     def test_every_citation_points_to_a_real_analyst_page(self):
-        notes = {d["docId"]: d["pages"] for d in json.loads(NOTES.read_text(encoding="utf-8"))["documents"]}
+        pages = _doc_pages()
         for ex in json.loads(EXERCISES.read_text(encoding="utf-8")):
             for item in ex["facts"] + ex["analyst"]:
-                self.assertIn(str(item["page"]), notes[item["docId"]], item)
+                self.assertIn(str(item["page"]), pages[item["docId"]], item)
 
     def test_fact_numbers_appear_on_cited_page(self):
-        notes = {d["docId"]: d["pages"] for d in json.loads(NOTES.read_text(encoding="utf-8"))["documents"]}
+        pages = _doc_pages()
         for ex in json.loads(EXERCISES.read_text(encoding="utf-8")):
             for item in ex["facts"] + ex["analyst"]:
-                page_text = " ".join(notes[item["docId"]][str(item["page"])])
+                page_text = pages[item["docId"]][str(item["page"])]
                 for number in NUMBER.findall(item.get("value", "") + " " + item.get("point", "")):
                     self.assertIn(number, page_text, (number, item))
 
@@ -47,9 +61,10 @@ class ExerciseTest(unittest.TestCase):
                          ["understanding", "evidence", "reasoning", "risk"])
 
     def test_citations_carry_page_urls(self):
-        ex = exercise.get("cpall-1q26-profit")
-        for item in ex["facts"] + ex["analyst"]:
-            self.assertRegex(item["url"], r"^https://www\.trinitythai\.com/.+\.pdf#page=\d+$")
+        for ex_meta in exercise.list_public():
+            ex = exercise.get(ex_meta["id"])
+            for item in ex["facts"] + ex["analyst"]:
+                self.assertRegex(item["url"], r"^https://www\.trinitythai\.com/.+\.pdf#page=\d+$")
 
 
 class ExerciseRobustnessTest(unittest.TestCase):
@@ -65,9 +80,13 @@ class ExerciseRobustnessTest(unittest.TestCase):
 
 
 class ExerciseSetTest(unittest.TestCase):
-    def test_three_exercises_listed(self):
-        self.assertEqual([e["id"] for e in exercise.list_public()],
-                         ["cpall-1q26-profit", "cpall-2026-forecast", "cpall-sssg-trend"])
+    def test_seven_exercises_cover_all_five_companies(self):
+        listed = exercise.list_public()
+        self.assertEqual([e["id"] for e in listed], [
+            "cpall-1q26-profit", "cpall-2026-forecast", "cpall-sssg-trend",
+            "advanc-3q26-profit", "bjc-3q26-core-profit", "osp-3q26-margin-flood", "mint-3q26-asset-light",
+        ])
+        self.assertEqual({e["companyId"] for e in listed}, {"cpall", "advanc", "bjc", "osp", "mint"})
 
     def test_each_exercise_has_two_check_questions(self):
         for ex in json.loads(EXERCISES.read_text(encoding="utf-8")):
