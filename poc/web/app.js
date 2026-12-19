@@ -984,16 +984,20 @@ async function practiceList() {
   const list = byLevel((await getJSON("/api/exercises")).body || [], stage);
   markSeen("deep");
   const done = id => (loadPractice(id).stage === "done");
-  page("ฝึกคิดจากตัวเลขจริง", "เลือกโจทย์ที่สนใจ ลองตอบด้วยตัวเอง แล้วดูเหตุผลของนักวิเคราะห์ Trinity",
+  const brands = { cpall: "7-Eleven", advanc: "AIS", bjc: "Big C", osp: "M-150", mint: "Swensen's" };
+  page("ฝึกคิดจากตัวเลขจริง", "เลือกโจทย์จากทั้ง 5 บริษัท ลองตอบด้วยตัวเอง แล้วเทียบกับเหตุผลจากบทวิเคราะห์จริง",
     progressBar(list.filter(ex => done(ex.id)).length, list.length, "ทำแล้ว"),
-    el("div", { class: "ex-grid" }, list.map(ex => el("a", { class: "ex" + (done(ex.id) ? " is-done" : ""), href: `#/practice/${ex.id}` },
-      el("span", { class: "ex-top" }, logoPlate("cpall", "7-Eleven", "av"), el("span", {}, "CPALL"),
-        el("span", { class: "ex-state" }, done(ex.id) ? "ทำแล้ว ✓" : "ราว 3 นาที")),
-      ex.level ? el("span", { class: "ex-level" + (ex.level === stage ? " fit" : "") },
-        ex.level === stage ? `ระดับ ${LEVEL_NAME[ex.level]} (ระดับของคุณ)` : `ระดับ ${LEVEL_NAME[ex.level]}`) : null,
-      el("strong", {}, ex.title), el("span", { class: "ex-q" }, ex.question),
-      el("span", { class: "ex-go" }, done(ex.id) ? "ดูคำตอบของฉัน" : "เริ่มคิด", svgIcon("arrow"))))),
-    el("div", { class: "ctx" }, svgIcon("chat"), el("span", {}, "ตอนนี้มีโจทย์เฉพาะ CPALL บริษัทอื่นลองถาม AI จากรายงานได้"),
+    el("div", { class: "ex-grid" }, list.map(ex => {
+      const cid = ex.companyId || "cpall";
+      return el("a", { class: "ex" + (done(ex.id) ? " is-done" : ""), href: `#/practice/${ex.id}` },
+        el("span", { class: "ex-top" }, logoPlate(cid, brands[cid] || cid.toUpperCase(), "av"), el("span", {}, cid.toUpperCase()),
+          el("span", { class: "ex-state" }, done(ex.id) ? "ทำแล้ว ✓" : "ราว 3 นาที")),
+        ex.level ? el("span", { class: "ex-level" + (ex.level === stage ? " fit" : "") },
+          ex.level === stage ? `ระดับ ${LEVEL_NAME[ex.level]} (ระดับของคุณ)` : `ระดับ ${LEVEL_NAME[ex.level]}`) : null,
+        el("strong", {}, ex.title), el("span", { class: "ex-q" }, ex.question),
+        el("span", { class: "ex-go" }, done(ex.id) ? "ดูคำตอบของฉัน" : "เริ่มคิด", svgIcon("arrow")));
+    })),
+    el("div", { class: "ctx" }, svgIcon("chat"), el("span", {}, "ครบทั้ง 5 บริษัทแล้ว (CPALL, ADVANC, BJC, OSP, MINT) อยากเจาะลึกเพิ่มลองถาม AI จากรายงานได้"),
       el("a", { class: "ctx-go", href: "#/" }, "เลือกแบรนด์", svgIcon("arrow"))));
 }
 
@@ -1860,30 +1864,98 @@ async function servicesPage() {
 async function statsPage() {
   const since = el("input", { type: "date", id: "since", "aria-label": "นับตั้งแต่วันที่" });
   const out = el("div", { "aria-live": "polite" });
-  const labels = {
-    trial_start: "เริ่มใช้งาน (คน)", stock_search: "ค้นหาหุ้น", card_open: "เปิดการ์ด", citation_open: "เปิดแหล่งอ้างอิง",
-    ai_question: "ถาม AI", lesson_complete: "เรียนจบบท", assessment_submit: "ส่งแบบทดสอบ", offer_view: "ดูบริการ",
-    service_request: "สนใจบริการ", eopening_click: "กดไปหน้าเปิดบัญชี",
-    exercise_seen: "เห็นทางเลือกฝึกคิด", exercise_start: "เริ่มฝึกคิด", exercise_compare: "เปิดเทียบกับนักวิเคราะห์",
-    exercise_revise: "แก้คำตอบ", exercise_complete: "ฝึกคิดจบ", answer_report: "แจ้งคำตอบ AI ผิด",
-  };
+  const statusEl = el("p", { class: "note", role: "status" }, "");
+  let activeRange = "all";
+  const stages = [
+    ["ขั้นที่ 1 · เริ่มสำรวจ (Explore)", [
+      ["เริ่มใช้งาน", "trial_start", "เปิดเข้าเว็บครั้งแรกใน session เบราว์เซอร์นั้น"],
+      ["ค้นหาหุ้นจากแบรนด์", "stock_search", "พิมพ์หรือเลือกแบรนด์เพื่อหาหุ้นที่เกี่ยวข้อง"],
+      ["เปิด Research Card", "card_open", "เปิดอ่านการ์ดสรุปธุรกิจ งบ และความเสี่ยงของบริษัท"],
+      ["เปิดแหล่งอ้างอิง", "citation_open", "กดเปิดดูเอกสารต้นฉบับหรือเลขหน้าอ้างอิง"],
+    ]],
+    ["ขั้นที่ 2 · เรียนรู้และฝึกคิด (Understand & Practice)", [
+      ["ถาม AI", "ai_question", "ส่งคำถามให้ AI ตอบจากเอกสารที่อ้างอิง"],
+      ["เรียนจบบท", "lesson_complete", "อ่านบทเรียนสั้นจบและบันทึกความคืบหน้า"],
+      ["เห็นทางเลือกฝึกคิด", "exercise_seen", "เปิดหน้าโจทย์ฝึกคิดเพื่อดูรายการโจทย์"],
+      ["เริ่มฝึกคิด", "exercise_start", "เริ่มพิมพ์คำตอบในโจทย์ฝึกคิด"],
+      ["เปิดเทียบกับนักวิเคราะห์", "exercise_compare", "กดเทียบคำตอบของตัวเองกับเหตุผลอ้างอิง"],
+      ["ฝึกคิดจบ", "exercise_complete", "ทบทวนและบันทึกโจทย์ฝึกคิดเสร็จสมบูรณ์"],
+      ["แจ้งคำตอบ AI ผิด", "answer_report", "กดแจ้งเมื่อพบคำตอบ AI ที่ควรตรวจสอบ"],
+    ]],
+    ["ขั้นที่ 3 · สนใจบริการ (Service Intent)", [
+      ["ดูบริการ", "offer_view", "เปิดหน้าข้อมูลบริการหรือขั้นตอนเริ่มต้น"],
+      ["กดไปหน้าเปิดบัญชี", "eopening_click", "กดลิงก์ออกไปยังหน้าเปิดบัญชีทางการ"],
+    ]],
+  ];
   const rate = (by, top, bottom) => by[bottom] ? `${Math.round(100 * (by[top] || 0) / by[bottom])}%` : "–";
+  const isoDaysAgo = (days) => {
+    const d = new Date(Date.now() - days * 86400000);
+    return d.toISOString().slice(0, 10);
+  };
+  const rangeBtns = [["7", "7 วันล่าสุด"], ["30", "30 วันล่าสุด"], ["all", "สะสมทั้งหมด"]].map(([val, label]) =>
+    el("button", {
+      type: "button",
+      class: val === activeRange ? "" : "secondary",
+      "aria-pressed": val === activeRange ? "true" : "false",
+      onclick: () => {
+        activeRange = val;
+        since.value = val === "all" ? "" : isoDaysAgo(Number(val));
+        rangeBtns.forEach((b, i) => {
+          const isOn = [["7"], ["30"], ["all"]][i][0] === activeRange;
+          b.className = isOn ? "" : "secondary";
+          b.setAttribute("aria-pressed", isOn ? "true" : "false");
+        });
+        load();
+      },
+    }, label));
+
   async function load() {
+    statusEl.textContent = "กำลังโหลดสถิติการใช้งานจริง...";
     const q = since.value ? `?since=${since.value}` : "";
     const result = await getJSON(`/api/stats${q}`);
-    if (!result.ok) { out.replaceChildren(el("p", { class: "panel" }, errorText(result, "ยังดึงสถิติไม่ได้"))); return; }
-    out.replaceChildren(el("table", {}, el("thead", {}, el("tr", {}, el("th", {}, "เหตุการณ์"), el("th", {}, "จำนวน"))),
-      el("tbody", {}, Object.keys(labels).map(k => el("tr", {}, el("td", {}, labels[k]),
-        el("td", { class: "num" }, (result.body.counts[k] || 0).toLocaleString("th-TH")))),
-        el("tr", {}, el("td", {}, "อัตราเริ่มฝึกคิด (คนเริ่ม ÷ คนที่เห็นทางเลือก)"),
-          el("td", { class: "num" }, rate(result.body.sessionsBy || {}, "exercise_start", "exercise_seen"))),
-        el("tr", {}, el("td", {}, "อัตราฝึกคิดจบ (คนจบ ÷ คนเริ่ม)"),
-          el("td", { class: "num" }, rate(result.body.sessionsBy || {}, "exercise_complete", "exercise_start"))))));
+    if (!result.ok) {
+      statusEl.textContent = "";
+      out.replaceChildren(el("p", { class: "panel" }, errorText(result, "ยังดึงสถิติไม่ได้")));
+      return;
+    }
+    const counts = result.body.counts || {};
+    const by = result.body.sessionsBy || {};
+    const baseSessions = Number(by.trial_start || result.body.sessions || 0);
+    const pctText = (sess) => baseSessions ? `${sess.toLocaleString("th-TH")} (${Math.min(100, Math.round(100 * sess / baseSessions))}%)` : sess.toLocaleString("th-TH");
+    statusEl.textContent = since.value ? `แสดงสถิติเว็บจริงตั้งแต่วันที่ ${since.value} (session ที่เริ่มเข้าเว็บ: ${baseSessions.toLocaleString("th-TH")})`
+      : `แสดงสถิติสะสมทั้งหมดตั้งแต่เปิดเว็บ (session ที่เริ่มเข้าเว็บ: ${baseSessions.toLocaleString("th-TH")})`;
+
+    out.replaceChildren(
+      el("div", { class: "tiles", style: "margin:.8rem 0" }, [
+        ["Session เริ่มเข้าเว็บ", baseSessions.toLocaleString("th-TH")],
+        ["อัตราเริ่มฝึกคิด", rate(by, "exercise_start", "exercise_seen")],
+        ["อัตราฝึกคิดจบ", rate(by, "exercise_complete", "exercise_start")],
+        ["ถาม AI ทั้งหมด", Number(counts.ai_question || 0).toLocaleString("th-TH")],
+      ].map(([k, v]) => el("div", { class: "panel tile" }, el("span", { class: "note" }, k), el("strong", {}, v)))),
+      ...stages.map(([title, rows]) => el("div", { style: "margin-top:1rem" },
+        el("h2", { style: "margin-bottom:.4rem" }, title),
+        el("table", {},
+          el("thead", {}, el("tr", {},
+            el("th", {}, "กิจกรรม"),
+            el("th", {}, "ความหมาย (นับเมื่อไร)"),
+            el("th", { class: "num" }, "ครั้ง"),
+            el("th", { class: "num" }, "Session (% ของผู้เริ่มเข้าเว็บ)"))),
+          el("tbody", {}, rows.map(([label, key, desc]) => el("tr", {},
+            el("td", {}, el("strong", {}, label)),
+            el("td", { class: "note" }, desc),
+            el("td", { class: "num" }, Number(counts[key] || 0).toLocaleString("th-TH")),
+            el("td", { class: "num" }, pctText(Number(by[key] || 0)))))))))
+    );
   }
-  page("สถิติการใช้งาน", "นับเฉพาะเว็บจริง (production) ไม่เก็บข้อมูลส่วนตัว",
-    el("div", { class: "panel" }, el("label", { for: "since" }, "นับตั้งแต่ "), since,
-      el("button", { type: "button", class: "secondary", style: "margin-left:.5rem", onclick: load }, "แสดง"), out),
-    el("p", { class: "note" }, "การกดไปหน้าเปิดบัญชีไม่ได้แปลว่าเปิดบัญชีสำเร็จ ต้องใช้ข้อมูลจาก Trinity ยืนยัน"));
+  page("สถิติการใช้งานจริง (Journey 3 ขั้น)", "นับเฉพาะเว็บจริง (production) แบบไม่ระบุตัวตน ไม่เก็บข้อมูลส่วนตัวหรือข้อความคำถาม",
+    el("div", { class: "panel" },
+      el("div", { class: "actions", role: "group", "aria-label": "เลือกช่วงเวลา" }, ...rangeBtns),
+      el("div", { style: "margin-top:.7rem" },
+        el("label", { for: "since" }, "หรือเลือกนับตั้งแต่วันที่ "), since,
+        el("button", { type: "button", class: "secondary", style: "margin-left:.5rem", onclick: () => { activeRange = "custom"; load(); } }, "แสดง")),
+      statusEl,
+      out),
+    el("p", { class: "note" }, "ตัวเลข session นับจากรหัสสุ่มต่อเบราว์เซอร์ (ไม่ใช่การผูกตัวตนข้ามอุปกรณ์) และการกดไปหน้าเปิดบัญชีไม่ได้แปลว่าเปิดบัญชีสำเร็จ"));
   load();
 }
 
@@ -1927,7 +1999,7 @@ async function statusPage() {
     el("ul", {}, rows.map(([name, note]) => el("li", {}, el("strong", {}, name), note ? ` — ${note}` : ""))));
   const lineInfo = (await getJSON("/api/line")).body || {};
   const memberAvailable = typeof memberConfig === "function" && !!(await memberConfig());
-  page("อะไรใช้ได้จริง อะไรยังไม่มี", "ต้นแบบนี้ใช้ข้อมูลจริงของ 5 บริษัท: CPALL, ADVANC, BJC, OSP และ MINT (ฝึกคิด Research Evolution และข่าวล่าสุด ยังมีเฉพาะ CPALL)",
+  page("อะไรใช้ได้จริง อะไรยังไม่มี", "ต้นแบบนี้ใช้ข้อมูลจริงของ 5 บริษัท: CPALL, ADVANC, BJC, OSP และ MINT (Research Evolution และข่าวล่าสุด ยังมีเฉพาะ CPALL)",
     group("ใช้ได้จริงบนเว็บนี้", "actual", [
       ["ค้นหุ้นจากแบรนด์", "เช่น 7-Eleven → CPALL, AIS → ADVANC, Big C → BJC, M-150 → OSP, Swensen's → MINT"],
       ["Research Card", "จาก One Report และบทวิเคราะห์ Trinity พร้อมเลขหน้า แสดงเฉพาะการ์ดที่ทีมตรวจแล้ว"],
@@ -1937,7 +2009,7 @@ async function statusPage() {
       ["Welcome 2 ข้อ + เส้นทางแนะนำ", "ข้ามได้ เก็บในเบราว์เซอร์นี้ ไม่ส่งขึ้นเซิร์ฟเวอร์"],
       ["สลับระดับคำอธิบาย มือใหม่ / มีพื้นฐาน", "ที่การ์ดและบทเรียน ข้อเท็จจริงเหมือนเดิม"],
       ["ถาม AI ทั้ง 5 บริษัท", "เลือกบริษัทได้ ตอบจากเอกสารพร้อมที่มา ไม่แนะนำซื้อขาย"],
-      ["ฝึกคิด / Think & Compare", "โจทย์ 3 ข้อ เฉลยเป็นสรุปของทีม ยังไม่ผ่านนักวิเคราะห์"],
+      ["ฝึกคิด / Think & Compare", "โจทย์ 7 ข้อครบทั้ง 5 บริษัท (CPALL, ADVANC, BJC, OSP, MINT) อ้างอิงตัวเลขและเลขหน้าจากบทวิเคราะห์จริง"],
       ["บทเรียน แบบทดสอบ Flashcard", "ความคืบหน้าเก็บในเบราว์เซอร์นี้"],
       ["พื้นที่ของฉัน (ติดตามหุ้น + บันทึกฝึกคิด)", "เก็บในเบราว์เซอร์นี้ ไม่ต้องสมัครสมาชิก"],
       ...(memberAvailable ? [["ระบบสมาชิก ซิงก์ข้อมูล พอร์ตจำลอง และโหวตหุ้น (#/member)", "สมัครด้วยอีเมลเพื่อซิงก์ข้อมูลข้ามเครื่อง ลบบัญชีเองได้ทุกเมื่อ (พอร์ตเป็นข้อมูลสมมติ ไม่เชื่อมโบรกเกอร์หรือราคาตลาดจริง)"]] : []),
@@ -1947,7 +2019,7 @@ async function statusPage() {
       ["มีอะไรใหม่ตั้งแต่ครั้งก่อน", "แสดงที่หน้าแรก ไม่ส่งแจ้งเตือน"],
       ...(lineInfo.ready ? [["LINE OA", "ถามได้ใน LINE ใช้ Research Engine เดียวกับเว็บ"]] : []),
       ["MCP สำหรับ AI ตัวอื่น", "ค้นเอกสาร ดึงการ์ด ข่าวล่าสุด และถาม ที่ /api/mcp"],
-      ["สถิติการใช้งาน", "ไม่ระบุตัวตน"]]),
+      ["สถิติการใช้งานจริง (#/stats)", "Dashboard เส้นทางการเรียนรู้ 3 ขั้นแบบไม่ระบุตัวตน พร้อมตัวกรอง 7 วัน / 30 วัน / สะสมทั้งหมด"]]),
     group("เบื้องหลังระบบและคุณภาพ (I1, I2, I4, I5)", "actual", [
       ["I1 คลังความรู้ Vector + Fallback", "Supabase pgvector พร้อมไฟล์ JSON สำรองอัตโนมัติ"],
       ["I2 ดึงเอกสารอัตโนมัติ (i2-staging-worker)", "สแกนตามตารางและเก็บเวอร์ชัน PDF (SHA-256) + รายงานคุณภาพลง private Vercel Blob แยกจากฐานเว็บจริง"],

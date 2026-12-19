@@ -15,7 +15,15 @@ def _load(name):
 
 
 def _doc_urls():
-    return {d["docId"]: d["url"] for d in _load("analyst_notes.json")["documents"]}
+    urls = {d["docId"]: d["url"] for d in _load("analyst_notes.json")["documents"]}
+    kb_dir = DATA / "kb"
+    if kb_dir.is_dir():
+        for path in sorted(kb_dir.glob("*.json")):
+            for chunk in json.loads(path.read_text(encoding="utf-8")):
+                doc_id, url = chunk.get("docId"), chunk.get("url")
+                if doc_id and url and doc_id not in urls:
+                    urls[doc_id] = url
+    return urls
 
 
 def list_public():
