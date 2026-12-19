@@ -52,6 +52,12 @@ async function memberRequest(cfg, path, options = {}) {
 }
 function memberRender(title, ...content) {
   page(title, "ข้อมูลสมาชิกของหุ้นใกล้ตัว ไม่เชื่อมบัญชีซื้อขายของ Trinity", ...content,
+    el("div", { class: "panel" },
+      el("h2", { style: "margin-top:0" }, "ความเป็นส่วนตัวและผู้ดูแลระบบสมาชิก"),
+      el("ul", { class: "items" },
+        el("li", {}, "ระบบเก็บเฉพาะอีเมล ข้อมูลพื้นที่ของฉันที่คุณกดบันทึก พอร์ตจำลอง และโหวตหุ้น ไม่เก็บเลขบัญชีซื้อขายหรือข้อมูลการเงินจริง"),
+        el("li", {}, "คุณสามารถกดลบบัญชีและข้อมูลทั้งหมดบนระบบออกถาวรได้เองทุกเมื่อจากหน้าสมาชิก (ข้อมูลที่เก็บในเครื่องจะยังอยู่)"),
+        el("li", {}, "ผู้ดูแลระบบสมาชิกและข้อมูล: ทีมผู้พัฒนา หุ้นใกล้ตัว (SPACE-SIT1)"))),
     el("div", { class: "note related-links" }, el("a", { href: "#/workspace" }, "พื้นที่ของฉัน"), el("a", { href: "#/member" }, "สมาชิกและซิงก์ข้อมูล"), el("a", { href: "#/member/portfolio" }, "พอร์ตจำลอง"), el("a", { href: "#/member/votes" }, "โหวตหุ้น")));
 }
 async function memberPage(section) {
